@@ -87,7 +87,7 @@ const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/
 const AXES=[['musicality','Musicality'],['movement','Movement quality'],['connection','Connection']];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let role=store.get('jj-role')||null;
-let scores={}, submitted=0, busy=false;
+let scores={}, submitted=0, busy=false; const scoredThisSession=new Set();
 
 const axesEl=document.getElementById('axes');
 for(const [key,name] of AXES){
@@ -126,7 +126,9 @@ function validate(){
 }
 validate();
 submit.onclick=async()=>{
-  if(busy)return; busy=true; validate();
+  if(busy)return;
+  const pairKey=role+':'+num(own)+'->'+num(partner);
+  if(scoredThisSession.has(pairKey)&&!confirm('You already scored '+(role==='leader'?'Follower':'Leader')+' '+num(partner)+' in this session. A repeat dance is fine — submit again only if you really danced together again.'))return; busy=true; validate();
   document.querySelectorAll('#view-score input').forEach(i=>i.disabled=true);
   msg.className=''; msg.textContent='Sending…';
   const body={client_uuid:(crypto.randomUUID?crypto.randomUUID():'u'+Date.now()+'-'+Math.random().toString(16).slice(2)),scorer_role:role,scorer_number:num(own),partner_number:num(partner),
@@ -138,7 +140,7 @@ submit.onclick=async()=>{
       const r=await fetch(API,{method:'POST',signal:ctl.signal,headers:{...H,'Prefer':'return=minimal'},body:JSON.stringify(body)});
       clearTimeout(to);
       if(r.ok||r.status===409){
-        submitted++;
+        submitted++; scoredThisSession.add(pairKey);
         const mean=((body.musicality+body.movement+body.connection)/3).toFixed(1);
         msg.className='ok';
         msg.textContent=`Saved ✓ ${role==='leader'?'Leader':'Follower'} ${body.scorer_number} → ${role==='leader'?'Follower':'Leader'} ${body.partner_number}, mean ${mean}. Your submissions so far: ${submitted}`;
