@@ -92,6 +92,11 @@ Planned (v2):
 - operator login (Supabase Auth); operator-only read so scores stay
   sealed; void/edit a submission with audit trail
 - duplicate-pair flagging; CSV export of scores and rankings
+- raw scores are immutable (Boris, 2026-12-23): submissions are
+  append-only, never edited or overwritten in place. Corrections,
+  voiding and computed rankings live in separate tables that
+  reference the original rows, and a new competition gets its own
+  rows/table rather than replacing the previous event's scores.
 - rankings computed with the full estimator, not plain average
 
 ## Security notes
