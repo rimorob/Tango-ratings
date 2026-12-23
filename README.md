@@ -88,6 +88,15 @@ Planned (v2):
   are accepted only while that round is open. One admin suffices if
   the codes are projected or shown on signs per side of the floor;
   two admins only if the floor is split.
+- personal credential cards (Boris, 2026-12-23, approved): each
+  dancer gets a pre-printed card with their number and a QR encoding
+  a unique secret token tied to that competitor. Scanning it once at
+  check-in locks identity (role + number) on their phone; typed
+  own-number goes away. Only a token hash is stored; a lost card is
+  revoked and reissued. Combined with the per-round projector QR
+  (presence in the room, round open), this is the two-factor design.
+  Paper score cards remain the no-phone fallback, entered by the
+  operator under the dancer's identity.
 - roster validation (partner must exist, opposite role)
 - operator login (Supabase Auth); operator-only read so scores stay
   sealed; void/edit a submission with audit trail
