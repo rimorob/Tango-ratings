@@ -1,0 +1,95 @@
+# Tango Ratings
+
+Competitor-judged Jack & Jill scoring for Argentine tango.
+First use: San Diego Tango Festival, 2 January 2027.
+
+Instead of a small panel of judges, every competitor scores every partner
+they dance with. Partners are drawn randomly on the floor, one song per
+dance. Each score is a judgement of the partner on three axes —
+**musicality**, **movement quality**, **connection** — on a 0–10 scale
+(0 beginner, 5 average, 10 pro, halves allowed). Leaders and followers
+are ranked in separate pools. Scores are sealed until the last dance.
+
+Raw averages would reward dancers who happened to draw lenient partners.
+The estimator therefore separates three things in every score:
+
+```
+score = group average + skill estimate + rater bias + noise
+```
+
+and estimates skill and rater bias jointly (modified median polish:
+alternating row/column sweeps with Huber-weighted means instead of
+medians), with Huber softening of freak scores and empirical-Bayes
+shrinkage estimated from each event's own scores. Simulations from known
+truth: with 9 dances and harsh, widely-varying raters, the ranking
+recovers the true order with Spearman ≈ 0.88 and puts the true best
+dancer on the podium ≈ 91% of the time, vs 0.76 / 73% for a plain
+average. Full method, simulations and deck: see the project notes
+(competitor-judged Jack & Jill scoring system).
+
+Paper score cards are the zero-infrastructure fallback and mirror the
+app: navy LEADER'S CARD / light-rose FOLLOWER'S CARD, role pre-printed,
+digit boxes, "write legibly — if we can't read it, it doesn't count."
+
+## Architecture
+
+- **Front end:** one self-contained `index.html` (no dependencies),
+  hosted as a static page (GitHub Pages). Opened on competitors' phones
+  via QR code; no install, no login. Identity = role + competitor
+  number, remembered per phone (`localStorage`).
+- **Backend:** Supabase (free tier) Postgres, accessed directly from the
+  page via PostgREST. The embedded publishable key is public by design;
+  row-level security does the guarding: phones may `INSERT` scores,
+  nobody may `UPDATE`/`DELETE` through the API.
+- **Idempotency:** each submission carries a client-generated
+  `client_uuid` with a unique constraint, so a retry after a lost
+  response cannot double-count a dance.
+- **Operator view:** counts by role, submissions table, plain-average
+  ranking preview (test only — the real estimator runs offline on the
+  exported table).
+
+## Estimator (R)
+
+`estimator.R` — base R only, no packages. Port of the Python simulation
+code, verified by simulation (harsh raters, 9 dances: Spearman ~0.9 vs
+~0.8 plain average in a quick 30-festival check).
+
+```bash
+Rscript estimator.R submissions.csv   # export from Supabase table editor
+```
+
+Prints leader and follower rankings with the estimated shrinkage
+lambdas, plain averages alongside for comparison.
+
+## Database setup
+
+Run `schema.sql` in the Supabase SQL Editor, then put your project URL
+and publishable key at the top of the `<script>` in `index.html`
+(`API` and `KEY` constants).
+
+> Free-tier note: Supabase pauses free projects after ~1 week of
+> inactivity. Ping or resume the project before the event. There are no
+> automatic backups on the free tier — export the table after the event.
+
+## Current state / roadmap
+
+Working: single-competition score entry + operator view, verified
+end-to-end against the live database.
+
+Planned (v2):
+- `competitions` and `competitors` tables; create/archive/delete
+  competitions, add/drop/edit competitors, check-in, bulk add
+- open/close scoring per competition; per-competition QR/link
+- roster validation (partner must exist, opposite role)
+- operator login (Supabase Auth); operator-only read so scores stay
+  sealed; void/edit a submission with audit trail
+- duplicate-pair flagging; CSV export of scores and rankings
+- rankings computed with the full estimator, not plain average
+
+## Security notes
+
+- Never commit the Supabase secret/service-role key or database
+  password. Only the publishable key belongs in `index.html`.
+- The current `anon select` policy is **test-only**: anyone with the
+  link can read scores. Replace with operator-only read before running
+  a real event.
