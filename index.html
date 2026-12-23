@@ -111,7 +111,10 @@ function setRole(r){role=r;store.set('jj-role',r);
   validate();}
 document.getElementById('role-leader').onclick=()=>setRole('leader');
 document.getElementById('role-follower').onclick=()=>setRole('follower');
-if(role) setRole(role);
+const params=new URLSearchParams(location.search);
+const pRole=params.get('role'), pRound=params.get('round');
+if(pRole==='leader'||pRole==='follower') setRole(pRole); else if(role) setRole(role);
+if(pRound){const b=document.createElement('div');b.style.cssText='text-align:center;font-weight:800;font-size:18px;margin:8px 0';b.textContent='Round '+pRound;document.getElementById('view-score').prepend(b);}
 own.oninput=()=>{store.set('jj-own',own.value);validate();};
 partner.oninput=validate;
 function num(el){if(!/^\d{1,2}$/.test(el.value.trim()))return null;const v=parseInt(el.value,10);return (v>=1&&v<=99)?v:null;}
