@@ -170,7 +170,17 @@ function show(op){
   clearInterval(opTimer);
   if(op){loadOp(); opTimer=setInterval(loadOp,5000);}
 }
-tabScore.onclick=()=>show(false); tabOp.onclick=()=>show(true);
+tabScore.onclick=()=>show(false);
+const OP_HASH='ad5b2feea53cab6d51d69626355af13db7dbc6b4ce4f093467e63a7605c1daf4';
+async function opUnlocked(){
+  try{ if(sessionStorage.getItem('jj-op')==='1') return true; }catch(e){}
+  const pw=prompt('Operator password:'); if(pw===null) return false;
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw));
+  const hex=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(hex===OP_HASH){ try{sessionStorage.setItem('jj-op','1');}catch(e){} return true; }
+  alert('Wrong password.'); return false;
+}
+tabOp.onclick=async()=>{ if(await opUnlocked()) show(true); };
 async function loadOp(){
   const st=document.getElementById('op-status');
   try{
