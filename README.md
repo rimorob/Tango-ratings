@@ -98,6 +98,9 @@ Planned (v2):
 
 - Never commit the Supabase secret/service-role key or database
   password. Only the publishable key belongs in `index.html`.
-- The current `anon select` policy is **test-only**: anyone with the
-  link can read scores. Replace with operator-only read before running
-  a real event.
+- The current `anon select` policy lets anyone with the link read
+  scores through the API. The Operator tab is gated by a simple
+  password prompt (hash in page source), which deters casual clicking.
+  Boris accepted the read-only exposure on 2026-12-23: a hacker who
+  can only read does not need fixing for this event. Revisit with
+  Supabase Auth + operator-only read if that changes.
