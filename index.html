@@ -119,6 +119,10 @@ function validate(){
   const ok=role&&num(own)&&num(partner)&&AXES.every(([k])=>k in scores)&&!busy;
   submit.disabled=!ok;
   submit.textContent=ok?`Submit scores for ${role==='leader'?'Follower':'Leader'} ${num(partner)}`:'Submit scores';
+  if(!ok&&!busy){const miss=[];if(!role)miss.push('pick Leader or Follower');if(!num(own))miss.push('your number');if(!num(partner))miss.push("partner's number");
+    const un=AXES.filter(([k])=>!(k in scores)).map(([,n])=>n);if(un.length)miss.push('move the '+un.join(', ')+' slider'+(un.length>1?'s':''));
+    msg.className='';msg.textContent='Still needed: '+miss.join(' · ');}
+  else if(ok&&msg.textContent.startsWith('Still needed'))msg.textContent='';
 }
 validate();
 submit.onclick=async()=>{
