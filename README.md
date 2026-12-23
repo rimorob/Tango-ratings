@@ -80,6 +80,14 @@ Planned (v2):
 - `competitions` and `competitors` tables; create/archive/delete
   competitions, add/drop/edit competitors, check-in, bulk add
 - open/close scoring per competition; per-competition QR/link
+- per-round QR codes (Boris, 2026-12-23): admin displays a QR per
+  round, with leader/follower variants, encoding competition + round
+  + role. Scanning locks role and round on the scoring page. A unique
+  constraint on (competition, round, scorer role, scorer number)
+  makes duplicate submission in a round impossible, and submissions
+  are accepted only while that round is open. One admin suffices if
+  the codes are projected or shown on signs per side of the floor;
+  two admins only if the floor is split.
 - roster validation (partner must exist, opposite role)
 - operator login (Supabase Auth); operator-only read so scores stay
   sealed; void/edit a submission with audit trail
