@@ -98,7 +98,7 @@ for(const [key,name] of AXES){
   axesEl.appendChild(d);
   const rng=d.querySelector('input'), val=d.querySelector('.val');
   const set=()=>{scores[key]=parseFloat(rng.value);val.textContent=scores[key].toFixed(1);val.classList.remove('unset');validate();};
-  rng.addEventListener('input',set); rng.addEventListener('pointerup',set); rng.addEventListener('change',set);
+  rng.addEventListener('input',set); rng.addEventListener('pointerup',set); rng.addEventListener('change',set); rng.addEventListener('pointerdown',()=>setTimeout(set,0)); rng.addEventListener('click',set);
 }
 const own=document.getElementById('own'), partner=document.getElementById('partner'),
       submit=document.getElementById('submit'), msg=document.getElementById('msg');
