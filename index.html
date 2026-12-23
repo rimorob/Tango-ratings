@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tango Ratings — Jack &amp; Jill</title>
+<style>
+  :root{--navy:#1b2a6b;--rose:#f6dfe3;--burg:#7a1f2b;--ink:#1a1a1a;--mut:#666;--ok:#137333;--err:#b3261e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);background:#faf7f2}
+  main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+  h1{font-size:22px;margin:8px 0 2px}
+  .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tabs button{flex:1;padding:12px;font-size:16px;border:1px solid #ccc;background:#fff;border-radius:10px}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .role{border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;border:3px solid transparent}
+  .role .big{font-size:20px;font-weight:800;letter-spacing:.5px}
+  .role .small{font-size:13px;margin-top:4px}
+  .role.leader{background:var(--navy);color:#fff}
+  .role.follower{background:var(--rose);color:var(--burg);border-color:#e3b7bf}
+  .role.sel{outline:3px solid #f2b705;outline-offset:2px}
+  label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+  input[type=number]{width:100%;font-size:24px;padding:12px;border:1px solid #bbb;border-radius:10px;text-align:center}
+  .axis{margin-top:18px}
+  .axis .head{display:flex;justify-content:space-between;align-items:baseline}
+  .axis .name{font-weight:700;font-size:16px}
+  .axis .val{font-size:20px;font-weight:800;min-width:64px;text-align:right}
+  .axis .val.unset{color:var(--mut);font-size:14px;font-weight:600}
+  input[type=range]{width:100%;height:44px;accent-color:var(--navy)}
+  .anchors{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:-4px}
+  #submit{width:100%;margin-top:24px;padding:18px;font-size:19px;font-weight:800;border:0;border-radius:12px;background:var(--ok);color:#fff}
+  #submit:disabled{background:#bbb}
+  #msg{margin-top:14px;font-size:15px;min-height:22px;text-align:center}
+  #msg.ok{color:var(--ok)} #msg.err{color:var(--err)}
+  .twrap{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+  th,td{border-bottom:1px solid #e5e0d8;padding:6px 4px;text-align:left}
+  .counts{display:flex;gap:10px;margin-bottom:12px}
+  .counts div{flex:1;background:#fff;border:1px solid #e5e0d8;border-radius:10px;padding:10px;text-align:center}
+  .counts b{font-size:22px;display:block}
+  h2{font-size:17px;margin:22px 0 8px}
+  .note{color:var(--mut);font-size:13px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tango Ratings — Jack &amp; Jill</h1>
+  <p class="sub">San Diego Tango Festival · competitor-judged</p>
+  <div class="tabs">
+    <button id="tab-score" class="on">Score</button>
+    <button id="tab-op">Operator</button>
+  </div>
+
+  <section id="view-score">
+    <div class="roles">
+      <div class="role leader" id="role-leader"><div class="big">LEADER</div><div class="small">You led. You are scoring a follower.</div></div>
+      <div class="role follower" id="role-follower"><div class="big">FOLLOWER</div><div class="small">You followed. You are scoring a leader.</div></div>
+    </div>
+    <label id="lbl-own" for="own">Your number</label>
+    <input id="own" type="number" inputmode="numeric" min="1" max="99" placeholder="–">
+    <label id="lbl-partner" for="partner">Partner you scored — number</label>
+    <input id="partner" type="number" inputmode="numeric" min="1" max="99" placeholder="–">
+    <div id="axes"></div>
+    <button id="submit" disabled>Submit scores</button>
+    <div id="msg"></div>
+  </section>
+
+  <section id="view-op" class="hidden">
+    <div class="counts">
+      <div><b id="c-total">–</b>submissions</div>
+      <div><b id="c-leader">–</b>by leaders</div>
+      <div><b id="c-follower">–</b>by followers</div>
+    </div>
+    <h2>Rankings <span class="note">(plain average — test only)</span></h2>
+    <div id="rankings"></div>
+    <h2>Submissions</h2>
+    <div id="subs"></div>
+    <p class="note" id="op-status"></p>
+  </section>
+</main>
+<script>
+const API='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/submissions';
+const KEY='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
+const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+const AXES=[['musicality','Musicality'],['movement','Movement quality'],['connection','Connection']];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let role=store.get('jj-role')||null;
+let scores={}, submitted=0, busy=false;
+
+const axesEl=document.getElementById('axes');
+for(const [key,name] of AXES){
+  const d=document.createElement('div');d.className='axis';
+  d.innerHTML=`<div class="head"><span class="name">${name}</span><span class="val unset" id="val-${key}">drag to score</span></div>
+  <input type="range" id="rng-${key}" min="0" max="10" step="0.5" value="5">
+  <div class="anchors"><span>0 beginner</span><span>5 average</span><span>10 pro</span></div>`;
+  axesEl.appendChild(d);
+  const rng=d.querySelector('input'), val=d.querySelector('.val');
+  const set=()=>{scores[key]=parseFloat(rng.value);val.textContent=scores[key].toFixed(1);val.classList.remove('unset');validate();};
+  rng.addEventListener('input',set); rng.addEventListener('pointerup',set); rng.addEventListener('change',set);
+}
+const own=document.getElementById('own'), partner=document.getElementById('partner'),
+      submit=document.getElementById('submit'), msg=document.getElementById('msg');
+own.value=store.get('jj-own')||'';
+function setRole(r){role=r;store.set('jj-role',r);
+  document.getElementById('role-leader').classList.toggle('sel',r==='leader');
+  document.getElementById('role-follower').classList.toggle('sel',r==='follower');
+  document.getElementById('lbl-own').textContent='Your number ('+r+')';
+  document.getElementById('lbl-partner').textContent=(r==='leader'?'Follower':'Leader')+' you scored — number';
+  validate();}
+document.getElementById('role-leader').onclick=()=>setRole('leader');
+document.getElementById('role-follower').onclick=()=>setRole('follower');
+if(role) setRole(role);
+own.oninput=()=>{store.set('jj-own',own.value);validate();};
+partner.oninput=validate;
+function num(el){if(!/^\d{1,2}$/.test(el.value.trim()))return null;const v=parseInt(el.value,10);return (v>=1&&v<=99)?v:null;}
+function validate(){
+  const ok=role&&num(own)&&num(partner)&&AXES.every(([k])=>k in scores)&&!busy;
+  submit.disabled=!ok;
+  submit.textContent=ok?`Submit scores for ${role==='leader'?'Follower':'Leader'} ${num(partner)}`:'Submit scores';
+}
+validate();
+submit.onclick=async()=>{
+  if(busy)return; busy=true; validate();
+  document.querySelectorAll('#view-score input').forEach(i=>i.disabled=true);
+  msg.className=''; msg.textContent='Sending…';
+  const body={client_uuid:(crypto.randomUUID?crypto.randomUUID():'u'+Date.now()+'-'+Math.random().toString(16).slice(2)),scorer_role:role,scorer_number:num(own),partner_number:num(partner),
+              musicality:scores.musicality,movement:scores.movement,connection:scores.connection};
+  let lastErr=null;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),10000);
+      const r=await fetch(API,{method:'POST',signal:ctl.signal,headers:{...H,'Prefer':'return=minimal'},body:JSON.stringify(body)});
+      clearTimeout(to);
+      if(r.ok||r.status===409){
+        submitted++;
+        const mean=((body.musicality+body.movement+body.connection)/3).toFixed(1);
+        msg.className='ok';
+        msg.textContent=`Saved ✓ ${role==='leader'?'Leader':'Follower'} ${body.scorer_number} → ${role==='leader'?'Follower':'Leader'} ${body.partner_number}, mean ${mean}. Your submissions so far: ${submitted}`;
+        partner.value=''; scores={};
+        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');document.getElementById('rng-'+k).value=5;}
+        busy=false; document.querySelectorAll('#view-score input').forEach(i=>i.disabled=false); validate(); return;
+      }
+      lastErr='server '+r.status;
+    }catch(e){lastErr='network';}
+    await new Promise(res=>setTimeout(res,1200));
+  }
+  busy=false; document.querySelectorAll('#view-score input').forEach(i=>i.disabled=false); validate();
+  msg.className='err';
+  msg.textContent='Could not send ('+lastErr+'). Your scores are still here — check connection and tap Submit again.';
+};
+
+// Operator view
+const tabScore=document.getElementById('tab-score'), tabOp=document.getElementById('tab-op');
+let opTimer=null;
+function show(op){
+  document.getElementById('view-score').classList.toggle('hidden',op);
+  document.getElementById('view-op').classList.toggle('hidden',!op);
+  tabScore.classList.toggle('on',!op); tabOp.classList.toggle('on',op);
+  clearInterval(opTimer);
+  if(op){loadOp(); opTimer=setInterval(loadOp,5000);}
+}
+tabScore.onclick=()=>show(false); tabOp.onclick=()=>show(true);
+async function loadOp(){
+  const st=document.getElementById('op-status');
+  try{
+    const r=await fetch(API+'?select=*&order=created_at.desc&limit=1000',{headers:H});
+    if(!r.ok) throw new Error(r.status);
+    const rows=await r.json();
+    document.getElementById('c-total').textContent=rows.length;
+    document.getElementById('c-leader').textContent=rows.filter(x=>x.scorer_role==='leader').length;
+    document.getElementById('c-follower').textContent=rows.filter(x=>x.scorer_role==='follower').length;
+    const agg={};
+    for(const x of rows){
+      const prole=x.scorer_role==='leader'?'follower':'leader';
+      const k=prole+' '+x.partner_number;
+      (agg[k]=agg[k]||[]).push((+x.musicality+ +x.movement+ +x.connection)/3);
+    }
+    const rank=Object.entries(agg).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length,v.length])
+      .sort((a,b)=>b[1]-a[1]);
+    document.getElementById('rankings').innerHTML='<div class=twrap><table><tr><th>Competitor</th><th>Mean</th><th>Scores received</th></tr>'+
+      rank.map(([k,m,n])=>`<tr><td>${k}</td><td>${m.toFixed(2)}</td><td>${n}</td></tr>`).join('')+'</table></div>';
+    document.getElementById('subs').innerHTML='<div class=twrap><table><tr><th>Time</th><th>Scorer</th><th>Partner</th><th>Mus</th><th>Mov</th><th>Con</th></tr>'+
+      rows.map(x=>`<tr><td>${new Date(x.created_at).toLocaleTimeString()}</td><td>${x.scorer_role} ${x.scorer_number}</td><td>${x.partner_number}</td><td>${x.musicality}</td><td>${x.movement}</td><td>${x.connection}</td></tr>`).join('')+'</table></div>';
+    st.textContent='Updated '+new Date().toLocaleTimeString()+' · auto-refresh 5s';
+  }catch(e){st.textContent='Could not load ('+e.message+') — retrying in 5s';}
+}
+</script>
+</body>
+</html>
