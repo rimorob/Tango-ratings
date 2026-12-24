@@ -112,6 +112,13 @@ function setRole(r){role=r;store.set('jj-role',r);
 document.getElementById('role-leader').onclick=()=>setRole('leader');
 document.getElementById('role-follower').onclick=()=>setRole('follower');
 const params=new URLSearchParams(location.search);
+const COMP_MODE=!!params.get('c');
+if(COMP_MODE){
+  document.querySelector('.tabs').style.display='none';
+  document.querySelector('.roles').style.display='none';
+  document.getElementById('lbl-own').style.display='none';
+  document.getElementById('own').style.display='none';
+}
 const pRole=params.get('role'), pRound=params.get('round');
 if(pRole==='leader'||pRole==='follower') setRole(pRole); else if(role) setRole(role);
 if(pRound){const b=document.createElement('div');b.style.cssText='text-align:center;font-weight:800;font-size:18px;margin:8px 0';b.textContent='Round '+pRound;document.getElementById('view-score').prepend(b);}
@@ -119,7 +126,8 @@ own.oninput=()=>{store.set('jj-own',own.value);validate();};
 partner.oninput=validate;
 function num(el){if(!/^\d{1,2}$/.test(el.value.trim()))return null;const v=parseInt(el.value,10);return (v>=1&&v<=99)?v:null;}
 function validate(){
-  const ok=role&&num(own)&&num(partner)&&AXES.every(([k])=>k in scores)&&!busy;
+  if(COMP_MODE&&!window.__jjIdentified){submit.disabled=true;submit.textContent='Submit scores';return;}
+  const ok=role&&num(own)&&num(partner)&&AXES.every(([k])=>k in scores)&&!busy&&(!COMP_MODE||window.__jjIdentified);
   submit.disabled=!ok;
   submit.textContent=ok?`Submit scores for ${role==='leader'?'Follower':'Leader'} ${num(partner)}`:'Submit scores';
   if(!ok&&!busy){const miss=[];if(!role)miss.push('pick Leader or Follower');if(!num(own))miss.push('your number');if(!num(partner))miss.push("partner's number");
@@ -129,6 +137,8 @@ function validate(){
 }
 validate();
 submit.onclick=async()=>{
+  if(COMP_MODE){msg.className='err';
+    msg.textContent='Scan your credential card to score — this link alone cannot submit.';return;}
   if(busy)return;
   const pairKey=role+':'+num(own)+'->'+num(partner);
   if(scoredThisSession.has(pairKey)&&!confirm('You already scored '+(role==='leader'?'Follower':'Leader')+' '+num(partner)+' in this session. A repeat dance is fine — submit again only if you really danced together again.'))return; busy=true; validate();
@@ -208,8 +218,10 @@ async function loadOp(){
 
 // ---- v2: personal credential card mode (?c=<competition>&t=<token>) ----
 (async()=>{
-  const cId=params.get('c'), tok=params.get('t');
+  const cId=params.get('c');
+  let tok=params.get('t');
   if(!cId) return;
+  if(!tok){try{tok=localStorage.getItem('jj-token-'+cId);}catch(e){}}
   const API2='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
   const KEY2='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
   const H2={apikey:KEY2,Authorization:'Bearer '+KEY2,'Content-Type':'application/json'};
@@ -220,17 +232,29 @@ async function loadOp(){
     const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
     const rows=await get(`competitors?select=*&competition_id=eq.${cId}&token_hash=eq.${hash}&active=eq.true`);
     me=rows[0]||null;
-    if(!me){msg.className='err';msg.textContent='Card not recognised (revoked or wrong competition). See the operator.';return;}
+    if(!me){msg.className='err';msg.textContent='Card not recognised (revoked or wrong competition). See the operator.';
+      submit.disabled=true;return;}
     try{localStorage.setItem('jj-token-'+cId,tok);}catch(e){}
-    setRole(me.role); own.value=me.number; store.set('jj-own',String(me.number));
+    window.__jjIdentified=true; setRole(me.role); own.value=me.number; store.set('jj-own',String(me.number));
     document.querySelectorAll('#role-leader,#role-follower').forEach(b=>b.disabled=true);
     own.disabled=true;
     const b=document.createElement('div');
     b.style.cssText='text-align:center;font-weight:800;font-size:19px;margin:8px 0';
     b.textContent=`You are a ${me.role==='leader'?'Leader':'Follower'} scoring a ${me.role==='leader'?'Follower':'Leader'} — your number ${me.number}`;
     document.getElementById('view-score').prepend(b);
+    validate();
     fetch(API2+'competitors?id=eq.'+me.id,{method:'PATCH',headers:H2,body:JSON.stringify({checked_in:true})});
   }
+  if(!me){msg.className='err';
+    msg.textContent='Scan your credential card to score. If you already scanned it on this phone, see the operator.';
+    submit.disabled=true;
+    const compRows0=await get(`competitions?select=*&id=eq.${cId}`);
+    if(compRows0[0]){const b=document.createElement('div');
+      b.style.cssText='text-align:center;font-weight:700;margin:8px 0';
+      b.textContent=compRows0[0].current_round===0?'Waiting for round 1':
+        `Round ${compRows0[0].current_round} of ${compRows0[0].dances}${compRows0[0].round_open?' — scoring open':' — scoring closed'}`;
+      document.getElementById('view-score').prepend(b);}
+    return;}
   const compRows=await get(`competitions?select=*&id=eq.${cId}`);
   const comp=compRows[0]; if(!comp) return;
   const roster=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
@@ -239,11 +263,12 @@ async function loadOp(){
   document.getElementById('view-score').prepend(roundBanner);
   let curRound=comp.current_round, roundOpen=comp.round_open;
   const paint=()=>{roundBanner.textContent=curRound===0?'Waiting for round 1':
-    `Round ${curRound} of ${comp.dances}${roundOpen?'':' — closed'}`;};
+    `Round ${curRound} of ${comp.dances} — ${roundOpen?'scoring open':'dancing / scoring closed'}`;};
   paint();
   setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open&id=eq.${cId}`);
-    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;paint();}},5000);
-  if(!me) return; // shared-QR mode: legacy submit, round shown only
+    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;paint();}
+    const fresh=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
+    if(fresh.length)roster.splice(0,roster.length,...fresh);},5000);
   submit.onclick=async()=>{
     if(busy)return;
     if(!roundOpen||curRound===0){msg.className='err';msg.textContent='Round is not open yet.';return;}
