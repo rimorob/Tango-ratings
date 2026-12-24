@@ -227,10 +227,10 @@ $('sim-run').onclick=async()=>{const nL=+$('sim-leader').value,nF=+$('sim-follow
   if(rows[i].rho>=0.85&&gain<0.012){rec=rows[i];break;}}
  $('sim-out').innerHTML=`<p class="big">Proposed: ${rec.rounds} rounds</p>
  <p class="muted">Smallest count reaching ranking agreement ≥0.85 with &lt;0.012 gain from another round
- (${nL} leaders, ${nF} followers, harsh-bias world, 120 simulated festivals each). Time assumes 3 min song + ~1.25 min rotate/score per round.</p>
- <table><tr><th>Rounds</th><th>Ranking agreement (Spearman)</th><th>True best wins</th><th>Est. time</th></tr>`+
+ (${nL} leaders, ${nF} followers, harsh-bias world, 120 simulated festivals each). Time assumes 3 min song + ~1.25 min rotate/score per round, plus 50% chaos margin.</p>
+ <table><tr><th>Rounds</th><th>Ranking agreement (Spearman)</th><th>True best wins</th><th>Est. time (with 50% chaos margin)</th></tr>`+
  rows.map(r=>`<tr${r===rec?' style="font-weight:800;background:#eef2fb"':''}><td>${r.rounds}</td>
- <td>${r.rho.toFixed(3)}</td><td>${Math.round(r.win*100)}%</td><td>~${Math.round(r.rounds*4.25)} min</td></tr>`).join('')+
+ <td>${r.rho.toFixed(3)}</td><td>${Math.round(r.win*100)}%</td><td>~${Math.round(r.rounds*4.25*1.5)} min</td></tr>`).join('')+
  '</table><button class="primary" id="sim-apply">Use '+rec.rounds+' rounds for this competition</button>';
  $('sim-apply').onclick=async()=>{$('dances-live').value=rec.rounds;$('dances-set').click();
   $('comp-dances').value=rec.rounds;};};
