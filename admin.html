@@ -51,13 +51,21 @@
 <div id="statusbar" style="display:none">
  <span id="sb-comp">—</span><span id="sb-phase">—</span><span id="sb-round">—</span>
  <span id="sb-pill" class="pill">—</span><span id="sb-count">—</span>
+ <span id="sb-auth">operator: local password only — log in with email for operator writes</span>
+ <button id="logout" class="quiet small" style="display:none">Log out</button>
 </div>
 <div class="wrap">
 <h1>Tango Ratings — Admin</h1>
 <div id="errbar"></div>
-<form id="gate" class="panel"><h2>Operator password</h2>
- <div class="row"><input id="pw" type="password" placeholder="Password" autofocus>
- <button class="primary" type="submit">Unlock</button><span id="gate-msg" style="color:var(--err);font-weight:700"></span></div></form>
+<form id="gate" class="panel"><h2>Operator login</h2>
+ <div class="row"><input id="gate-email" type="email" placeholder="Operator email" autocomplete="username" autofocus>
+ <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+ <button class="primary" type="submit">Log in</button>
+ <button id="gate-local" type="button" class="quiet">Unlock with local password</button></div>
+ <div class="row"><span id="gate-msg" style="color:var(--err);font-weight:700"></span></div>
+ <p class="muted">Log in with the Supabase Auth operator account (email + password) for operator writes.
+ Until that account exists and schema_v4.sql has run, unlock with the local operator password instead
+ (leave email blank, or use the local-password button).</p></form>
 
 <div id="app" style="display:none">
 <div id="phasebar"></div>
@@ -207,7 +215,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 const API='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
 const KEY='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
-const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
+const H={apikey:KEY,'Content-Type':'application/json'};
+const AUTH='https://lugzltdwctjppgmrlrkr.supabase.co/auth/v1/';
 const OP_HASH='ad5b2feea53cab6d51d69626355af13db7dbc6b4ce4f093467e63a7605c1daf4';
 const $=id=>document.getElementById(id);
 const cap=r=>r==='leader'?'Leader':'Follower';
@@ -221,9 +230,49 @@ function showErr(e){const b=$('errbar');b.style.display='block';b.textContent='E
  setTimeout(()=>b.style.display='none',10000);}
 function warnSchema(){if(schemaWarned)return;schemaWarned=true;
  showErr(new Error('schema_v3.sql not run yet — phase/publish state kept locally only. Run it in Supabase SQL Editor.'));}
-async function api(path,method='GET',body){const r=await fetch(API+path,{method,
- headers:{...H,Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
- if(!r.ok)throw new Error(method+' '+path.split('?')[0]+' '+r.status);
+// Operator-only Supabase Auth. Dancers stay anon; admin sends the
+// operator access token when logged in, else the publishable key
+// (pre-schema_v4 fallback). Password is never stored or logged.
+let session=null,refreshPromise=null,refreshTimer=null;
+try{session=JSON.parse(localStorage.getItem('jj-operator-session')||'null');}catch(e){session=null;}
+function saveSession(data,email){session={access_token:data.access_token,refresh_token:data.refresh_token,
+  expires_at:data.expires_at||Math.floor(Date.now()/1000)+(data.expires_in||3600),
+  email:email||(session&&session.email)||null};
+ try{localStorage.setItem('jj-operator-session',JSON.stringify(session));}catch(e){}
+ scheduleRefresh();updateAuthUI();}
+function clearSession(){session=null;
+ try{localStorage.removeItem('jj-operator-session');}catch(e){}
+ if(refreshTimer)clearTimeout(refreshTimer);updateAuthUI();}
+function updateAuthUI(){const el=$('sb-auth'),lo=$('logout');if(!el)return;
+ el.textContent=session?('operator: authenticated'+(session.email?' ('+session.email+')':''))
+  :'operator: local password only — log in with email for operator writes';
+ if(lo)lo.style.display=session?'':'none';}
+function scheduleRefresh(){if(refreshTimer)clearTimeout(refreshTimer);if(!session)return;
+ const ms=Math.max(5000,(session.expires_at-120)*1000-Date.now());
+ refreshTimer=setTimeout(()=>{refreshSession().catch(()=>{});},ms);}
+async function authPost(path,body,token){const r=await fetch(AUTH+path,{method:'POST',
+  headers:{apikey:KEY,'Content-Type':'application/json',
+   ...(token?{Authorization:'Bearer '+token}:{})},
+  body:body?JSON.stringify(body):undefined});
+ const data=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(data.error_description||data.msg||data.message||('auth '+r.status));
+ return data;}
+async function refreshSession(){if(!session||!session.refresh_token)throw new Error('No operator session.');
+ if(refreshPromise)return refreshPromise;
+ refreshPromise=(async()=>{try{const data=await authPost('token?grant_type=refresh_token',
+    {refresh_token:session.refresh_token});saveSession(data);return session;}
+   catch(e){clearSession();throw new Error('Operator session expired — log in again.');}
+   finally{refreshPromise=null;}})();
+ return refreshPromise;}
+async function ensureFresh(){if(session&&session.expires_at*1000-Date.now()<120000)
+ await refreshSession();}
+async function api(path,method='GET',body,retried){await ensureFresh();
+ const r=await fetch(API+path,{method,
+  headers:{...H,Authorization:'Bearer '+(session?session.access_token:KEY),
+   Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
+ if(r.status===401&&session&&!retried){await refreshSession();return api(path,method,body,true);}
+ if(!r.ok)throw new Error(method+' '+path.split('?')[0]+' '+r.status+
+  (r.status===401?' — operator login required (schema_v4 may have run; log out and log in with email)':''));
  return r.status===204?null:r.json();}
 async function busy(btn,fn){if(btn.disabled)return;btn.disabled=true;const t=btn.textContent;
  btn.textContent='Working…';try{await fn();}catch(e){showErr(e);}
@@ -269,10 +318,30 @@ async function patchComp(patch){ // graceful pre-schema_v3
   if(Object.keys(stripped).length){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',stripped);comp={...comp,...c,...patch};}
   else comp={...comp,...patch};
   noteState();return comp;}}
+function unlockApp(){$('gate').style.display='none';$('app').style.display='block';
+ $('statusbar').style.display='flex';updateAuthUI();loadComps().catch(showErr);}
+async function localUnlock(){const ok=await sha($('pw').value)===OP_HASH;$('pw').value='';
+ if(ok)unlockApp();else $('gate-msg').textContent='Wrong local password.';}
+$('gate-local').onclick=()=>localUnlock().catch(showErr);
 $('gate').onsubmit=async e=>{e.preventDefault();
- if(await sha($('pw').value)===OP_HASH){$('gate').style.display='none';$('app').style.display='block';
-  $('statusbar').style.display='flex';loadComps().catch(showErr);}
- else $('gate-msg').textContent='Wrong password.';};
+ const email=$('gate-email').value.trim(),password=$('pw').value;$('pw').value='';
+ if(!email){ // no email: treat as local-password unlock (pre-v4 path)
+  if(await sha(password)===OP_HASH)unlockApp();
+  else $('gate-msg').textContent='Wrong local password. For operator login, enter your email too.';
+  return;}
+ $('gate-msg').textContent='Logging in…';
+ try{const data=await authPost('token?grant_type=password',{email,password});
+  saveSession(data,email);$('gate-msg').textContent='';unlockApp();}
+ catch(err){$('gate-msg').textContent='Operator login failed: '+err.message+
+  ' If the operator account does not exist yet, create it in Supabase Dashboard → Authentication → Users (auto-confirm), or unlock with the local password.';}};
+$('logout').onclick=async()=>{const token=session&&session.access_token;clearSession();
+ if(token)try{await authPost('logout',null,token);}catch(e){}
+ location.reload();};
+// Restore persisted session across reloads.
+if(session){scheduleRefresh();updateAuthUI();
+ ensureFresh().then(unlockApp).catch(()=>{clearSession();
+  $('gate-msg').textContent='Operator session expired — log in again.';});}
+else updateAuthUI();
 async function loadComps(){comps=await api('competitions?select=*&order=id.desc');
  $('comp-sel').innerHTML=comps.map(c=>`<option value="${c.id}">${esc(c.name)}${c.archived?' (archived)':''}</option>`).join('');
  if(!comps.length){comp=null;competitors=[];scoreRows=[];
