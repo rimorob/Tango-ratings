@@ -38,12 +38,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 //# sourceMappingURL=/sm/26b4b0d0b1e283d6b3ec9857ac597d7a60c76ac17be1ef4c965f03086de426bb.map</script>
 <script>
 const BASE = location.origin + location.pathname.replace(/display\.html$/, 'index.html');
+const COMP = new URLSearchParams(location.search).get('c');
 let round = parseInt(new URLSearchParams(location.search).get('round') || '1', 10);
 function draw(){
   document.getElementById('round-label').textContent = 'Round ' + round;
   document.getElementById('round-n').textContent = 'Round ' + round;
   for (const role of ['leader','follower']) {
-    const url = BASE + '?role=' + role + '&round=' + round;
+    const url = BASE + '?' + (COMP ? 'c=' + COMP + '&' : '') + 'role=' + role + '&round=' + round;
     const q = qrcode(0, 'M'); q.addData(url); q.make();
     document.getElementById('qr-' + role).innerHTML = q.createImgTag(12, 0, url);
   }
@@ -51,4 +52,18 @@ function draw(){
 document.getElementById('prev').onclick = () => { if (round > 1) { round--; draw(); } };
 document.getElementById('next').onclick = () => { round++; draw(); };
 draw();
+if (COMP) { // follow admin round control in the database
+  const API='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/competitions?select=current_round,round_open,dances&id=eq.'+COMP;
+  const KEY='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
+  const poll=async()=>{ try{ const r=await fetch(API,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    const rows=await r.json(); if(rows[0]){ round=Math.max(1,rows[0].current_round);
+      document.getElementById('round-label').textContent =
+        rows[0].current_round===0 ? 'Waiting to start' :
+        'Round '+rows[0].current_round+' of '+rows[0].dances+(rows[0].round_open?'':' — closed');
+      draw(); document.getElementById('round-label').textContent =
+        rows[0].current_round===0 ? 'Waiting to start' :
+        'Round '+rows[0].current_round+' of '+rows[0].dances+(rows[0].round_open?'':' — closed');
+    } }catch(e){} };
+  poll(); setInterval(poll,4000);
+}
 </script></body></html>
