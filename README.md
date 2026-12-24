@@ -76,7 +76,19 @@ and publishable key at the top of the `<script>` in `index.html`
 Working: single-competition score entry + operator view, verified
 end-to-end against the live database.
 
-Planned (v2):
+v2 (built 2026-12-23, needs schema_v2.sql run once in Supabase):
+- admin.html: password-gated competition admin — create/archive/
+  delete-empty competitions, bulk-add competitors with printable
+  personal credential cards, drop/restore, reissue lost cards,
+  round open/end/next, live scores, void (originals immutable),
+  estimator rankings + publish to rankings table, CSV export
+- index.html?c=<id>&t=<token>: personal-card mode, identity locked,
+  roster validation, one submission per round enforced by unique
+  constraint; display.html?c=<id> projector follows admin round state
+- tables: competitions, competitors, scores_v2 (append-only),
+  voids, rankings
+
+Originally planned (v2):
 - `competitions` and `competitors` tables; create/archive/delete
   competitions, add/drop/edit competitors, check-in, bulk add
 - open/close scoring per competition; per-competition QR/link
