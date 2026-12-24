@@ -227,7 +227,7 @@ async function loadOp(){
     own.disabled=true;
     const b=document.createElement('div');
     b.style.cssText='text-align:center;font-weight:800;font-size:19px;margin:8px 0';
-    b.textContent=`You are a ${me.role.toUpperCase()} scoring a ${me.role==='leader'?'FOLLOWER':'LEADER'} — your number ${me.number}`;
+    b.textContent=`You are a ${me.role==='leader'?'Leader':'Follower'} scoring a ${me.role==='leader'?'Follower':'Leader'} — your number ${me.number}`;
     document.getElementById('view-score').prepend(b);
     fetch(API2+'competitors?id=eq.'+me.id,{method:'PATCH',headers:H2,body:JSON.stringify({checked_in:true})});
   }
