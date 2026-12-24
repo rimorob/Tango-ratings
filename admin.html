@@ -191,7 +191,9 @@ function renderLive(){if(!comp)return;
  const activeIds=new Set(active.map(c=>c.id));
  const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!voided.has(s.id)&&activeIds.has(s.scorer_id));
  const submittedIds=new Set(thisRound.map(s=>s.scorer_id));
- $('sb-count').textContent=comp.current_round?`${thisRound.length} of ${active.length} scored this round`:'';
+ const nL=active.filter(c=>c.role==='leader').length,nF=active.filter(c=>c.role==='follower').length;
+ const pairs=Math.min(nL,nF),expected=2*pairs;
+ $('sb-count').textContent=comp.current_round?`${thisRound.length} of ${expected} scored this round`:'';
  $('round-state').textContent=comp.current_round===0?'No round started':
   `Round ${comp.current_round} of ${comp.dances} — ${comp.round_open?'OPEN':'closed'}`;
  const main=$('round-main'),end=$('round-end');
@@ -202,30 +204,38 @@ function renderLive(){if(!comp)return;
   end.disabled=false;}
  else{main.disabled=false;main.textContent='Start round '+(comp.current_round+1);end.disabled=true;}
  $('counts').textContent=comp.current_round?
-  `${thisRound.length} of ${active.length} scored in round ${comp.current_round} · ${scoreRows.length} scores total`:'';
+  `${thisRound.length} of ${expected} scored in round ${comp.current_round} (${pairs} pairs; ${Math.abs(nL-nF)} sit out) · ${scoreRows.length} scores total`:'';
  const missing=active.filter(c=>!submittedIds.has(c.id));
+ const shortByRole=['leader','follower'].map(role=>{
+   const scored=thisRound.filter(x=>competitors.find(c=>c.id===x.scorer_id)?.role===role).length;
+   return {role,short:Math.max(0,pairs-scored)};});
+ const totalShort=shortByRole.reduce((a,x)=>a+x.short,0);
  $('missing').textContent=(comp.current_round&&comp.round_open)?
-  (missing.length?'Still to score: '+missing.map(c=>cap(c.role)+' '+c.number).join(', '):'Everyone has scored.'):'';
+  (totalShort===0?'Everyone who danced has scored.':
+   `Waiting on ${totalShort} more score${totalShort===1?'':'s'} (${shortByRole.filter(x=>x.short).map(x=>x.short+' '+cap(x.role).toLowerCase()+(x.short===1?'':'s')).join(', ')}). `+
+   'Not yet scored (includes sit-outs): '+missing.map(c=>cap(c.role)+' '+c.number).join(', ')):'';
  const ro=comp.archived;
  ['bulk-add','dances-set','sim-apply','rank-publish'].forEach(id=>{const el=$(id);if(el)el.disabled=ro||(id==='rank-publish'&&(!lastRankings||!lastRankings.length));});
  $('roster-size').textContent=competitors.length?`Current roster: ${competitors.filter(c=>c.role==='leader').length} leaders, ${competitors.filter(c=>c.role==='follower').length} followers.`:'Roster empty.';}
 async function setRound(patch){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp=c;await loadScores();}
 $('round-main').onclick=e=>busy(e.target,async()=>{
- const active=competitors.filter(c=>c.active).length;
- const activeIds=new Set(competitors.filter(c=>c.active).map(c=>c.id));
+ const act=competitors.filter(c=>c.active);
+ const active=2*Math.min(act.filter(c=>c.role==='leader').length,act.filter(c=>c.role==='follower').length);
+ const activeIds=new Set(act.map(c=>c.id));
  const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!voided.has(s.id)&&activeIds.has(s.scorer_id)).length;
  if(comp.current_round===0)return setRound({current_round:1,round_open:true});
  if(comp.round_open){
-  if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} have scored in round ${comp.current_round}. Advance anyway?`))return;
+  if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} expected scores in round ${comp.current_round}. Advance anyway?`))return;
   if(comp.current_round>=comp.dances)return setRound({round_open:false});
   return setRound({current_round:comp.current_round+1,round_open:true});}
  if(comp.current_round>=comp.dances&&!confirm(`Round ${comp.current_round+1} exceeds the planned ${comp.dances}. Start it anyway?`))return;
  return setRound({current_round:comp.current_round+1,round_open:true});});
 $('round-end').onclick=e=>busy(e.target,async()=>{
- const active=competitors.filter(c=>c.active).length;
- const activeIds=new Set(competitors.filter(c=>c.active).map(c=>c.id));
+ const act=competitors.filter(c=>c.active);
+ const active=2*Math.min(act.filter(c=>c.role==='leader').length,act.filter(c=>c.role==='follower').length);
+ const activeIds=new Set(act.map(c=>c.id));
  const thisRound=scoreRows.filter(x=>x.round===comp.current_round&&!voided.has(x.id)&&activeIds.has(x.scorer_id)).length;
- if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} have scored in round ${comp.current_round}. End round anyway?`))return;
+ if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} expected scores in round ${comp.current_round}. End round anyway?`))return;
  return setRound({round_open:false});});
 $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
  if(d<comp.current_round&&!confirm(`Planned rounds ${d} is below current round ${comp.current_round}. Set anyway?`))return;
