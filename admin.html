@@ -8,6 +8,7 @@
  .wrap{max-width:980px;margin:auto;padding:16px}
  h1{font-size:24px;margin:8px 0} h2{font-size:18px;margin:0 0 12px} h3{margin:16px 0 6px}
  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+ .panel.primary{border:2px solid var(--navy)}
  button{padding:10px 16px;border-radius:9px;border:2px solid var(--navy);background:#fff;font-weight:700;cursor:pointer;margin:2px}
  button.primary{background:var(--navy);color:#fff} button.danger{border-color:#a00;color:#a00}
  button.quiet{border-color:#bbb;color:#444;font-weight:600}
@@ -27,22 +28,28 @@
    display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-weight:700}
  #statusbar .pill{border-radius:999px;padding:3px 12px;font-size:13px;background:#888}
  #statusbar .pill.open{background:#2e9e4f} #statusbar .pill.closed{background:#a00}
+ #phasebar{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+ #phasebar span{padding:6px 14px;border-radius:999px;border:1.5px solid #bbb;color:#666;font-weight:700;font-size:14px;background:#fff}
+ #phasebar span.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+ #phasebar span.done{background:var(--green-bg);color:var(--green-ink);border-color:var(--green-ink)}
  #errbar{display:none;background:#fdecea;color:var(--err);border:1px solid var(--err);
    border-radius:9px;padding:10px 14px;margin:10px 0;font-weight:600}
  .warn{background:var(--amber);border:1.5px solid var(--amber-line);border-radius:9px;padding:12px;margin:10px 0;font-weight:700}
  .big{font-size:22px;font-weight:800}
  details.panel>summary{font-size:18px;font-weight:800;cursor:pointer}
+ details.exc{border:1px dashed #bbb;border-radius:10px;padding:10px 14px;margin:12px 0}
+ details.exc>summary{font-weight:800;cursor:pointer}
  .card{print-color-adjust:exact;-webkit-print-color-adjust:exact;display:inline-block;width:3.4in;border:2px solid #333;border-radius:12px;padding:12px;margin:8px;text-align:center;vertical-align:top}
  .card.leader{background:var(--navy);color:#fff}.card.follower{background:var(--green-bg);color:var(--green-ink);border-color:var(--green-ink)}
  .card .num{font-size:44px;font-weight:900}
  .card .qrbox{background:#fff;border-radius:10px;padding:8px;display:inline-block;line-height:0}
  .card img{width:1.7in;height:1.7in}
- @media print{#statusbar,.wrap h1,#gate,#live,#setup,#results,#errbar{display:none!important}
+ @media print{#statusbar,.wrap h1,#gate,#phasebar,#phase-back,#panel-setup,#panel-checkin,#panel-live,#panel-results,#errbar{display:none!important}
    #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards{display:none!important}
    .card{page-break-inside:avoid}}
 </style></head><body>
 <div id="statusbar" style="display:none">
- <span id="sb-comp">—</span><span id="sb-round">—</span>
+ <span id="sb-comp">—</span><span id="sb-phase">—</span><span id="sb-round">—</span>
  <span id="sb-pill" class="pill">—</span><span id="sb-count">—</span>
 </div>
 <div class="wrap">
@@ -53,28 +60,11 @@
  <button class="primary" type="submit">Unlock</button><span id="gate-msg" style="color:var(--err);font-weight:700"></span></div></form>
 
 <div id="app" style="display:none">
+<div id="phasebar"></div>
+<div class="row right"><button id="phase-back" class="quiet small">← Back a phase</button></div>
 
-<section class="panel" id="live">
- <h2>Live — round control</h2>
- <div class="big" id="round-state">—</div>
- <div class="row" style="margin:10px 0">
-  <button class="primary" id="round-main" style="font-size:18px;padding:14px 26px">—</button>
-  <button id="round-end" class="quiet">End round</button>
- </div>
- <div id="counts" style="font-weight:700"></div>
- <div id="missing" class="muted"></div>
- <div class="row" style="margin-top:12px">
-  <label>Total rounds <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
-  <button id="dances-set" class="quiet">Set</button>
-  <span class="muted">Projector and scoring pages follow round state automatically.</span>
- </div>
- <h3>Recent scores</h3>
- <div id="scores"></div>
- <div class="muted" id="scores-note"></div>
-</section>
-
-<details class="panel" id="setup">
- <summary>Setup — competition, rounds simulation, competitors</summary>
+<details class="panel" id="panel-setup">
+ <summary>1 · Setup — competition, rounds simulation, roster, cards</summary>
  <h3>Competition</h3>
  <div class="row"><select id="comp-sel"></select><span id="comp-links"></span></div>
  <div class="row">
@@ -86,7 +76,6 @@
   <button id="comp-archive" class="quiet small">Archive</button>
   <button id="comp-delete" class="danger small">Delete (empty only)</button>
  </div>
-
  <h3>How many rounds? (simulation)</h3>
  <div class="row">
   <label>Leaders <input id="sim-leader" type="number" value="20" min="4" max="99" style="width:64px"></label>
@@ -95,15 +84,88 @@
   <span class="muted">120 simulated festivals per count, harsh rater bias. A few seconds.</span>
  </div>
  <div id="sim-out"></div>
-
- <h3>Competitors</h3>
+ <h3>Competitors (bulk add)</h3>
  <div class="row">
   <label>Leaders <input id="n-leader" type="number" value="20" min="0" max="99" style="width:64px"></label>
   <label>Followers <input id="n-follower" type="number" value="20" min="0" max="99" style="width:64px"></label>
   <button id="bulk-add">Add competitors + generate cards</button>
   <span class="muted" id="roster-size"></span>
  </div>
+ <div class="row" style="margin-top:14px">
+  <button class="primary" id="to-checkin" style="font-size:17px;padding:13px 24px">Start check-in →</button>
+ </div>
+</details>
+
+<details class="panel" id="panel-checkin">
+ <summary>2 · Check-in — hand out cards, drop no-shows, walk-ons</summary>
+ <div id="checkin-counts" style="font-weight:700"></div>
+ <div id="not-checked" class="muted"></div>
+ <div class="row" style="margin:10px 0">
+  <button id="drop-noshows">Drop all no-shows</button>
+ </div>
+ <h3>Walk-on (single add)</h3>
+ <div class="row">
+  <select id="walk-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
+  <input id="walk-name" placeholder="Name (optional)" size="20">
+  <button id="walk-add">Add walk-on + show card</button>
+ </div>
+ <h3>Roster</h3>
  <div id="roster"></div>
+ <div class="row" style="margin-top:14px">
+  <button class="primary" id="close-checkin" style="font-size:17px;padding:13px 24px">Close check-in &amp; start round 1 (dance) →</button>
+ </div>
+</details>
+
+<details class="panel" id="panel-live">
+ <summary>3 · Live — dance, score, verify, advance</summary>
+ <div class="big" id="round-state">—</div>
+ <div class="muted" id="round-clock"></div>
+ <div class="row" style="margin:10px 0">
+  <button class="primary" id="round-main" style="font-size:18px;padding:14px 26px">—</button>
+  <button id="round-end" class="quiet">End round</button>
+  <button id="round-reopen" class="quiet">Reopen round</button>
+ </div>
+ <div id="counts" style="font-weight:700"></div>
+ <div id="missing" class="muted"></div>
+ <div class="row" style="margin-top:12px">
+  <label>Total rounds <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
+  <button id="dances-set" class="quiet">Set</button>
+  <span class="muted">Projector and scoring pages follow round state automatically.</span>
+ </div>
+
+ <details class="exc" id="exceptions">
+  <summary>Exceptions — manual entry, walk-on, drop / reissue</summary>
+  <h3>Manual score entry (dead phone, paper, late, correction)</h3>
+  <div class="row">
+   <select id="man-scorer"></select>
+   <label>Partner # <input id="man-partner" type="number" min="1" max="99" style="width:70px"></label>
+   <label>Round <input id="man-round" type="number" min="1" max="30" style="width:70px"></label>
+  </div>
+  <div class="row">
+   <label>Musicality <input id="man-mus" type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <label>Movement <input id="man-mov" type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <label>Connection <input id="man-con" type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <button class="primary" id="man-submit">Enter score</button>
+  </div>
+  <h3>Walk-on</h3>
+  <div class="row">
+   <select id="walk2-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
+   <input id="walk2-name" placeholder="Name (optional)" size="20">
+   <button id="walk2-add">Add walk-on + show card</button>
+   <span class="muted">Joins from the next round.</span>
+  </div>
+  <h3>Drop / reissue</h3>
+  <div class="row">
+   <select id="exc-comp"></select>
+   <button id="exc-drop" class="quiet">Drop / restore</button>
+   <button id="exc-reissue" class="quiet">Reissue card</button>
+  </div>
+ </details>
+
+ <h3>Scores</h3>
+ <div class="row"><input id="score-filter" placeholder="Filter scores (e.g. leader 4, round 2)" size="34">
+ <span class="muted" id="scores-note"></span></div>
+ <div id="scores"></div>
 </details>
 
 <section class="panel" id="cards-panel" style="display:none">
@@ -114,16 +176,25 @@
  <div id="cards"></div>
 </section>
 
-<section class="panel" id="results">
- <h2>Results</h2>
+<details class="panel" id="panel-results">
+ <summary>4 · Results — correct, compute, publish, export, archive</summary>
  <div class="row">
   <button class="primary" id="rank-compute">Compute rankings (estimator)</button>
-  <button id="rank-publish" disabled>Publish to rankings table</button>
+  <button id="rank-publish" disabled>Publish rankings</button>
   <button id="csv" class="quiet">Export scores CSV</button>
+  <button id="csv-rank" class="quiet">Export rankings CSV</button>
  </div>
  <div class="muted" id="rank-meta"></div>
+ <div id="rank-sanity"></div>
  <div id="rankings"></div>
-</section>
+ <div id="after-publish" style="display:none">
+  <div class="warn">Published. Next: export the CSV backup, show results on the projector, then archive.</div>
+  <div class="row">
+   <a id="results-link" target="_blank" href="#"><button>Projector results view</button></a>
+   <button id="archive-now" class="quiet">Archive competition</button>
+  </div>
+ </div>
+</details>
 </div></div>
 <script>/**
  * Minified by jsDelivr using Terser v5.37.0.
@@ -141,18 +212,63 @@ const OP_HASH='ad5b2feea53cab6d51d69626355af13db7dbc6b4ce4f093467e63a7605c1daf4'
 const $=id=>document.getElementById(id);
 const cap=r=>r==='leader'?'Leader':'Follower';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false,inlineBusy=false;
+const PHASES=['setup','checkin','live','closed','published','archived'];
+const PHASE_LABEL={setup:'Setup',checkin:'Check-in',live:'Live',closed:'Closed',published:'Published',archived:'Archived'};
+let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false,inlineBusy=false,schemaWarned=false;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function showErr(e){const b=$('errbar');b.style.display='block';b.textContent='Error: '+e.message;
- setTimeout(()=>b.style.display='none',8000);}
+ setTimeout(()=>b.style.display='none',10000);}
+function warnSchema(){if(schemaWarned)return;schemaWarned=true;
+ showErr(new Error('schema_v3.sql not run yet — phase/publish state kept locally only. Run it in Supabase SQL Editor.'));}
 async function api(path,method='GET',body){const r=await fetch(API+path,{method,
  headers:{...H,Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
  if(!r.ok)throw new Error(method+' '+path.split('?')[0]+' '+r.status);
  return r.status===204?null:r.json();}
 async function busy(btn,fn){if(btn.disabled)return;btn.disabled=true;const t=btn.textContent;
  btn.textContent='Working…';try{await fn();}catch(e){showErr(e);}
- btn.disabled=false;btn.textContent=t;renderLive();}
+ btn.disabled=false;btn.textContent=t;renderAll();}
+function phase(){if(!comp)return 'setup';
+ if(comp.archived)return 'archived';
+ if(comp.phase&&PHASES.includes(comp.phase))return comp.phase; // explicit phase (incl. 'setup') always wins
+ // derivation only when phase column absent/null (pre-schema_v3 rows)
+ if(comp.published_at)return 'published';
+ if(comp.current_round>0)return 'live';
+ if(competitors.length)return 'checkin';
+ return 'setup';}
+// Explicit dance/score state, never inferred from score count.
+// round_open=true => scoring; round_started_at set + round_open=false +
+// stored flag 'dancing' => dancing; stored flag 'ended' => round ended.
+function storedRoundState(){if(!comp)return null;
+ try{const v=JSON.parse(localStorage.getItem('jj-roundstate-'+comp.id)||'null');
+  return v&&v.round===comp.current_round?v.state:null;}catch(e){return null;}}
+function persistRoundState(state,round){if(!comp)return;
+ try{localStorage.setItem('jj-roundstate-'+comp.id,JSON.stringify({round,state}));}catch(e){}}
+function roundState(){if(!comp||comp.current_round===0)return 'none';
+ if(comp.round_open)return 'scoring';
+ const stored=storedRoundState();
+ if(stored==='dancing'||stored==='ended')return stored;
+ return comp.round_started_at?'dancing':'ended';} // legacy fallback, no stored flag
+function guardMutable(action){const ph=phase();
+ if(ph==='published'||ph==='archived'){
+  alert(action+' is blocked: this competition is '+PHASE_LABEL[ph]+
+   '. Use "Back a phase" (with confirmation) first if you really need to change it.');
+  return true;}
+ return false;}
+async function patchComp(patch){ // graceful pre-schema_v3
+ const targetRound=('current_round' in patch)?patch.current_round:(comp?comp.current_round:0);
+ const noteState=()=>{if(patch.round_open===true)persistRoundState('scoring',targetRound);
+  else if(patch.phase==='closed')persistRoundState('ended',targetRound);
+  else if('current_round' in patch&&patch.round_open===false)persistRoundState('dancing',targetRound);
+  else if(patch.round_open===false)persistRoundState('ended',targetRound);};
+ try{const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp={...comp,...c,...patch};noteState();return comp;}
+ catch(e){const stripped={...patch};let had=false;
+  for(const k of ['phase','published_at','round_started_at'])if(k in stripped){delete stripped[k];had=true;}
+  if(!had)throw e;
+  warnSchema();
+  if(Object.keys(stripped).length){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',stripped);comp={...comp,...c,...patch};}
+  else comp={...comp,...patch};
+  noteState();return comp;}}
 $('gate').onsubmit=async e=>{e.preventDefault();
  if(await sha($('pw').value)===OP_HASH){$('gate').style.display='none';$('app').style.display='block';
   $('statusbar').style.display='flex';loadComps().catch(showErr);}
@@ -160,52 +276,86 @@ $('gate').onsubmit=async e=>{e.preventDefault();
 async function loadComps(){comps=await api('competitions?select=*&order=id.desc');
  $('comp-sel').innerHTML=comps.map(c=>`<option value="${c.id}">${esc(c.name)}${c.archived?' (archived)':''}</option>`).join('');
  if(!comps.length){comp=null;competitors=[];scoreRows=[];
-  $('sb-comp').textContent='No competition';$('sb-round').textContent='';
+  $('sb-comp').textContent='No competition';$('sb-round').textContent='';$('sb-phase').textContent='';
   $('sb-count').textContent='';$('sb-pill').textContent='—';$('sb-pill').className='pill';
   $('round-state').textContent='Create a competition in Setup.';
-  $('round-main').disabled=true;$('round-end').disabled=true;
   $('counts').textContent='';$('missing').textContent='';$('scores').innerHTML='';
-  $('roster').innerHTML='';$('setup').open=true;
-  $('comp-links').innerHTML='';$('roster-size').textContent='';
-  $('cards-panel').style.display='none';$('cards').innerHTML='';
-  $('sim-out').innerHTML='';invalidateRankings();
-  ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv'].forEach(id=>$(id).disabled=true);
+  $('roster').innerHTML='';$('comp-links').innerHTML='';$('roster-size').textContent='';
+  $('cards-panel').style.display='none';$('cards').innerHTML='';$('sim-out').innerHTML='';
+  $('checkin-counts').textContent='';$('not-checked').textContent='';
+  invalidateRankings();renderPhase();
+  ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=true);
   return;}
- if(comps.length){$('comp-sel').value=(comp&&comps.some(c=>c.id===comp.id))?comp.id:comps.find(c=>!c.archived)?.id??comps[0].id;
-  await selectComp();}}
-async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();
- ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv'].forEach(id=>$(id).disabled=false);
+ $('comp-sel').value=(comp&&comps.some(c=>c.id===comp.id))?comp.id:comps.find(c=>!c.archived)?.id??comps[0].id;
+ await selectComp();}
+async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();renderPhase.touched=false;
+ ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=false);
  $('dances-live').value=comp.dances;
  $('comp-archive').textContent=comp.archived?'Unarchive':'Archive';
  $('comp-links').innerHTML=`<a target="_blank" href="index.html?c=${comp.id}">Scoring page</a> ·
-  <a target="_blank" href="display.html?c=${comp.id}">Projector page</a>`;
- await loadRoster();await loadScores();renderLive();
- if(!selectComp.done){$('setup').open=competitors.length===0;selectComp.done=true;}}
-$('comp-sel').onchange=()=>selectComp().catch(showErr);
+  <a target="_blank" href="display.html?c=${comp.id}">Projector page</a> ·
+  <a target="_blank" href="display.html?c=${comp.id}&results=1">Projector results</a>`;
+ $('results-link').href=`display.html?c=${comp.id}&results=1`;
+ await loadRoster();await loadScores();renderAll();}
+$('comp-sel').onchange=async e=>{
+ if(comp&&comp.round_open&&phase()==='live'&&
+   !confirm(`Round ${comp.current_round} is OPEN in "${comp.name}". Switch competition anyway?`)){
+  e.target.value=comp.id;return;}
+ selectComp().catch(showErr);};
+function renderPhase(){const ph=phase(),idx=PHASES.indexOf(ph);
+ if(ph!==renderPhase.lastPhase||(comp&&comp.id!==renderPhase.lastCompId))renderPhase.touched=false;
+ renderPhase.lastPhase=ph;renderPhase.lastCompId=comp?comp.id:null;
+ $('phasebar').innerHTML=PHASES.map((p,i)=>
+  `<span class="${p===ph?'on':i<idx?'done':''}">${PHASE_LABEL[p]}</span>`).join('');
+ $('sb-phase').textContent=comp?PHASE_LABEL[ph]:'';
+ const panelFor={setup:'panel-setup',checkin:'panel-checkin',live:'panel-live',
+  closed:'panel-results',published:'panel-results',archived:'panel-results'};
+ for(const id of ['panel-setup','panel-checkin','panel-live','panel-results']){
+  const el=$(id);el.classList.toggle('primary',panelFor[ph]===id);
+  if(!renderPhase.touched)el.open=(panelFor[ph]===id);}
+ $('phase-back').disabled=!comp||idx===0;
+ $('after-publish').style.display=(ph==='published')?'block':'none';}
+for(const id of ['panel-setup','panel-checkin','panel-live','panel-results'])
+ document.addEventListener('DOMContentLoaded',()=>{const el=$(id);
+  if(el)el.addEventListener('toggle',()=>{renderPhase.touched=true;});});
+function expected(){const act=competitors.filter(c=>c.active);
+ const nL=act.filter(c=>c.role==='leader').length,nF=act.filter(c=>c.role==='follower').length;
+ return {act,nL,nF,pairs:Math.min(nL,nF)};}
+const isVoided=s=>s.voided||voided.has(s.id);
 function renderLive(){if(!comp)return;
+ const ph=phase();
  $('sb-comp').textContent=comp.name+(comp.archived?' (archived)':'');
  $('sb-round').textContent=comp.current_round===0?'No round started':`Round ${comp.current_round} of ${comp.dances}`;
- const pill=$('sb-pill');pill.textContent=comp.round_open?'OPEN':'closed';
+ const rs=roundState();
+ const dancing=ph==='live'&&rs==='dancing';
+ const pill=$('sb-pill');
+ pill.textContent=comp.round_open?'SCORING OPEN':dancing?'DANCING':'closed';
  pill.className='pill '+(comp.round_open?'open':'closed');
- const active=competitors.filter(c=>c.active);
- const activeIds=new Set(active.map(c=>c.id));
- const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!voided.has(s.id)&&activeIds.has(s.scorer_id));
+ const {act,nL,nF,pairs}=expected();const exp=2*pairs;
+ const activeIds=new Set(act.map(c=>c.id));
+ const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!isVoided(s)&&activeIds.has(s.scorer_id));
  const submittedIds=new Set(thisRound.map(s=>s.scorer_id));
- const nL=active.filter(c=>c.role==='leader').length,nF=active.filter(c=>c.role==='follower').length;
- const pairs=Math.min(nL,nF),expected=2*pairs;
- $('sb-count').textContent=comp.current_round?`${thisRound.length} of ${expected} scored this round`:'';
+ $('sb-count').textContent=comp.current_round?`${thisRound.length} of ${exp} scored this round`:'';
  $('round-state').textContent=comp.current_round===0?'No round started':
-  `Round ${comp.current_round} of ${comp.dances} — ${comp.round_open?'OPEN':'closed'}`;
- const main=$('round-main'),end=$('round-end');
- if(comp.archived){main.disabled=true;end.disabled=true;main.textContent='Archived — read only';}
- else if(comp.current_round===0){main.disabled=false;main.textContent='Open round 1';end.disabled=true;}
+  `Round ${comp.current_round} of ${comp.dances} — ${comp.round_open?'scoring open':dancing?'dancing (scoring closed)':'closed'}`;
+ const main=$('round-main'),end=$('round-end'),reopen=$('round-reopen');
+ const ro=ph==='archived'||ph==='published';
+ if(ro){main.disabled=true;end.disabled=true;reopen.disabled=true;
+  main.textContent=ph==='archived'?'Archived — read only':'Published';}
+ else if(ph!=='live'){main.disabled=true;end.disabled=true;reopen.disabled=true;
+  main.textContent=ph==='closed'?'Scoring closed':'Waiting for check-in to close';}
+ else if(comp.current_round===0){main.disabled=false;main.textContent='Start round 1 (dance)';end.disabled=true;reopen.disabled=true;}
+ else if(rs==='dancing'){main.disabled=false;
+  main.textContent='Open scoring — round '+comp.current_round;end.disabled=true;reopen.disabled=true;}
  else if(comp.round_open){main.disabled=false;
-  main.textContent=comp.current_round>=comp.dances?'End final round':'End round '+comp.current_round+' & start '+(comp.current_round+1);
-  end.disabled=false;}
- else{main.disabled=false;main.textContent='Start round '+(comp.current_round+1);end.disabled=true;}
+  main.textContent=comp.current_round>=comp.dances?'End final round':'End round '+comp.current_round+' & start '+(comp.current_round+1)+' (dance)';
+  end.disabled=false;reopen.disabled=true;}
+ else{main.disabled=false;
+  main.textContent=comp.current_round>=comp.dances?'Close scoring (final round done)':'Start round '+(comp.current_round+1)+' (dance)';
+  end.disabled=true;reopen.disabled=false;}
  $('counts').textContent=comp.current_round?
-  `${thisRound.length} of ${expected} scored in round ${comp.current_round} (${pairs} pairs; ${Math.abs(nL-nF)} sit out) · ${scoreRows.length} scores total`:'';
- const missing=active.filter(c=>!submittedIds.has(c.id));
+  `${thisRound.length} of ${exp} scored in round ${comp.current_round} (${pairs} pairs; ${Math.abs(nL-nF)} sit out) · ${scoreRows.filter(s=>!isVoided(s)).length} live scores total`:'';
+ const missing=act.filter(c=>!submittedIds.has(c.id));
  const shortByRole=['leader','follower'].map(role=>{
    const scored=thisRound.filter(x=>competitors.find(c=>c.id===x.scorer_id)?.role===role).length;
    return {role,short:Math.max(0,pairs-scored)};});
@@ -214,38 +364,106 @@ function renderLive(){if(!comp)return;
   (totalShort===0?'Everyone who danced has scored.':
    `Waiting on ${totalShort} more score${totalShort===1?'':'s'} (${shortByRole.filter(x=>x.short).map(x=>x.short+' '+cap(x.role).toLowerCase()+(x.short===1?'':'s')).join(', ')}). `+
    'Not yet scored (includes sit-outs): '+missing.map(c=>cap(c.role)+' '+c.number).join(', ')):'';
- const ro=comp.archived;
- ['bulk-add','dances-set','sim-apply','rank-publish'].forEach(id=>{const el=$(id);if(el)el.disabled=ro||(id==='rank-publish'&&(!lastRankings||!lastRankings.length));});
- $('roster-size').textContent=competitors.length?`Current roster: ${competitors.filter(c=>c.role==='leader').length} leaders, ${competitors.filter(c=>c.role==='follower').length} followers.`:'Roster empty.';}
-async function setRound(patch){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp=c;await loadScores();}
+ // check-in panel
+ const byRole=r=>({reg:competitors.filter(c=>c.role===r).length,
+  chk:competitors.filter(c=>c.role===r&&c.checked_in).length,
+  act:competitors.filter(c=>c.role===r&&c.active).length});
+ const L=byRole('leader'),F=byRole('follower');
+ $('checkin-counts').textContent=
+  `Leaders: ${L.chk} checked in / ${L.reg} registered / ${L.act} active · Followers: ${F.chk} / ${F.reg} / ${F.act}`;
+ const notChk=competitors.filter(c=>c.active&&!c.checked_in);
+ $('not-checked').textContent=notChk.length?
+  'Not checked in: '+notChk.map(c=>cap(c.role)+' '+c.number+(c.name?' ('+c.name+')':'')).join(', '):
+  'Everyone active has checked in.';
+ $('drop-noshows').disabled=ro||!notChk.length;
+ $('bulk-add').disabled=['live','closed'].includes(ph); // published/archived: guardMutable explains on click
+ $('rank-compute').disabled=ph==='archived';
+ $('to-checkin').disabled=ro||ph!=='setup';
+ $('close-checkin').disabled=ro||ph!=='checkin';
+ $('close-checkin').textContent=(comp.current_round===0&&scoreRows.length===0)?
+  'Close check-in & start round 1 (dance) →':'Close check-in & return to live →';
+ ['dances-set','sim-apply'].forEach(id=>{const el=$(id);if(el)el.disabled=ro;});
+ $('rank-publish').disabled=ph==='archived'||!lastRankings||!lastRankings.length;
+ $('roster-size').textContent=competitors.length?`Current roster: ${competitors.filter(c=>c.role==='leader').length} leaders, ${competitors.filter(c=>c.role==='follower').length} followers.`:'Roster empty.';
+ // exception/manual selects
+ const opts=act.map(c=>`<option value="${c.id}">${cap(c.role)} ${c.number}${c.name?' — '+esc(c.name):''}</option>`).join('');
+ for(const id of ['man-scorer','exc-comp']){const el=$(id),v=el.value;el.innerHTML=opts;if(v)el.value=v;}
+ if(!$('man-round').value)$('man-round').value=Math.max(1,comp.current_round);
+ renderClock();}
+function renderClock(){if(!comp||!comp.current_round){$('round-clock').textContent='';return;}
+ const started=comp.round_started_at?new Date(comp.round_started_at):null;
+ const elapsed=started?Math.max(0,Math.round((Date.now()-started)/1000)):null;
+ const remaining=Math.max(0,comp.dances-comp.current_round);
+ const finish=new Date(Date.now()+remaining*4.25*1.5*60000);
+ $('round-clock').textContent=(elapsed!==null?
+  `Round started ${Math.floor(elapsed/60)}:${String(elapsed%60).padStart(2,'0')} ago · `:'')+
+  (remaining?`projected finish ~${finish.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} at planned pace (with chaos margin)`:'final round');}
+setInterval(()=>{if(comp&&$('app').style.display!=='none')renderClock();},1000);
+function renderAll(){renderPhase();renderLive();}
+async function setPhase(ph,extra={}){await patchComp({phase:ph,...extra});renderAll();}
+$('phase-back').onclick=e=>busy(e.target,async()=>{const ph=phase(),idx=PHASES.indexOf(ph);
+ if(idx===0)return;const prev=PHASES[idx-1];
+ if(!confirm(`Go back from ${PHASE_LABEL[ph]} to ${PHASE_LABEL[prev]}?`))return;
+ const patch={phase:prev};
+ if(prev==='archived')return;
+ if(ph==='archived')patch.archived=false;
+ if(prev==='live')patch.round_open=false;
+ await patchComp(patch);await loadScores();});
+$('to-checkin').onclick=e=>busy(e.target,async()=>{
+ if(!competitors.length&&!confirm('Roster is empty. Start check-in anyway?'))return;
+ await setPhase('checkin');});
+$('close-checkin').onclick=e=>busy(e.target,async()=>{
+ const notChk=competitors.filter(c=>c.active&&!c.checked_in);
+ if(notChk.length&&confirm(`Drop ${notChk.length} no-show(s) (${notChk.map(c=>cap(c.role)+' '+c.number).join(', ')}) so denominators are honest?`)){
+  for(const c of notChk)await api('competitors?id=eq.'+c.id,'PATCH',{active:false});
+  await loadRoster();}
+ if(comp.current_round===0&&scoreRows.length===0)
+  await patchComp({phase:'live',current_round:1,round_open:false,round_started_at:new Date().toISOString()});
+ else await patchComp({phase:'live'}); // resume: never reset round/scores
+ await loadScores();});
+$('drop-noshows').onclick=e=>busy(e.target,async()=>{
+ if(guardMutable('Dropping no-shows'))return;
+ const notChk=competitors.filter(c=>c.active&&!c.checked_in);
+ if(!notChk.length)return;
+ if(!confirm(`Drop ${notChk.length} no-show(s)?`))return;
+ for(const c of notChk)await api('competitors?id=eq.'+c.id,'PATCH',{active:false});
+ await loadRoster();});
+function incompleteConfirm(){const {pairs}=expected();const exp=2*pairs;
+ const activeIds=new Set(competitors.filter(c=>c.active).map(c=>c.id));
+ const n=scoreRows.filter(s=>s.round===comp.current_round&&!isVoided(s)&&activeIds.has(s.scorer_id)).length;
+ return n>=exp||confirm(`Only ${n} of ${exp} expected scores in round ${comp.current_round}. Continue anyway?`);}
 $('round-main').onclick=e=>busy(e.target,async()=>{
- const act=competitors.filter(c=>c.active);
- const active=2*Math.min(act.filter(c=>c.role==='leader').length,act.filter(c=>c.role==='follower').length);
- const activeIds=new Set(act.map(c=>c.id));
- const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!voided.has(s.id)&&activeIds.has(s.scorer_id)).length;
- if(comp.current_round===0)return setRound({current_round:1,round_open:true});
+ const now=new Date().toISOString();
+ if(comp.current_round===0)return patchComp({phase:'live',current_round:1,round_open:false,round_started_at:now}).then(loadScores);
+ if(roundState()==='dancing')return patchComp({round_open:true}).then(loadScores);
  if(comp.round_open){
-  if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} expected scores in round ${comp.current_round}. Advance anyway?`))return;
-  if(comp.current_round>=comp.dances)return setRound({round_open:false});
-  return setRound({current_round:comp.current_round+1,round_open:true});}
- if(comp.current_round>=comp.dances&&!confirm(`Round ${comp.current_round+1} exceeds the planned ${comp.dances}. Start it anyway?`))return;
- return setRound({current_round:comp.current_round+1,round_open:true});});
+  if(!incompleteConfirm())return;
+  if(comp.current_round>=comp.dances)return patchComp({round_open:false,phase:'closed'}).then(loadScores);
+  return patchComp({current_round:comp.current_round+1,round_open:false,round_started_at:now}).then(loadScores);}
+ if(comp.current_round>=comp.dances)return patchComp({phase:'closed',round_open:false}).then(loadScores);
+ return patchComp({current_round:comp.current_round+1,round_open:false,round_started_at:now}).then(loadScores);});
 $('round-end').onclick=e=>busy(e.target,async()=>{
- const act=competitors.filter(c=>c.active);
- const active=2*Math.min(act.filter(c=>c.role==='leader').length,act.filter(c=>c.role==='follower').length);
- const activeIds=new Set(act.map(c=>c.id));
- const thisRound=scoreRows.filter(x=>x.round===comp.current_round&&!voided.has(x.id)&&activeIds.has(x.scorer_id)).length;
- if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} expected scores in round ${comp.current_round}. End round anyway?`))return;
- return setRound({round_open:false});});
+ if(!incompleteConfirm())return;
+ await patchComp({round_open:false});await loadScores();});
+$('round-reopen').onclick=e=>busy(e.target,async()=>{
+ if(!confirm(`Reopen scoring for round ${comp.current_round} (late scores)?`))return;
+ await patchComp({round_open:true,phase:'live'});await loadScores();});
 $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
- if(d<comp.current_round&&!confirm(`Planned rounds ${d} is below current round ${comp.current_round}. Set anyway?`))return;
- const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',{dances:d});comp=c;});
+ if(d<comp.current_round){
+  if(d===comp.current_round||confirm(`Total rounds ${d} is below current round ${comp.current_round}. Cut to ${comp.current_round} (this round is final)?`))
+   return patchComp({dances:comp.current_round}).then(()=>{$('dances-live').value=comp.current_round;});
+  return;}
+ await patchComp({dances:d});});
 $('comp-create').onclick=e=>busy(e.target,async()=>{const name=$('comp-name').value.trim();
  if(!name)return alert('Name required');
  const [c]=await api('competitions','POST',{name,dances:+$('comp-dances').value});comp=c;await loadComps();});
+async function archiveToggle(){await patchComp({archived:!comp.archived,round_open:false,
+ phase:!comp.archived?'archived':(comp.published_at?'published':'closed')});await loadComps();}
 $('comp-archive').onclick=e=>busy(e.target,async()=>{
  if(!confirm((comp.archived?'Unarchive':'Archive')+' competition "'+comp.name+'"?'))return;
- await api('competitions?id=eq.'+comp.id,'PATCH',{archived:!comp.archived,round_open:false});await loadComps();});
+ await archiveToggle();});
+$('archive-now').onclick=e=>busy(e.target,async()=>{
+ if(!confirm('Archive competition "'+comp.name+'"?'))return;await archiveToggle();});
 $('comp-delete').onclick=e=>busy(e.target,async()=>{
  const s=await api('scores_v2?select=id&competition_id=eq.'+comp.id+'&limit=1');
  if(s.length)return alert('Has scores — archive instead. Originals stay.');
@@ -253,19 +471,27 @@ $('comp-delete').onclick=e=>busy(e.target,async()=>{
  await api('competitors?competition_id=eq.'+comp.id,'DELETE');
  await api('competitions?id=eq.'+comp.id,'DELETE');comp=null;await loadComps();});
 function token(){return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function addCompetitor(role,name){const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
+ const next=existing.length?Math.max(...existing)+1:1;const t=token();
+ const [c]=await api('competitors','POST',{competition_id:comp.id,role,number:next,
+  name:name||null,token_hash:await sha(t)});
+ return {...c,token:t};}
 $('bulk-add').onclick=e=>busy(e.target,async()=>{
+ if(guardMutable('Bulk-adding competitors'))return;
  const nL=+$('n-leader').value,nF=+$('n-follower').value;
+ if(comp.round_open&&!confirm('A round is open. Adding competitors changes the expected-score denominator. Continue?'))return;
  if(competitors.length&&!confirm(`Roster already has ${competitors.length} competitors. Add ${nL} more leaders and ${nF} more followers?`))return;
  const cards=[];
- try{
- for(const role of ['leader','follower']){const n=role==='leader'?nL:nF;
-  const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
-  let next=existing.length?Math.max(...existing)+1:1;
-  for(let i=0;i<n;i++){const t=token();
-   const [c]=await api('competitors','POST',{competition_id:comp.id,role,number:next,token_hash:await sha(t)});
-   cards.push({...c,token:t});next++;}}
+ try{for(const [role,n] of [['leader',nL],['follower',nF]])
+  for(let i=0;i<n;i++)cards.push(await addCompetitor(role,null));
  }catch(err){if(cards.length)showCards(cards);await loadRoster();throw err;}
  showCards(cards);await loadRoster();});
+async function walkOn(roleId,nameId){if(guardMutable('Adding a walk-on'))return;
+ const role=$(roleId).value,name=$(nameId).value.trim();
+ const card=await addCompetitor(role,name);showCards([card]);await loadRoster();
+ $(nameId).value='';}
+$('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk-role','walk-name'));
+$('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2-role','walk2-name'));
 function showCards(cards){$('cards-panel').style.display='block';
  $('print-cards').textContent=`Print ${cards.length} card${cards.length===1?'':'s'}`;
  $('cards').innerHTML=cards.map(c=>{
@@ -281,42 +507,82 @@ async function loadRoster(){competitors=await api('competitors?select=*&competit
  $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Role</th><th class="num">#</th><th>Name</th><th>Checked in</th><th>Active</th><th></th></tr></thead><tbody>'+
  competitors.map(c=>`<tr><td>${cap(c.role)}</td><td class="num">${c.number}</td><td>${esc(c.name||'')}</td>
  <td>${c.checked_in?'yes':'no'}</td><td>${c.active?'yes':'dropped'}</td>
- <td><button class="small quiet" onclick="dropC(${c.id},${c.active},'${cap(c.role)} ${c.number}')">${c.active?'Drop':'Restore'}</button>
- <button class="small quiet" onclick="reissue(${c.id},'${c.role}',${c.number})">Reissue card</button></td></tr>`).join('')+
- '</tbody></table></div>';renderLive();}
-window.dropC=async(id,active,label)=>{if(inlineBusy)return;inlineBusy=true;try{await dropC_(id,active,label);}finally{inlineBusy=false;}};
-async function dropC_(id,active,label){if(comp.archived)return alert('Archived competition is read-only.');if(active&&!confirm('Drop '+label+'? They will fail roster validation.'))return;
- try{await api('competitors?id=eq.'+id,'PATCH',{active:!active});await loadRoster();}catch(e){showErr(e);}};
-window.reissue=async(id,role,number)=>{if(inlineBusy)return;inlineBusy=true;try{await reissue_(id,role,number);}finally{inlineBusy=false;}};
-async function reissue_(id,role,number){if(comp.archived)return alert('Archived competition is read-only.');
- if(!confirm(`Reissue card for ${cap(role)} ${number}? Their current card stops working immediately.`))return;
+ <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
+ <button class="small quiet" onclick="reissue(${c.id})">Reissue card</button></td></tr>`).join('')+
+ '</tbody></table></div>';renderAll();}
+window.dropC=async id=>{if(inlineBusy)return;inlineBusy=true;try{await dropC_(id);}finally{inlineBusy=false;}};
+async function dropC_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
+ if(guardMutable('Drop / restore'))return;
+ const label=cap(c.role)+' '+c.number;
+ if(c.active&&comp.round_open&&!confirm(`A round is open. Dropping ${label} changes the expected-score denominator. Continue?`))return;
+ if(c.active&&!confirm('Drop '+label+'? They will fail roster validation.'))return;
+ try{await api('competitors?id=eq.'+id,'PATCH',{active:!c.active});await loadRoster();}catch(e){showErr(e);}}
+window.reissue=async id=>{if(inlineBusy)return;inlineBusy=true;try{await reissue_(id);}finally{inlineBusy=false;}};
+async function reissue_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
+ if(guardMutable('Reissuing a card'))return;
+ if(!confirm(`Reissue card for ${cap(c.role)} ${c.number}? Their current card stops working immediately.`))return;
  try{const t=token();await api('competitors?id=eq.'+id,'PATCH',{token_hash:await sha(t)});
- showCards([{id,role,number,token:t}]);}catch(e){showErr(e);}};
+ showCards([{...c,token:t}]);}catch(e){showErr(e);}}
+$('exc-drop').onclick=()=>dropC(+$('exc-comp').value);
+$('exc-reissue').onclick=()=>reissue(+$('exc-comp').value);
+$('man-submit').onclick=e=>busy(e.target,async()=>{
+ if(guardMutable('Manual score entry'))return;
+ const scorerId=+$('man-scorer').value,partner=+$('man-partner').value,round=+$('man-round').value;
+ const raw={Musicality:$('man-mus').value.trim(),Movement:$('man-mov').value.trim(),Connection:$('man-con').value.trim()};
+ const scorer=competitors.find(c=>c.id===scorerId);
+ if(!scorer||!partner||!round)return alert('Scorer, partner number and round are required.');
+ for(const [n,v] of Object.entries(raw)){
+  if(v==='')return alert(n+' is blank — all three scores are required (blank is never entered as 0).');
+  const num=Number(v);
+  if(!Number.isFinite(num)||num<0||num>10||Math.abs(num*2-Math.round(num*2))>1e-9)
+   return alert(n+' must be 0–10 in steps of 0.5.');}
+ const mus=Number(raw.Musicality),mov=Number(raw.Movement),con=Number(raw.Connection);
+ const opp=scorer.role==='leader'?'follower':'leader';
+ if(!competitors.some(c=>c.role===opp&&c.number===partner&&c.active)&&
+    !confirm(`No active ${cap(opp)} ${partner} on the roster. Enter anyway?`))return;
+ try{await api('scores_v2','POST',{competition_id:comp.id,round,scorer_id:scorerId,
+  partner_number:partner,musicality:mus,movement:mov,connection:con,
+  client_uuid:'manual-'+Date.now()+'-'+Math.random().toString(16).slice(2)});}
+ catch(err){if(/409/.test(err.message))
+   throw new Error(`${cap(scorer.role)} ${scorer.number} already has a live score in round ${round}. Void it first, then enter the correction.`);
+  throw err;}
+ invalidateRankings();await loadScores();
+ alert(`Entered: ${cap(scorer.role)} ${scorer.number} → ${cap(opp)} ${partner}, round ${round}.`);});
 async function loadScores(){if(!comp)return;
- const prevCount=scoreRows.length;
+ const prevCount=scoreRows.length,prevVoided=voided.size;
  scoreRows=await api('scores_v2?select=*&competition_id=eq.'+comp.id+'&order=id');
- if(lastRankings&&scoreRows.length!==prevCount)invalidateRankings();
- const prevVoided=voided.size;
  const v=await api('voids?select=score_id');voided=new Set(v.map(x=>x.score_id));
- if(lastRankings&&voided.size!==prevVoided)invalidateRankings();
- if(scoresHover){$('scores-note').textContent='Auto-refresh paused while you are over the table.';renderLive();return;}
- $('scores-note').textContent='Originals are immutable — void, never edit. Auto-refresh 8s.';
- const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
+ if(lastRankings&&(scoreRows.length!==prevCount||voided.size!==prevVoided))invalidateRankings();
+ renderScores();renderAll();}
+function renderScores(){const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
+ const q=($('score-filter').value||'').toLowerCase();
+ const rows=scoreRows.slice().reverse().filter(s=>{if(!q)return true;
+  const sc=byId[s.scorer_id]||{};
+  const hay=`round ${s.round} ${sc.role||''} ${sc.number||''} partner ${s.partner_number} ${isVoided(s)?'voided':''}`.toLowerCase();
+  return q.split(/\s+/).every(w=>hay.includes(w));});
+ $('scores-note').textContent=`${rows.length} of ${scoreRows.length} scores. Originals are immutable — void, never edit. Auto-refresh 8s${scoresHover?' (paused while hovering)':''}.`;
  $('scores').innerHTML='<div class="twrap"><table><thead><tr><th class="num">Round</th><th>Scorer</th><th>Partner</th><th class="num">Mus</th><th class="num">Mov</th><th class="num">Con</th><th></th></tr></thead><tbody>'+
- scoreRows.slice(-60).reverse().map(s=>{const sc=byId[s.scorer_id]||{};
+ rows.map(s=>{const sc=byId[s.scorer_id]||{};
   const partnerRole=sc.role==='leader'?'Follower':'Leader';
-  return `<tr style="${voided.has(s.id)?'opacity:.45;text-decoration:line-through':''}">
+  return `<tr style="${isVoided(s)?'opacity:.45;text-decoration:line-through':''}">
   <td class="num">${s.round}</td><td>${sc.role?cap(sc.role)+' '+sc.number:'Unknown scorer '+s.scorer_id}</td>
   <td>${partnerRole} ${s.partner_number}</td><td class="num">${s.musicality}</td>
   <td class="num">${s.movement}</td><td class="num">${s.connection}</td>
-  <td>${voided.has(s.id)?'voided':`<button class="small quiet" onclick="voidS(${s.id},'round ${s.round}, ${sc.role?cap(sc.role)+' '+sc.number:'unknown scorer'} scoring ${partnerRole} ${s.partner_number} (${s.musicality}/${s.movement}/${s.connection})')">Void</button>`}</td></tr>`;}).join('')+
+  <td>${isVoided(s)?'voided':`<button class="small quiet" onclick="voidS(${s.id})">Void</button>`}</td></tr>`;}).join('')+
  '</tbody></table></div>';
- const tbl=$('scores');tbl.onmouseenter=()=>scoresHover=true;tbl.onmouseleave=()=>{scoresHover=false;loadScores().catch(showErr);};
- renderLive();}
-window.voidS=async(id,label)=>{if(inlineBusy)return;inlineBusy=true;try{await voidS_(id,label);}finally{inlineBusy=false;}};
-async function voidS_(id,label){if(comp.archived)return alert('Archived competition is read-only.');const reason=prompt('Void score: '+label+'\nReason (original stays in table):');
+ const tbl=$('scores');tbl.onmouseenter=()=>scoresHover=true;
+ tbl.onmouseleave=()=>{scoresHover=false;loadScores().catch(showErr);};}
+$('score-filter').oninput=()=>renderScores();
+window.voidS=async id=>{if(inlineBusy)return;inlineBusy=true;try{await voidS_(id);}finally{inlineBusy=false;}};
+async function voidS_(id){if(guardMutable('Voiding a score'))return;
+ const s=scoreRows.find(x=>x.id===id);const sc=competitors.find(c=>c.id===s?.scorer_id);
+ const label=s?`round ${s.round}, ${sc?cap(sc.role)+' '+sc.number:'unknown scorer'} scoring ${s.partner_number} (${s.musicality}/${s.movement}/${s.connection})`:id;
+ const reason=prompt('Void score: '+label+'\nReason (original stays; slot frees for a corrected score):');
  if(reason===null)return;
- try{await api('voids','POST',{score_id:id,reason});invalidateRankings();await loadScores();}catch(e){showErr(e);}};
+ try{await api('voids','POST',{score_id:id,reason});
+  try{await api('scores_v2?id=eq.'+id,'PATCH',{voided:true});}
+  catch(e){warnSchema();}
+  invalidateRankings();await loadScores();}catch(e){showErr(e);}}
 function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer_id))];
  const dancers=[...new Set(rows.map(r=>r.partner_number))];const cell={};
  for(const r of rows){const k=r.scorer_id+'|'+r.partner_number;
@@ -341,14 +607,23 @@ function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer
   score:+(mu+skill[d]).toFixed(3),
   raw_mean:+(raw[d].reduce((a,b)=>a+b,0)/raw[d].length).toFixed(3),
   scores_received:counts[d]||0})).sort((a,b)=>b.score-a.score);}
-function invalidateRankings(){lastRankings=null;$('rank-publish').disabled=true;
- $('rank-meta').textContent='';$('rankings').innerHTML='';}
-$('rank-compute').onclick=e=>busy(e.target,async()=>{await loadScores();
- const live=scoreRows.filter(s=>!voided.has(s.id));
+function invalidateRankings(){lastRankings=null;const b=$('rank-publish');if(b)b.disabled=true;
+ $('rank-meta').textContent='';$('rankings').innerHTML='';$('rank-sanity').innerHTML='';}
+$('rank-compute').onclick=e=>busy(e.target,async()=>{if(phase()==='archived')return alert('Archived competition is read-only.');await loadScores();
+ const live=scoreRows.filter(s=>!isVoided(s));
  const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
  lastRankings=[...estimate(live.filter(s=>byId[s.scorer_id]?.role==='leader'),'leader'),
                ...estimate(live.filter(s=>byId[s.scorer_id]?.role==='follower'),'follower')];
  $('rank-meta').textContent=`Computed ${new Date().toLocaleTimeString()} for "${comp.name}" from ${live.length} live scores.`;
+ // sanity flags
+ const received={};for(const r of lastRankings)received[r.role+' '+r.number]=r.scores_received;
+ const flags=competitors.filter(c=>c.active).map(c=>{
+   const n=received[c.role+' '+c.number]||0;
+   return n===0?`${cap(c.role)} ${c.number}: NO scores received (absent from standings)`:
+          n<3?`${cap(c.role)} ${c.number}: only ${n} score(s) received`:null;}).filter(Boolean);
+ $('rank-sanity').innerHTML=flags.length?
+  `<div class="warn">Sanity check before publishing:<br>${flags.map(esc).join('<br>')}</div>`:
+  '<div class="muted">Sanity check: every active competitor has ≥3 scores received.</div>';
  $('rankings').innerHTML=['leader','follower'].map(role=>{const rows=lastRankings.filter(r=>r.role===role);
   const rawOrder=[...rows].sort((a,b)=>b.raw_mean-a.raw_mean);
   return `<h3>${cap(role)}s — processed standings (raw shown for comparison)</h3>
@@ -358,18 +633,35 @@ $('rank-compute').onclick=e=>busy(e.target,async()=>{await loadScores();
    <td class="num">${rawOrder.indexOf(r)+1}</td><td class="num">${r.scores_received}</td></tr>`).join('')+
   '</tbody></table></div>';}).join('');
  $('rank-publish').disabled=lastRankings.length===0;});
-$('rank-publish').onclick=e=>busy(e.target,async()=>{if(!lastRankings||!lastRankings.length)return;
+$('rank-publish').onclick=e=>busy(e.target,async()=>{
+ if(!lastRankings||!lastRankings.length)return;
+ const ph=phase();
+ if(comp.published_at&&!confirm('Rankings already published. Supersede them with this new batch?'))return;
+ if(!comp.published_at&&ph!=='closed'&&ph!=='published'&&
+    !confirm(`Phase is "${PHASE_LABEL[ph]}", scoring is not closed. Publish anyway?`))return;
  if(!confirm(`Publish ${lastRankings.length} ranking rows for "${comp.name}"?`))return;
  await api('rankings','POST',lastRankings.map(r=>({competition_id:comp.id,role:r.role,number:r.number,
   score:r.score,scores_received:r.scores_received})));
- alert('Published. Original scores untouched.');invalidateRankings();});
+ await patchComp({phase:'published',published_at:new Date().toISOString(),round_open:false});
+ alert('Published. Original scores untouched. Export CSV and archive when ready.');
+ invalidateRankings();renderAll();});
+function download(name,text){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click();}
 $('csv').onclick=async()=>{try{await loadScores();}catch(e){showErr(e);return;}
  const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
  const csv='round,scorer_role,scorer_number,partner_number,musicality,movement,connection,voided\n'+
  scoreRows.map(s=>{const sc=byId[s.scorer_id]||{};return [s.round,sc.role,sc.number,s.partner_number,
-  s.musicality,s.movement,s.connection,voided.has(s.id)].join(',');}).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
- a.download=comp.name.replace(/\W+/g,'_')+'_scores.csv';a.click();};
+  s.musicality,s.movement,s.connection,isVoided(s)].join(',');}).join('\n');
+ download(comp.name.replace(/\W+/g,'_')+'_scores.csv',csv);};
+$('csv-rank').onclick=async()=>{let rows=lastRankings;
+ if(!rows||!rows.length){try{rows=await api('rankings?select=*&competition_id=eq.'+comp.id+'&order=published_at.desc');}
+  catch(e){showErr(e);return;}
+  if(rows.length){const latest=rows[0].published_at;rows=rows.filter(r=>r.published_at===latest);}}
+ if(!rows||!rows.length)return alert('No rankings computed or published yet.');
+ const csv='role,place,number,score,scores_received\n'+['leader','follower'].flatMap(role=>
+  rows.filter(r=>r.role===role).slice().sort((a,b)=>b.score-a.score)
+   .map((r,i)=>[role,i+1,r.number,r.score,r.scores_received].join(','))).join('\n');
+ download(comp.name.replace(/\W+/g,'_')+'_rankings.csv',csv);};
 // --- rounds proposal simulation ---
 function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
@@ -419,7 +711,11 @@ $('sim-run').onclick=e=>busy(e.target,async()=>{const nL=+$('sim-leader').value,
  <td class="num">~${Math.round(r.rounds*4.25*1.5)} min</td></tr>`).join('')+
  `</tbody></table></div><button id="sim-apply">Use ${rec.rounds} rounds for this competition</button>`;
  $('sim-apply').onclick=async ev=>{await busy(ev.target,async()=>{
-  const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',{dances:rec.rounds});comp=c;
+  if(['live','closed','published','archived'].includes(phase())&&
+     !confirm('Competition is already '+PHASE_LABEL[phase()]+'. Change total rounds to '+rec.rounds+' anyway?'))return;
+  if(rec.rounds<comp.current_round)return alert('Proposed rounds below current round.');
+  await patchComp({dances:rec.rounds});
   $('dances-live').value=rec.rounds;$('comp-dances').value=rec.rounds;});};});
-setInterval(()=>{if(comp&&$('app').style.display!=='none')loadScores().catch(()=>{});},8000);
+
+setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover)loadScores().catch(()=>{});},8000);
 </script></body></html>
