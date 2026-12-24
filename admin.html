@@ -19,6 +19,7 @@
  .twrap{overflow-x:auto}
  table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
  td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
+ thead th{position:sticky;top:0;background:#fff}
  tbody tr:nth-child(even){background:var(--cream)}
  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  .muted{color:var(--mut);font-size:13px}
@@ -36,8 +37,9 @@
  .card .num{font-size:44px;font-weight:900}
  .card .qrbox{background:#fff;border-radius:10px;padding:8px;display:inline-block;line-height:0}
  .card img{width:1.7in;height:1.7in}
- @media print{body>*{display:none!important} #cards-panel{display:block!important;border:0}
-   #cards-panel>*{display:none} #cards{display:block!important} .card{page-break-inside:avoid}}
+ @media print{#statusbar,.wrap h1,#gate,#live,#setup,#results,#errbar{display:none!important}
+   #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards{display:none!important}
+   .card{page-break-inside:avoid}}
 </style></head><body>
 <div id="statusbar" style="display:none">
  <span id="sb-comp">—</span><span id="sb-round">—</span>
@@ -138,7 +140,8 @@ const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json
 const OP_HASH='ad5b2feea53cab6d51d69626355af13db7dbc6b4ce4f093467e63a7605c1daf4';
 const $=id=>document.getElementById(id);
 const cap=r=>r==='leader'?'Leader':'Follower';
-let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false,inlineBusy=false;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function showErr(e){const b=$('errbar');b.style.display='block';b.textContent='Error: '+e.message;
@@ -155,15 +158,23 @@ $('gate').onsubmit=async e=>{e.preventDefault();
   $('statusbar').style.display='flex';loadComps().catch(showErr);}
  else $('gate-msg').textContent='Wrong password.';};
 async function loadComps(){comps=await api('competitions?select=*&order=id.desc');
- $('comp-sel').innerHTML=comps.map(c=>`<option value="${c.id}">${c.name}${c.archived?' (archived)':''}</option>`).join('');
+ $('comp-sel').innerHTML=comps.map(c=>`<option value="${c.id}">${esc(c.name)}${c.archived?' (archived)':''}</option>`).join('');
+ if(!comps.length){comp=null;competitors=[];scoreRows=[];
+  $('sb-comp').textContent='No competition';$('sb-round').textContent='';
+  $('sb-count').textContent='';$('sb-pill').textContent='—';$('sb-pill').className='pill';
+  $('round-state').textContent='Create a competition in Setup.';
+  $('round-main').disabled=true;$('round-end').disabled=true;
+  $('counts').textContent='';$('missing').textContent='';$('scores').innerHTML='';
+  $('roster').innerHTML='';$('setup').open=true;return;}
  if(comps.length){$('comp-sel').value=(comp&&comps.some(c=>c.id===comp.id))?comp.id:comps.find(c=>!c.archived)?.id??comps[0].id;
   await selectComp();}}
 async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();
  $('dances-live').value=comp.dances;
+ $('comp-archive').textContent=comp.archived?'Unarchive':'Archive';
  $('comp-links').innerHTML=`<a target="_blank" href="index.html?c=${comp.id}">Scoring page</a> ·
   <a target="_blank" href="display.html?c=${comp.id}">Projector page</a>`;
  await loadRoster();await loadScores();renderLive();
- $('setup').open=competitors.length===0;}
+ if(!selectComp.done){$('setup').open=competitors.length===0;selectComp.done=true;}}
 $('comp-sel').onchange=()=>selectComp().catch(showErr);
 function renderLive(){if(!comp)return;
  $('sb-comp').textContent=comp.name+(comp.archived?' (archived)':'');
@@ -171,7 +182,8 @@ function renderLive(){if(!comp)return;
  const pill=$('sb-pill');pill.textContent=comp.round_open?'OPEN':'closed';
  pill.className='pill '+(comp.round_open?'open':'closed');
  const active=competitors.filter(c=>c.active);
- const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!voided.has(s.id));
+ const activeIds=new Set(active.map(c=>c.id));
+ const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!voided.has(s.id)&&activeIds.has(s.scorer_id));
  const submittedIds=new Set(thisRound.map(s=>s.scorer_id));
  $('sb-count').textContent=comp.current_round?`${thisRound.length} of ${active.length} scored this round`:'';
  $('round-state').textContent=comp.current_round===0?'No round started':
@@ -188,6 +200,8 @@ function renderLive(){if(!comp)return;
  const missing=active.filter(c=>!submittedIds.has(c.id));
  $('missing').textContent=(comp.current_round&&comp.round_open)?
   (missing.length?'Still to score: '+missing.map(c=>cap(c.role)+' '+c.number).join(', '):'Everyone has scored.'):'';
+ const ro=comp.archived;
+ ['bulk-add','dances-set','sim-apply','rank-publish'].forEach(id=>{const el=$(id);if(el)el.disabled=ro||(id==='rank-publish'&&!lastRankings);});
  $('roster-size').textContent=competitors.length?`Current roster: ${competitors.filter(c=>c.role==='leader').length} leaders, ${competitors.filter(c=>c.role==='follower').length} followers.`:'Roster empty.';}
 async function setRound(patch){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp=c;await loadScores();}
 $('round-main').onclick=e=>busy(e.target,async()=>{
@@ -200,7 +214,11 @@ $('round-main').onclick=e=>busy(e.target,async()=>{
   return setRound({current_round:comp.current_round+1,round_open:true});}
  if(comp.current_round>=comp.dances&&!confirm(`Round ${comp.current_round+1} exceeds the planned ${comp.dances}. Start it anyway?`))return;
  return setRound({current_round:comp.current_round+1,round_open:true});});
-$('round-end').onclick=e=>busy(e.target,()=>setRound({round_open:false}));
+$('round-end').onclick=e=>busy(e.target,async()=>{
+ const active=competitors.filter(c=>c.active).length;
+ const thisRound=scoreRows.filter(x=>x.round===comp.current_round&&!voided.has(x.id)).length;
+ if(thisRound<active&&!confirm(`Only ${thisRound} of ${active} have scored in round ${comp.current_round}. End round anyway?`))return;
+ return setRound({round_open:false});});
 $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
  if(d<comp.current_round&&!confirm(`Planned rounds ${d} is below current round ${comp.current_round}. Set anyway?`))return;
  const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',{dances:d});comp=c;});
@@ -221,12 +239,14 @@ $('bulk-add').onclick=e=>busy(e.target,async()=>{
  const nL=+$('n-leader').value,nF=+$('n-follower').value;
  if(competitors.length&&!confirm(`Roster already has ${competitors.length} competitors. Add ${nL} more leaders and ${nF} more followers?`))return;
  const cards=[];
+ try{
  for(const role of ['leader','follower']){const n=role==='leader'?nL:nF;
   const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
   let next=existing.length?Math.max(...existing)+1:1;
   for(let i=0;i<n;i++){const t=token();
    const [c]=await api('competitors','POST',{competition_id:comp.id,role,number:next,token_hash:await sha(t)});
    cards.push({...c,token:t});next++;}}
+ }catch(err){if(cards.length)showCards(cards);await loadRoster();throw err;}
  showCards(cards);await loadRoster();});
 function showCards(cards){$('cards-panel').style.display='block';
  $('print-cards').textContent=`Print ${cards.length} card${cards.length===1?'':'s'}`;
@@ -241,19 +261,23 @@ function showCards(cards){$('cards-panel').style.display='block';
 $('print-cards').onclick=()=>window.print();
 async function loadRoster(){competitors=await api('competitors?select=*&competition_id=eq.'+comp.id+'&order=role,number');
  $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Role</th><th class="num">#</th><th>Name</th><th>Checked in</th><th>Active</th><th></th></tr></thead><tbody>'+
- competitors.map(c=>`<tr><td>${cap(c.role)}</td><td class="num">${c.number}</td><td>${c.name||''}</td>
+ competitors.map(c=>`<tr><td>${cap(c.role)}</td><td class="num">${c.number}</td><td>${esc(c.name||'')}</td>
  <td>${c.checked_in?'yes':'no'}</td><td>${c.active?'yes':'dropped'}</td>
  <td><button class="small quiet" onclick="dropC(${c.id},${c.active},'${cap(c.role)} ${c.number}')">${c.active?'Drop':'Restore'}</button>
  <button class="small quiet" onclick="reissue(${c.id},'${c.role}',${c.number})">Reissue card</button></td></tr>`).join('')+
  '</tbody></table></div>';renderLive();}
-window.dropC=async(id,active,label)=>{if(active&&!confirm('Drop '+label+'? They will fail roster validation.'))return;
+window.dropC=async(id,active,label)=>{if(inlineBusy)return;inlineBusy=true;try{await dropC_(id,active,label);}finally{inlineBusy=false;}};
+async function dropC_(id,active,label){if(comp.archived)return alert('Archived competition is read-only.');if(active&&!confirm('Drop '+label+'? They will fail roster validation.'))return;
  try{await api('competitors?id=eq.'+id,'PATCH',{active:!active});await loadRoster();}catch(e){showErr(e);}};
-window.reissue=async(id,role,number)=>{
+window.reissue=async(id,role,number)=>{if(inlineBusy)return;inlineBusy=true;try{await reissue_(id,role,number);}finally{inlineBusy=false;}};
+async function reissue_(id,role,number){if(comp.archived)return alert('Archived competition is read-only.');
  if(!confirm(`Reissue card for ${cap(role)} ${number}? Their current card stops working immediately.`))return;
  try{const t=token();await api('competitors?id=eq.'+id,'PATCH',{token_hash:await sha(t)});
  showCards([{id,role,number,token:t}]);}catch(e){showErr(e);}};
 async function loadScores(){if(!comp)return;
+ const prevCount=scoreRows.length;
  scoreRows=await api('scores_v2?select=*&competition_id=eq.'+comp.id+'&order=id');
+ if(lastRankings&&scoreRows.length!==prevCount)invalidateRankings();
  const v=await api('voids?select=score_id');voided=new Set(v.map(x=>x.score_id));
  if(scoresHover){$('scores-note').textContent='Auto-refresh paused while you are over the table.';renderLive();return;}
  $('scores-note').textContent='Originals are immutable — void, never edit. Auto-refresh 8s.';
@@ -262,14 +286,15 @@ async function loadScores(){if(!comp)return;
  scoreRows.slice(-60).reverse().map(s=>{const sc=byId[s.scorer_id]||{};
   const partnerRole=sc.role==='leader'?'Follower':'Leader';
   return `<tr style="${voided.has(s.id)?'opacity:.45;text-decoration:line-through':''}">
-  <td class="num">${s.round}</td><td>${cap(sc.role||'leader')} ${sc.number||s.scorer_id}</td>
+  <td class="num">${s.round}</td><td>${sc.role?cap(sc.role)+' '+sc.number:'Unknown scorer '+s.scorer_id}</td>
   <td>${partnerRole} ${s.partner_number}</td><td class="num">${s.musicality}</td>
   <td class="num">${s.movement}</td><td class="num">${s.connection}</td>
-  <td>${voided.has(s.id)?'voided':`<button class="small quiet" onclick="voidS(${s.id},'round ${s.round}, ${cap(sc.role||'leader')} ${sc.number} scoring ${partnerRole} ${s.partner_number} (${s.musicality}/${s.movement}/${s.connection})')">Void</button>`}</td></tr>`;}).join('')+
+  <td>${voided.has(s.id)?'voided':`<button class="small quiet" onclick="voidS(${s.id},'round ${s.round}, ${sc.role?cap(sc.role)+' '+sc.number:'unknown scorer'} scoring ${partnerRole} ${s.partner_number} (${s.musicality}/${s.movement}/${s.connection})')">Void</button>`}</td></tr>`;}).join('')+
  '</tbody></table></div>';
  const tbl=$('scores');tbl.onmouseenter=()=>scoresHover=true;tbl.onmouseleave=()=>{scoresHover=false;loadScores().catch(showErr);};
  renderLive();}
-window.voidS=async(id,label)=>{const reason=prompt('Void score: '+label+'\nReason (original stays in table):');
+window.voidS=async(id,label)=>{if(inlineBusy)return;inlineBusy=true;try{await voidS_(id,label);}finally{inlineBusy=false;}};
+async function voidS_(id,label){if(comp.archived)return alert('Archived competition is read-only.');const reason=prompt('Void score: '+label+'\nReason (original stays in table):');
  if(reason===null)return;
  try{await api('voids','POST',{score_id:id,reason});invalidateRankings();await loadScores();}catch(e){showErr(e);}};
 function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer_id))];
@@ -312,12 +337,12 @@ $('rank-compute').onclick=e=>busy(e.target,async()=>{await loadScores();
    <td class="num"><b>${r.score.toFixed(2)}</b></td><td class="num">${r.raw_mean.toFixed(2)}</td>
    <td class="num">${rawOrder.indexOf(r)+1}</td><td class="num">${r.scores_received}</td></tr>`).join('')+
   '</tbody></table></div>';}).join('');
- $('rank-publish').disabled=false;});
+ $('rank-publish').disabled=lastRankings.length===0;});
 $('rank-publish').onclick=e=>busy(e.target,async()=>{if(!lastRankings)return;
  if(!confirm(`Publish ${lastRankings.length} ranking rows for "${comp.name}"?`))return;
  await api('rankings','POST',lastRankings.map(r=>({competition_id:comp.id,role:r.role,number:r.number,
   score:r.score,scores_received:r.scores_received})));
- alert('Published. Original scores untouched.');});
+ alert('Published. Original scores untouched.');invalidateRankings();});
 $('csv').onclick=async()=>{try{await loadScores();}catch(e){showErr(e);return;}
  const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
  const csv='round,scorer_role,scorer_number,partner_number,musicality,movement,connection,voided\n'+
