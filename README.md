@@ -76,6 +76,28 @@ and publishable key at the top of the `<script>` in `index.html`
 Working: single-competition score entry + operator view, verified
 end-to-end against the live database.
 
+v3 flowchart redesign (built 2026-12-23, needs schema_v3.sql run
+once in Supabase; degrades gracefully before that — phase kept
+locally with a visible warning, void still writes the audit row):
+- admin.html is phase-driven: setup -> checkin -> live -> closed ->
+  published -> archived, one primary panel per phase, phase stepper,
+  back-a-phase with confirm. Check-in panel with counts, no-show
+  drop, walk-on single add with name + card. Live round lifecycle:
+  start round (dance) -> open scoring -> end & start next; reopen
+  round; elapsed/projected-finish clock. Exceptions in Live: manual
+  score entry (dead phone/paper/late/correction), walk-on,
+  drop/reissue. Void sets scores_v2.voided and frees the slot for a
+  corrected score. Publish only from closed (override confirm),
+  supersede confirm, then export/archive prompts. Scores list is
+  filterable, all rows. Rankings sanity flags + rankings CSV.
+- index.html competition mode (?c=): identity restored from stored
+  credential token; without a token submission is blocked ("scan
+  your credential card") and never writes the v1 submissions table;
+  Operator tab and role/own-number entry hidden.
+- display.html?c=<id>: footer round buttons hidden (admin controls
+  rounds); display.html?c=<id>&results=1: projector results view,
+  latest published batch, navy/green columns.
+
 v2 (built 2026-12-23, needs schema_v2.sql run once in Supabase):
 - admin.html: password-gated competition admin — create/archive/
   delete-empty competitions, bulk-add competitors with printable
