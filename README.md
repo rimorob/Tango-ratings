@@ -28,7 +28,7 @@ average. Full method, simulations and deck: see the project notes
 (competitor-judged Jack & Jill scoring system).
 
 Paper score cards are the zero-infrastructure fallback and mirror the
-app: navy LEADER'S CARD / light-rose FOLLOWER'S CARD, role pre-printed,
+app: navy LEADER'S CARD / light-green FOLLOWER'S CARD, role pre-printed,
 digit boxes, "write legibly — if we can't read it, it doesn't count."
 
 ## Architecture
