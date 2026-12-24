@@ -159,15 +159,20 @@ function estimate(rows,scorerRole){ const raters=[...new Set(rows.map(r=>r.score
   upd('s',0.3,o=>skill[o.d],(g,v)=>{const old=bias[g];bias[g]=v;return old;});
   if(delta<0.001)break; }
  const counts={}; obs.forEach(o=>counts[o.d]=(counts[o.d]||0)+1);
+ const raw={}; obs.forEach(o=>{(raw[o.d]=raw[o.d]||[]).push(o.y);});
  return dancers.map(d=>({role:scorerRole==='leader'?'follower':'leader',number:d,
-  score:+(mu+skill[d]).toFixed(3),scores_received:counts[d]||0})).sort((a,b)=>b.score-a.score); }
+  score:+(mu+skill[d]).toFixed(3),
+  raw_mean:+(raw[d].reduce((a,b)=>a+b,0)/raw[d].length).toFixed(3),
+  scores_received:counts[d]||0})).sort((a,b)=>b.score-a.score); }
 $('rank-compute').onclick=async()=>{ await loadScores();
  const live=scoreRows.filter(s=>!voided.has(s.id));
  const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
  lastRankings=[...estimate(live.filter(s=>byId[s.scorer_id]?.role==='leader'),'leader'),
                ...estimate(live.filter(s=>byId[s.scorer_id]?.role==='follower'),'follower')];
- $('rankings').innerHTML=['leader','follower'].map(role=>'<h3>'+role+'s</h3><table><tr><th>Place</th><th>#</th><th>Score</th><th>Scores received</th></tr>'+
-  lastRankings.filter(r=>r.role===role).map((r,i)=>`<tr><td>${i+1}</td><td>${r.number}</td><td>${r.score.toFixed(2)}</td><td>${r.scores_received}</td></tr>`).join('')+'</table>').join(''); };
+ $('rankings').innerHTML=['leader','follower'].map(role=>{const rows=lastRankings.filter(r=>r.role===role);
+  const rawOrder=[...rows].sort((a,b)=>b.raw_mean-a.raw_mean);
+  return '<h3>'+role+'s — processed standings (raw shown for comparison)</h3><table><tr><th>Place</th><th>#</th><th>Processed score</th><th>Raw mean</th><th>Raw place</th><th>Scores received</th></tr>'+
+  rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.number}</td><td><b>${r.score.toFixed(2)}</b></td><td>${r.raw_mean.toFixed(2)}</td><td>${rawOrder.indexOf(r)+1}</td><td>${r.scores_received}</td></tr>`).join('')+'</table>';}).join(''); };
 $('rank-publish').onclick=async()=>{ if(!lastRankings)return alert('Compute first');
  await api('rankings','POST',lastRankings.map(r=>({competition_id:comp.id,...r})));
  alert('Published '+lastRankings.length+' rows to rankings table (originals untouched).'); };
