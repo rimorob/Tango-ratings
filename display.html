@@ -12,7 +12,7 @@
   .col.leader{background:#16264c;color:#fff}
   .col.follower{background:#dff0e2;color:#14532d}
   .you{font-size:clamp(20px,3vw,36px);letter-spacing:.14em;font-weight:700;opacity:.85}
-  .role{font-size:clamp(40px,6.5vw,84px);font-weight:900;line-height:1}
+  .role{font-size:clamp(28px,4.2vw,56px);font-weight:900;line-height:1.15;text-align:center}
   .qr{background:#fff;padding:14px;border-radius:16px;line-height:0}
   .qr img{width:min(38vw,52vh);height:auto}
   .hint{font-size:clamp(15px,2vw,24px);opacity:.85;text-align:center}
@@ -22,9 +22,9 @@
 </style></head><body>
 <header><h1>Scan to score your partner</h1><div class="round" id="round-label"></div></header>
 <div class="cols">
-  <section class="col leader"><div class="you">YOU ARE:</div><div class="role">A Leader</div>
+  <section class="col leader"><div class="you">YOU ARE</div><div class="role">a LEADER scoring a FOLLOWER</div>
     <div class="qr" id="qr-leader"></div><div class="hint">You led. You are scoring a follower.</div></section>
-  <section class="col follower"><div class="you">YOU ARE:</div><div class="role">A Follower</div>
+  <section class="col follower"><div class="you">YOU ARE</div><div class="role">a FOLLOWER scoring a LEADER</div>
     <div class="qr" id="qr-follower"></div><div class="hint">You followed. You are scoring a leader.</div></section>
 </div>
 <footer><button id="prev">&larr; Round</button><div class="n" id="round-n"></div><button id="next">Round &rarr;</button><a href="admin.html" style="font-size:16px">Admin dashboard</a></footer>
