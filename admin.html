@@ -114,7 +114,7 @@ function showCards(cards){ $('cards').style.display='block';
  $('cards').innerHTML='<h2>Credential cards — print now</h2>'+cards.map(c=>{
   const url=location.origin+location.pathname.replace('admin.html','index.html')+`?c=${comp.id}&t=${c.token}`;
   const q=qrcode(0,'M');q.addData(url);q.make();
-  return `<div class="card ${c.role}"><div>YOU ARE</div><div><b>a ${c.role.toUpperCase()} scoring a ${c.role==='leader'?'FOLLOWER':'LEADER'}</b></div><div class="num">${c.number}</div>${q.createImgTag(6,0,url)}
+  return `<div class="card ${c.role}"><div>YOU ARE</div><div><b>a ${c.role==='leader'?'Leader':'Follower'} scoring a ${c.role==='leader'?'Follower':'Leader'}</b></div><div class="num">${c.number}</div>${q.createImgTag(6,0,url)}
   <div class="muted">Scan once at check-in. Keep this card.</div></div>`;}).join(''); }
 $('print-cards').onclick=()=>window.print();
 async function loadRoster(){ competitors=await api('competitors?select=*&competition_id=eq.'+comp.id+'&order=role,number');
