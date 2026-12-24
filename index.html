@@ -205,6 +205,71 @@ async function loadOp(){
     st.textContent='Updated '+new Date().toLocaleTimeString()+' · auto-refresh 5s';
   }catch(e){st.textContent='Could not load ('+e.message+') — retrying in 5s';}
 }
+
+// ---- v2: personal credential card mode (?c=<competition>&t=<token>) ----
+(async()=>{
+  const cId=params.get('c'), tok=params.get('t');
+  if(!cId) return;
+  const API2='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
+  const KEY2='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
+  const H2={apikey:KEY2,Authorization:'Bearer '+KEY2,'Content-Type':'application/json'};
+  const get=async p=>{const r=await fetch(API2+p,{headers:H2});return r.ok?r.json():[];};
+  let me=null;
+  if(tok){
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tok));
+    const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const rows=await get(`competitors?select=*&competition_id=eq.${cId}&token_hash=eq.${hash}&active=eq.true`);
+    me=rows[0]||null;
+    if(!me){msg.className='err';msg.textContent='Card not recognised (revoked or wrong competition). See the operator.';return;}
+    try{localStorage.setItem('jj-token-'+cId,tok);}catch(e){}
+    setRole(me.role); own.value=me.number; store.set('jj-own',String(me.number));
+    document.querySelectorAll('#role-leader,#role-follower').forEach(b=>b.disabled=true);
+    own.disabled=true;
+    const b=document.createElement('div');
+    b.style.cssText='text-align:center;font-weight:800;font-size:19px;margin:8px 0';
+    b.textContent=`You are ${me.role==='leader'?'Leader':'Follower'} ${me.number}`;
+    document.getElementById('view-score').prepend(b);
+    fetch(API2+'competitors?id=eq.'+me.id,{method:'PATCH',headers:H2,body:JSON.stringify({checked_in:true})});
+  }
+  const compRows=await get(`competitions?select=*&id=eq.${cId}`);
+  const comp=compRows[0]; if(!comp) return;
+  const roster=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
+  const roundBanner=document.createElement('div');
+  roundBanner.style.cssText='text-align:center;font-weight:700;margin:4px 0';
+  document.getElementById('view-score').prepend(roundBanner);
+  let curRound=comp.current_round, roundOpen=comp.round_open;
+  const paint=()=>{roundBanner.textContent=curRound===0?'Waiting for round 1':
+    `Round ${curRound} of ${comp.dances}${roundOpen?'':' — closed'}`;};
+  paint();
+  setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open&id=eq.${cId}`);
+    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;paint();}},5000);
+  if(!me) return; // shared-QR mode: legacy submit, round shown only
+  submit.onclick=async()=>{
+    if(busy)return;
+    if(!roundOpen||curRound===0){msg.className='err';msg.textContent='Round is not open yet.';return;}
+    const pn=num(partner);
+    const opp=me.role==='leader'?'follower':'leader';
+    if(!roster.some(x=>x.role===opp&&x.number===pn&&x.active)){
+      msg.className='err';msg.textContent=`No active ${opp} ${pn} in this competition — check the number.`;return;}
+    busy=true;validate();
+    document.querySelectorAll('#view-score input').forEach(i=>i.disabled=true);
+    msg.className='';msg.textContent='Sending…';
+    const body={competition_id:+cId,round:curRound,scorer_id:me.id,partner_number:pn,
+      musicality:scores.musicality,movement:scores.movement,connection:scores.connection,
+      client_uuid:(crypto.randomUUID?crypto.randomUUID():'u'+Date.now())};
+    try{
+      const r=await fetch(API2+'scores_v2',{method:'POST',headers:{...H2,Prefer:'return=minimal'},body:JSON.stringify(body)});
+      if(r.ok){submitted++;msg.className='ok';
+        msg.textContent=`Saved ✓ Round ${curRound}: you scored ${opp} ${pn}. Submissions so far: ${submitted}`;
+        partner.value='';scores={};
+        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');document.getElementById('rng-'+k).value=5;}
+      }else if(r.status===409){msg.className='err';
+        msg.textContent=`Already scored in round ${curRound} — one submission per round. See operator if this is wrong.`;
+      }else{msg.className='err';msg.textContent='Server error '+r.status+' — scores kept, try again.';}
+    }catch(e){msg.className='err';msg.textContent='Network error — scores kept, try again.';}
+    busy=false;document.querySelectorAll('#view-score input:not(#own)').forEach(i=>i.disabled=false);validate();
+  };
+})();
 </script>
 <p style="text-align:center"><a href="display.html">Projector QR page</a></p></body>
 </html>
