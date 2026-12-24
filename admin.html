@@ -26,6 +26,14 @@
 <button class="primary" id="comp-create">Create competition</button>
 <button id="comp-archive">Archive</button><button class="danger" id="comp-delete">Delete (empty only)</button>
 <div id="comp-info" class="muted"></div>
+<label>Change rounds live <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
+<button id="dances-set">Set rounds</button>
+<h2>How many rounds? (simulation)</h2>
+<label>Leaders <input id="sim-leader" type="number" value="20" min="4" max="99" style="width:64px"></label>
+<label>Followers <input id="sim-follower" type="number" value="20" min="4" max="99" style="width:64px"></label>
+<button class="primary" id="sim-run">Propose rounds</button>
+<span class="muted">Simulates festivals (harsh rater bias, estimator as in rankings) — a few seconds.</span>
+<div id="sim-out"></div>
 
 <h2>Round control</h2>
 <div class="big" id="round-state">—</div>
@@ -169,5 +177,58 @@ $('csv').onclick=()=>{ const byId=Object.fromEntries(competitors.map(c=>[c.id,c]
   s.musicality,s.movement,s.connection,voided.has(s.id)].join(',');}).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  a.download=comp.name.replace(/\W+/g,'_')+'_scores.csv';a.click(); };
+
+$('dances-set').onclick=async()=>{const d=+$('dances-live').value;if(!d)return;
+ const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',{dances:d});comp=c;renderComp();};
+// --- rounds proposal simulation ---
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
+ return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function laplace(){const u=Math.random()-0.5;return -Math.sign(u)*Math.log(1-2*Math.abs(u));}
+function spearman(a,b){const rank=x=>{const idx=x.map((v,i)=>[v,i]).sort((p,q)=>p[0]-q[0]);
+  const r=new Array(x.length);idx.forEach(([,i],k)=>r[i]=k);return r;};
+ const ra=rank(a),rb=rank(b),n=a.length,ma=ra.reduce((s,v)=>s+v,0)/n,mb=rb.reduce((s,v)=>s+v,0)/n;
+ let num=0,da=0,db=0;for(let i=0;i<n;i++){num+=(ra[i]-ma)*(rb[i]-mb);da+=(ra[i]-ma)**2;db+=(rb[i]-mb)**2;}
+ return num/Math.sqrt(da*db);}
+function simFestival(nL,nF,rounds){
+ const skillL=Array.from({length:nL},randn),skillF=Array.from({length:nF},randn);
+ const biasL=Array.from({length:nL},laplace),biasF=Array.from({length:nF},laplace);
+ const obs=[]; // {s:scorer idx in pool, d:dancer idx, y, pool:'L'|'F' scorer pool}
+ for(let r=0;r<rounds;r++){
+  const perm=[...Array(Math.max(nL,nF)).keys()].sort(()=>Math.random()-0.5);
+  for(let i=0;i<Math.min(nL,nF);i++){const l=i,f=perm[i]%nF,chem=1.0*randn();
+   obs.push({pool:'L',s:l,d:f,y:Math.min(10,Math.max(0,5.5+0.8*skillF[f]+0.4*skillL[l]+biasL[l]+chem+0.5*randn()))});
+   obs.push({pool:'F',s:f,d:l,y:Math.min(10,Math.max(0,5.5+0.8*skillL[l]+0.4*skillF[f]+biasF[f]+chem+0.5*randn()))});}}
+ const est=(pool,nS,nD)=>{const o=obs.filter(x=>x.pool===pool);
+  let mu=o.reduce((a,x)=>a+x.y,0)/o.length;const sk=new Array(nD).fill(0),bi=new Array(nS).fill(0);
+  for(let it=0;it<60;it++){let delta=0;
+   for(let d=0;d<nD;d++){let num=0,den=1.3;for(const x of o)if(x.d===d){num+=x.y-mu-bi[x.s];den++;}
+    const nv=num/den;delta=Math.max(delta,Math.abs(nv-sk[d]));sk[d]=nv;}
+   for(let s2=0;s2<nS;s2++){let num=0,den=0.3;for(const x of o)if(x.s===s2){num+=x.y-mu-sk[x.d];den++;}
+    const nv=num/den;delta=Math.max(delta,Math.abs(nv-bi[s2]));bi[s2]=nv;}
+   if(delta<0.001)break;}
+  return sk;};
+ const eF=est('L',nL,nF),eL=est('F',nF,nL);
+ const win=(skill,e)=>e.indexOf(Math.max(...e))===skill.indexOf(Math.max(...skill))?1:0;
+ return {rho:(spearman(skillF,eF)+spearman(skillL,eL))/2,
+         win:(win(skillF,eF)+win(skillL,eL))/2};}
+$('sim-run').onclick=async()=>{const nL=+$('sim-leader').value,nF=+$('sim-follower').value;
+ $('sim-out').innerHTML='Simulating…';await new Promise(r=>setTimeout(r,30));
+ const rows=[];
+ for(const rounds of [3,4,5,6,7,8,9,10,12]){let rho=0,win=0;const reps=120;
+  for(let i=0;i<reps;i++){const r=simFestival(nL,nF,rounds);rho+=r.rho;win+=r.win;}
+  rows.push({rounds,rho:rho/reps,win:win/reps});}
+ let rec=rows[rows.length-1];
+ for(let i=0;i<rows.length;i++){const gain=i+1<rows.length?rows[i+1].rho-rows[i].rho:0;
+  if(rows[i].rho>=0.85&&gain<0.012){rec=rows[i];break;}}
+ $('sim-out').innerHTML=`<p class="big">Proposed: ${rec.rounds} rounds</p>
+ <p class="muted">Smallest count reaching ranking agreement ≥0.85 with &lt;0.012 gain from another round
+ (${nL} leaders, ${nF} followers, harsh-bias world, 120 simulated festivals each).</p>
+ <table><tr><th>Rounds</th><th>Ranking agreement (Spearman)</th><th>True best wins</th><th>Est. time</th></tr>`+
+ rows.map(r=>`<tr${r===rec?' style="font-weight:800;background:#eef2fb"':''}><td>${r.rounds}</td>
+ <td>${r.rho.toFixed(3)}</td><td>${Math.round(r.win*100)}%</td><td>~${Math.round(r.rounds*4.25)} min</td></tr>`).join('')+
+ '</table><button class="primary" id="sim-apply">Use '+rec.rounds+' rounds for this competition</button>';
+ $('sim-apply').onclick=async()=>{$('dances-live').value=rec.rounds;$('dances-set').click();
+  $('comp-dances').value=rec.rounds;};};
+
 setInterval(()=>{if(comp&&$('app').style.display!=='none')loadScores();},8000);
 </script></body></html>
