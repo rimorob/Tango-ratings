@@ -150,9 +150,9 @@
    <label>Round <input id="man-round" type="number" min="1" max="30" style="width:70px"></label>
   </div>
   <div class="row">
-   <label>Musicality <input id="man-mus" title="Dancing with the music: timing, phrasing, pauses." type="number" min="0" max="10" step="0.5" style="width:70px"></label>
-   <label>Technique <input id="man-mov" title="Balance, walk, embrace, clarity of lead/follow." type="number" min="0" max="10" step="0.5" style="width:70px"></label>
-   <label>Teamwork <input id="man-con" title="Adapting to this partner: listening, comfort, recovery." type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <label>Musicality <input id="man-mus" title="Dancing with the music: timing, phrasing, pauses." type="number" min="0" max="10" step="0.1" style="width:70px"></label>
+   <label>Technique <input id="man-mov" title="Balance, walk, embrace, clarity of lead/follow." type="number" min="0" max="10" step="0.1" style="width:70px"></label>
+   <label>Teamwork <input id="man-con" title="Adapting to this partner: listening, comfort, recovery." type="number" min="0" max="10" step="0.1" style="width:70px"></label>
    <button class="primary" id="man-submit">Enter score</button>
   </div>
   <p class="muted">Musicality — dancing with the music: timing, phrasing, pauses. Technique — balance, walk, embrace, clarity of lead/follow. Teamwork — adapting to this partner: listening, comfort, recovery.</p>
@@ -604,8 +604,8 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
  for(const [n,v] of Object.entries(raw)){
   if(v==='')return alert(n+' is blank — all three scores are required (blank is never entered as 0).');
   const num=Number(v);
-  if(!Number.isFinite(num)||num<0||num>10||Math.abs(num*2-Math.round(num*2))>1e-9)
-   return alert(n+' must be 0–10 in steps of 0.5.');}
+  if(!Number.isFinite(num)||num<0||num>10)
+   return alert(n+' must be a number from 0 to 10 (decimals fine, e.g. 7.3).');}
  const mus=Number(raw.Musicality),mov=Number(raw.Technique),con=Number(raw.Teamwork);
  const opp=scorer.role==='leader'?'follower':'leader';
  if(!competitors.some(c=>c.role===opp&&c.number===partner&&c.active)&&
