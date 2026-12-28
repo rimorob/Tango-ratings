@@ -30,6 +30,7 @@
   .axis .val{font-size:20px;font-weight:800;min-width:64px;text-align:right}
   .axis .val.unset{color:var(--mut);font-size:14px;font-weight:600}
   input[type=range]{width:100%;height:44px;accent-color:var(--navy)}
+  input[type=range].unset{opacity:.35;filter:grayscale(1)}
   .anchors{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:-4px}
   #submit{width:100%;margin-top:24px;padding:18px;font-size:19px;font-weight:800;border:0;border-radius:12px;background:var(--ok);color:#fff}
   #submit:disabled{background:#bbb}
@@ -94,11 +95,11 @@ const axesEl=document.getElementById('axes');
 for(const [key,name,def] of AXES){
   const d=document.createElement('div');d.className='axis';
   d.innerHTML=`<div class="head"><span class="name">${name}</span><span class="val unset" id="val-${key}">drag to score</span></div><div class="def">${def}</div>
-  <input type="range" id="rng-${key}" min="0" max="10" step="0.1" value="5">
+  <input type="range" class="unset" id="rng-${key}" min="0" max="10" step="0.1" value="5">
   <div class="anchors"><span>0 beginner</span><span>5 average</span><span>10 pro</span></div>`;
   axesEl.appendChild(d);
   const rng=d.querySelector('input'), val=d.querySelector('.val');
-  const set=()=>{scores[key]=parseFloat(rng.value);val.textContent=scores[key].toFixed(1);val.classList.remove('unset');validate();};
+  const set=()=>{scores[key]=parseFloat(rng.value);val.textContent=scores[key].toFixed(1);val.classList.remove('unset');rng.classList.remove('unset');validate();};
   rng.addEventListener('input',set); rng.addEventListener('pointerup',set); rng.addEventListener('change',set); rng.addEventListener('pointerdown',()=>setTimeout(set,0)); rng.addEventListener('click',set);
 }
 const own=document.getElementById('own'), partner=document.getElementById('partner'),
@@ -159,7 +160,7 @@ submit.onclick=async()=>{
         msg.className='ok';
         msg.textContent=`Saved ✓ ${role==='leader'?'Leader':'Follower'} ${body.scorer_number} → ${role==='leader'?'Follower':'Leader'} ${body.partner_number}, mean ${mean}. Your submissions so far: ${submitted}`;
         partner.value=''; scores={};
-        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');document.getElementById('rng-'+k).value=5;}
+        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');}
         busy=false; document.querySelectorAll('#view-score input').forEach(i=>i.disabled=false); validate(); return;
       }
       lastErr='server '+r.status;
@@ -288,7 +289,7 @@ async function loadOp(){
       if(r.ok){submitted++;msg.className='ok';
         msg.textContent=`Saved ✓ Round ${curRound}: you scored ${opp} ${pn}. Submissions so far: ${submitted}`;
         partner.value='';scores={};
-        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');document.getElementById('rng-'+k).value=5;}
+        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');}
       }else if(r.status===409){msg.className='err';
         msg.textContent=`Already scored in round ${curRound} — one submission per round. See operator if this is wrong.`;
       }else{msg.className='err';msg.textContent='Server error '+r.status+' — scores kept, try again.';}
