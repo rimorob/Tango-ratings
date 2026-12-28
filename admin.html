@@ -230,7 +230,7 @@ const cap=r=>r==='leader'?'Leader':'Follower';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PHASES=['setup','checkin','live','closed','published','archived'];
 const PHASE_LABEL={setup:'Setup',checkin:'Check-in',live:'Live',closed:'Closed',published:'Published',archived:'Archived'};
-let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false,inlineBusy=false,schemaWarned=false;
+let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false,inlineBusy=false,schemaWarned=false,pairingsLocalOnly=false;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function showErr(e){const b=$('errbar');b.style.display='block';b.textContent='Error: '+e.message;
@@ -319,7 +319,8 @@ async function patchComp(patch){ // graceful pre-schema_v3
   else if(patch.round_open===false)persistRoundState('ended',targetRound);};
  try{const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp={...comp,...c,...patch};noteState();return comp;}
  catch(e){const stripped={...patch};let had=false;
-  for(const k of ['phase','published_at','round_started_at','pairings'])if(k in stripped){delete stripped[k];had=true;}
+  for(const k of ['phase','published_at','round_started_at','pairings'])if(k in stripped){delete stripped[k];had=true;
+   if(k==='pairings')pairingsLocalOnly=true;}
   if(!had)throw e;
   warnSchema();
   if(Object.keys(stripped).length){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',stripped);comp={...comp,...c,...patch};}
@@ -421,20 +422,30 @@ function makePairings(round){const act=competitors.filter(c=>c.active);
   return {dance:scored.slice(k),sitOut:scored.slice(0,k)};};
  const excessL=Math.max(0,L.length-F.length),excessF=Math.max(0,F.length-L.length);
  const lPick=pickDancers(L,'leader',excessL),fPick=pickDancers(F,'follower',excessF);
+ // randomized bipartite matching on allowed (non-repeat) edges;
+ // augmenting paths find a zero-repeat pairing whenever one exists
+ const matchF={}; // follower -> leader
+ const tryAssign=(l,visited)=>{for(const f of shuffle(fPick.dance)){
+   if(seen.has(l+'-'+f)||visited.has(f))continue;visited.add(f);
+   if(matchF[f]===undefined||tryAssign(matchF[f],visited)){matchF[f]=l;return true;}}
+  return false;};
  let best=null;
- for(let t=0;t<3000;t++){const fs=shuffle(fPick.dance);
-  const pairs=lPick.dance.map((l,i)=>[l,fs[i]]);
-  const repeats=pairs.filter(([l,f])=>seen.has(l+'-'+f)).length;
-  if(!best||repeats<best.repeats){best={pairs,repeats};if(repeats===0)break;}}
+ if(shuffle(lPick.dance).every(l=>tryAssign(l,new Set()))){
+  best={pairs:Object.entries(matchF).map(([f,l])=>[l,+f]),repeats:0};}
+ else{ // no zero-repeat matching exists: best of shuffles, repeats flagged
+  for(let t=0;t<3000;t++){const fs=shuffle(fPick.dance);
+   const pairs=lPick.dance.map((l,i)=>[l,fs[i]]);
+   const repeats=pairs.filter(([l,f])=>seen.has(l+'-'+f)).length;
+   if(!best||repeats<best.repeats){best={pairs,repeats};if(repeats===0)break;}}}
  best.pairs.sort((x,y)=>x[0]-y[0]);
  return {pairs:best.pairs,repeats:best.repeats,
   sit:[...lPick.sitOut.map(n=>['leader',n]),...fPick.sitOut.map(n=>['follower',n])],
   at:new Date().toISOString()};}
 async function savePairings(round,p){const all={...allPairings(),[round]:p};
  try{await patchComp({pairings:all});}
- catch(e){comp={...comp,pairings:all};
-  $('pair-note').textContent='⚠ Pairings saved on this device only — run schema_v6.sql in Supabase so the projector can see them.';}
- renderLive();}
+ catch(e){comp={...comp,pairings:all};pairingsLocalOnly=true;}
+ renderLive();
+ if(pairingsLocalOnly)$('pair-note').textContent='⚠ Pairings saved on this device only — run schema_v6.sql in Supabase so the projector can see them.';}
 async function ensurePairings(round){if(!round||allPairings()[round])return;
  if(!competitors.some(c=>c.active))return;
  await savePairings(round,makePairings(round));}
