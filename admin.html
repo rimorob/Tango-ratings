@@ -150,11 +150,12 @@
    <label>Round <input id="man-round" type="number" min="1" max="30" style="width:70px"></label>
   </div>
   <div class="row">
-   <label>Musicality <input id="man-mus" type="number" min="0" max="10" step="0.5" style="width:70px"></label>
-   <label>Movement <input id="man-mov" type="number" min="0" max="10" step="0.5" style="width:70px"></label>
-   <label>Connection <input id="man-con" type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <label>Musicality <input id="man-mus" title="Dancing with the music: timing, phrasing, pauses." type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <label>Technique <input id="man-mov" title="Balance, walk, embrace, clarity of lead/follow." type="number" min="0" max="10" step="0.5" style="width:70px"></label>
+   <label>Teamwork <input id="man-con" title="Adapting to this partner: listening, comfort, recovery." type="number" min="0" max="10" step="0.5" style="width:70px"></label>
    <button class="primary" id="man-submit">Enter score</button>
   </div>
+  <p class="muted">Musicality — dancing with the music: timing, phrasing, pauses. Technique — balance, walk, embrace, clarity of lead/follow. Teamwork — adapting to this partner: listening, comfort, recovery.</p>
   <h3>Walk-on</h3>
   <div class="row">
    <select id="walk2-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
@@ -597,7 +598,7 @@ $('exc-reissue').onclick=()=>reissue(+$('exc-comp').value);
 $('man-submit').onclick=e=>busy(e.target,async()=>{
  if(guardMutable('Manual score entry'))return;
  const scorerId=+$('man-scorer').value,partner=+$('man-partner').value,round=+$('man-round').value;
- const raw={Musicality:$('man-mus').value.trim(),Movement:$('man-mov').value.trim(),Connection:$('man-con').value.trim()};
+ const raw={Musicality:$('man-mus').value.trim(),Technique:$('man-mov').value.trim(),Teamwork:$('man-con').value.trim()};
  const scorer=competitors.find(c=>c.id===scorerId);
  if(!scorer||!partner||!round)return alert('Scorer, partner number and round are required.');
  for(const [n,v] of Object.entries(raw)){
@@ -605,12 +606,12 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
   const num=Number(v);
   if(!Number.isFinite(num)||num<0||num>10||Math.abs(num*2-Math.round(num*2))>1e-9)
    return alert(n+' must be 0–10 in steps of 0.5.');}
- const mus=Number(raw.Musicality),mov=Number(raw.Movement),con=Number(raw.Connection);
+ const mus=Number(raw.Musicality),mov=Number(raw.Technique),con=Number(raw.Teamwork);
  const opp=scorer.role==='leader'?'follower':'leader';
  if(!competitors.some(c=>c.role===opp&&c.number===partner&&c.active)&&
     !confirm(`No active ${cap(opp)} ${partner} on the roster. Enter anyway?`))return;
  try{await api('scores_v2','POST',{competition_id:comp.id,round,scorer_id:scorerId,
-  partner_number:partner,musicality:mus,movement:mov,connection:con,
+  partner_number:partner,musicality:mus,technique:mov,teamwork:con,
   client_uuid:'manual-'+Date.now()+'-'+Math.random().toString(16).slice(2)});}
  catch(err){if(/409/.test(err.message))
    throw new Error(`${cap(scorer.role)} ${scorer.number} already has a live score in round ${round}. Void it first, then enter the correction.`);
@@ -630,13 +631,13 @@ function renderScores(){const byId=Object.fromEntries(competitors.map(c=>[c.id,c
   const hay=`round ${s.round} ${sc.role||''} ${sc.number||''} partner ${s.partner_number} ${isVoided(s)?'voided':''}`.toLowerCase();
   return q.split(/\s+/).every(w=>hay.includes(w));});
  $('scores-note').textContent=`${rows.length} of ${scoreRows.length} scores. Originals are immutable — void, never edit. Auto-refresh 8s${scoresHover?' (paused while hovering)':''}.`;
- $('scores').innerHTML='<div class="twrap"><table><thead><tr><th class="num">Round</th><th>Scorer</th><th>Partner</th><th class="num">Mus</th><th class="num">Mov</th><th class="num">Con</th><th></th></tr></thead><tbody>'+
+ $('scores').innerHTML='<div class="twrap"><table><thead><tr><th class="num">Round</th><th>Scorer</th><th>Partner</th><th class="num">Mus</th><th class="num">Tec</th><th class="num">Team</th><th></th></tr></thead><tbody>'+
  rows.map(s=>{const sc=byId[s.scorer_id]||{};
   const partnerRole=sc.role==='leader'?'Follower':'Leader';
   return `<tr style="${isVoided(s)?'opacity:.45;text-decoration:line-through':''}">
   <td class="num">${s.round}</td><td>${sc.role?cap(sc.role)+' '+sc.number:'Unknown scorer '+s.scorer_id}</td>
   <td>${partnerRole} ${s.partner_number}</td><td class="num">${s.musicality}</td>
-  <td class="num">${s.movement}</td><td class="num">${s.connection}</td>
+  <td class="num">${s.technique}</td><td class="num">${s.teamwork}</td>
   <td>${isVoided(s)?'voided':`<button class="small quiet" onclick="voidS(${s.id})">Void</button>`}</td></tr>`;}).join('')+
  '</tbody></table></div>';
  const tbl=$('scores');tbl.onmouseenter=()=>scoresHover=true;
@@ -645,7 +646,7 @@ $('score-filter').oninput=()=>renderScores();
 window.voidS=async id=>{if(inlineBusy)return;inlineBusy=true;try{await voidS_(id);}finally{inlineBusy=false;}};
 async function voidS_(id){if(guardMutable('Voiding a score'))return;
  const s=scoreRows.find(x=>x.id===id);const sc=competitors.find(c=>c.id===s?.scorer_id);
- const label=s?`round ${s.round}, ${sc?cap(sc.role)+' '+sc.number:'unknown scorer'} scoring ${s.partner_number} (${s.musicality}/${s.movement}/${s.connection})`:id;
+ const label=s?`round ${s.round}, ${sc?cap(sc.role)+' '+sc.number:'unknown scorer'} scoring ${s.partner_number} (${s.musicality}/${s.technique}/${s.teamwork})`:id;
  const reason=prompt('Void score: '+label+'\nReason (original stays; slot frees for a corrected score):');
  if(reason===null)return;
  try{await api('voids','POST',{score_id:id,reason});
@@ -655,7 +656,7 @@ async function voidS_(id){if(guardMutable('Voiding a score'))return;
 function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer_id))];
  const dancers=[...new Set(rows.map(r=>r.partner_number))];const cell={};
  for(const r of rows){const k=r.scorer_id+'|'+r.partner_number;
-  (cell[k]=cell[k]||[]).push((+r.musicality+ +r.movement+ +r.connection)/3);}
+  (cell[k]=cell[k]||[]).push((+r.musicality+ +r.technique+ +r.teamwork)/3);}
  const obs=Object.entries(cell).map(([k,v])=>{const [s,d]=k.split('|');
   return {s:+s,d:+d,y:v.reduce((a,b)=>a+b,0)/v.length};});
  let mu=obs.reduce((a,o)=>a+o.y,0)/Math.max(1,obs.length);
@@ -718,9 +719,9 @@ function download(name,text){const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click();}
 $('csv').onclick=async()=>{try{await loadScores();}catch(e){showErr(e);return;}
  const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
- const csv='round,scorer_role,scorer_number,partner_number,musicality,movement,connection,voided\n'+
+ const csv='round,scorer_role,scorer_number,partner_number,musicality,technique,teamwork,voided\n'+
  scoreRows.map(s=>{const sc=byId[s.scorer_id]||{};return [s.round,sc.role,sc.number,s.partner_number,
-  s.musicality,s.movement,s.connection,isVoided(s)].join(',');}).join('\n');
+  s.musicality,s.technique,s.teamwork,isVoided(s)].join(',');}).join('\n');
  download(comp.name.replace(/\W+/g,'_')+'_scores.csv',csv);};
 $('csv-rank').onclick=async()=>{let rows=lastRankings;
  if(!rows||!rows.length){try{rows=await api('rankings?select=*&competition_id=eq.'+comp.id+'&order=published_at.desc');}
