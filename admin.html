@@ -171,7 +171,9 @@
  <div class="row" style="margin-top:12px">
   <label>Total rounds <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
   <button id="dances-set" class="quiet">Set</button>
-  <span class="muted">Projector and scoring pages follow round state automatically.</span>
+  <button id="dances-add">+ Add a round</button>
+  <button id="dances-remove" class="quiet">− Remove a round</button>
+  <span class="muted">Flexible any time: add if the floor is full and time allows, remove if running long (never below the current round). Projector follows automatically.</span>
  </div>
 
  <details class="exc" id="exceptions">
@@ -582,7 +584,9 @@ function renderLive(){if(!comp)return;
  $('close-checkin').disabled=ro||ph!=='checkin';
  $('close-checkin').textContent=(comp.current_round===0&&scoreRows.length===0)?
   'Close check-in & start round 1 (dance) →':'Close check-in & return to live →';
- ['dances-set','sim-apply'].forEach(id=>{const el=$(id);if(el)el.disabled=ro;});
+ ['dances-set','sim-apply','dances-add'].forEach(id=>{const el=$(id);if(el)el.disabled=ro;});
+ $('dances-remove').disabled=ro||comp.dances<=comp.current_round;
+ if(document.activeElement!==$('dances-live'))$('dances-live').value=comp.dances;
  $('rank-publish').disabled=ph==='archived'||!lastRankings||!lastRankings.length;
  $('roster-size').textContent=competitors.length?`Current roster: ${competitors.filter(c=>c.role==='leader').length} leaders, ${competitors.filter(c=>c.role==='follower').length} followers.`:'Roster empty.';
  // exception/manual selects
@@ -665,6 +669,15 @@ $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').val
    return patchComp({dances:comp.current_round}).then(()=>{$('dances-live').value=comp.current_round;});
   return;}
  await patchComp({dances:d});});
+async function setDances(d){await patchComp({dances:d});$('dances-live').value=d;renderAll();}
+$('dances-add').onclick=e=>busy(e.target,async()=>{
+ if(phase()==='archived'||phase()==='published')return alert('Competition is '+PHASE_LABEL[phase()]+' — rounds are locked.');
+ await setDances(comp.dances+1);});
+$('dances-remove').onclick=e=>busy(e.target,async()=>{
+ if(phase()==='archived'||phase()==='published')return alert('Competition is '+PHASE_LABEL[phase()]+' — rounds are locked.');
+ if(comp.dances<=comp.current_round)return alert('Already at the current round ('+comp.current_round+') — cannot remove below it. End this round to finish.');
+ if(comp.dances-1===comp.current_round&&!confirm('This makes round '+comp.current_round+' the final round. Continue?'))return;
+ await setDances(comp.dances-1);});
 $('comp-create').onclick=e=>busy(e.target,async()=>{const name=$('comp-name').value.trim();
  if(!name)return alert('Name required');
  const [c]=await api('competitions','POST',{name,dances:+$('comp-dances').value});comp=c;await loadComps();});
