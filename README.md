@@ -6,7 +6,10 @@ First use: San Diego Tango Festival, 2 January 2027.
 Instead of a small panel of judges, every competitor scores every partner
 they dance with. Partners are drawn randomly on the floor, one song per
 dance. Each score is a judgement of the partner on three axes —
-**musicality**, **movement quality**, **connection** — on a 0–10 scale
+**musicality** (dancing with the music: timing, phrasing, pauses),
+**technique** (balance, walk, embrace, clarity of lead/follow), and
+**teamwork** (adapting to this partner: listening, comfort, recovery)
+— on a 0–10 scale
 (0 beginner, 5 average, 10 pro, halves allowed). Leaders and followers
 are ranked in separate pools. Scores are sealed until the last dance.
 
