@@ -12,7 +12,9 @@
  button{padding:10px 16px;border-radius:9px;border:2px solid var(--navy);background:#fff;font-weight:700;cursor:pointer;margin:2px}
  button.primary{background:var(--navy);color:#fff} button.danger{border-color:#a00;color:#a00}
  button.quiet{border-color:#bbb;color:#444;font-weight:600}
- button:disabled{opacity:.4;cursor:default}
+ button:disabled{opacity:.55;cursor:default}
+ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
+ @media (pointer:coarse){button{min-height:44px}button.small{min-height:36px}}
  button.small{padding:4px 10px;font-size:13px}
  input,select{padding:10px;font-size:16px;border:1.5px solid #999;border-radius:8px;margin:2px}
  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -20,20 +22,22 @@
  .twrap{overflow-x:auto}
  table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
  td,th{border:1px solid #ddd;padding:6px 8px;text-align:left}
- thead th{position:sticky;top:0;background:#fff}
+ thead th{position:sticky;top:52px;background:#fff;z-index:2}
  tbody tr:nth-child(even){background:var(--cream)}
  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  .muted{color:var(--mut);font-size:13px}
  #statusbar{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:10px 16px;
    display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-weight:700}
  #statusbar .pill{border-radius:999px;padding:3px 12px;font-size:13px;background:#888}
- #statusbar .pill.open{background:#2e9e4f} #statusbar .pill.closed{background:#a00}
+ #statusbar .pill.open{background:#2e9e4f} #statusbar .pill.dancing{background:#e0a800;color:#111} #statusbar .pill.closed{background:#777}
+ #sb-fresh{font-size:13px;font-weight:600;opacity:.9} #sb-fresh.stale{color:#ffb3ab;opacity:1}
  #phasebar{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
  #phasebar span{padding:6px 14px;border-radius:999px;border:1.5px solid #bbb;color:#666;font-weight:700;font-size:14px;background:#fff}
  #phasebar span.on{background:var(--navy);color:#fff;border-color:var(--navy)}
  #phasebar span.done{background:var(--green-bg);color:var(--green-ink);border-color:var(--green-ink)}
- #errbar{display:none;background:#fdecea;color:var(--err);border:1px solid var(--err);
-   border-radius:9px;padding:10px 14px;margin:10px 0;font-weight:600}
+ #errbar{display:none;position:sticky;top:52px;z-index:9;background:#fdecea;color:var(--err);
+   border:1.5px solid var(--err);border-radius:9px;padding:10px 14px;margin:10px 0;font-weight:700}
+ #errbar button{float:right;padding:2px 10px;min-height:0}
  .warn{background:var(--amber);border:1.5px solid var(--amber-line);border-radius:9px;padding:12px;margin:10px 0;font-weight:700}
  .big{font-size:22px;font-weight:800}
  details.panel>summary{font-size:18px;font-weight:800;cursor:pointer}
@@ -44,14 +48,32 @@
  .card .num{font-size:44px;font-weight:900}
  .card .qrbox{background:#fff;border-radius:10px;padding:8px;display:inline-block;line-height:0}
  .card img{width:1.7in;height:1.7in}
+ .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700}
+ .chip.leader{background:var(--navy);color:#fff}.chip.follower{background:var(--green-bg);color:var(--green-ink)}
+ #counts{font-size:19px} #missing{font-size:16px;color:#222;margin-top:4px}
+ #round-clock{font-size:14px;color:#444}
+ .sitrow{background:var(--amber);border:1.5px solid var(--amber-line);border-radius:9px;padding:8px 12px;font-weight:700;margin-bottom:8px}
+ .sticky-cta{position:sticky;bottom:0;background:#fff;padding:12px 0 4px;border-top:1px solid var(--line)}
+ #cards-overlay{display:none;position:fixed;inset:0;z-index:50;background:rgba(20,20,30,.55);overflow:auto;padding:20px}
+ #cards-overlay .sheet{background:#fff;border-radius:14px;max-width:900px;margin:auto;padding:18px}
+ .rankcols{display:grid;grid-template-columns:1fr;gap:18px}
+ @media (min-width:900px){.rankcols{grid-template-columns:1fr 1fr}}
+ @media (max-width:640px){
+   .wrap{padding:10px} h1{font-size:20px}
+   #statusbar{gap:8px;padding:8px 10px;font-size:14px}
+   #sb-comp{display:none} #sb-auth{font-size:12px}
+   #round-main{width:100%;min-height:60px;font-size:20px!important}
+   #live-controls{position:sticky;top:52px;z-index:8;background:#fff;padding:8px 0;border-bottom:1px solid var(--line)}
+   thead th{top:96px} #errbar{top:96px}
+ }
  @media print{#statusbar,.wrap h1,#gate,#phasebar,#phase-back,#panel-setup,#panel-checkin,#panel-live,#panel-results,#errbar{display:none!important}
-   #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards{display:none!important}
+   #cards-overlay{display:block!important;position:static;background:none;padding:0} #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards,#cards-done{display:none!important}
    .card{page-break-inside:avoid}}
 </style></head><body>
 <div id="statusbar" style="display:none">
  <span id="sb-comp">—</span><span id="sb-phase">—</span><span id="sb-round">—</span>
  <span id="sb-pill" class="pill">—</span><span id="sb-count">—</span>
- <span id="sb-auth">operator: local password only — log in with email for operator writes</span>
+ <span id="sb-fresh"></span><span id="sb-auth">operator ✗ local only</span>
  <button id="logout" class="quiet small" style="display:none">Log out</button>
 </div>
 <div class="wrap">
@@ -60,16 +82,16 @@
 <form id="gate" class="panel"><h2>Operator login</h2>
  <div class="row"><input id="gate-email" type="email" placeholder="Operator email" autocomplete="username" autofocus>
  <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
- <button class="primary" type="submit">Log in</button>
- <button id="gate-local" type="button" class="quiet">Unlock with local password</button></div>
+ <button class="primary" type="submit" style="font-size:17px;padding:13px 26px">Log in</button></div>
  <div class="row"><span id="gate-msg" style="color:var(--err);font-weight:700"></span></div>
- <p class="muted">Log in with the Supabase Auth operator account (email + password) for operator writes.
- Until that account exists and schema_v4.sql has run, unlock with the local operator password instead
- (leave email blank, or use the local-password button).</p></form>
+ <p class="muted">Use your operator email + password. This is the login that can write.</p>
+ <details class="exc"><summary>Fallback: local password only</summary>
+ <p class="muted">Unlocks the screens but operator writes will fail. Only if email login is broken.</p>
+ <button id="gate-local" type="button" class="quiet">Unlock with local password</button></details></form>
 
 <div id="app" style="display:none">
-<div id="phasebar"></div>
-<div class="row right"><button id="phase-back" class="quiet small">← Back a phase</button></div>
+<div class="row" style="justify-content:space-between"><div id="phasebar"></div>
+<button id="phase-back" class="quiet">← Back a phase</button></div>
 
 <details class="panel" id="panel-setup">
  <summary>1 · Setup — competition, rounds simulation, roster, cards</summary>
@@ -80,18 +102,6 @@
   <label>Rounds <input id="comp-dances" type="number" value="9" min="1" max="30" style="width:64px"></label>
   <button id="comp-create">Create competition</button>
  </div>
- <div class="row right">
-  <button id="comp-archive" class="quiet small">Archive</button>
-  <button id="comp-delete" class="danger small">Delete (empty only)</button>
- </div>
- <h3>How many rounds? (simulation)</h3>
- <div class="row">
-  <label>Leaders <input id="sim-leader" type="number" value="20" min="4" max="99" style="width:64px"></label>
-  <label>Followers <input id="sim-follower" type="number" value="20" min="4" max="99" style="width:64px"></label>
-  <button id="sim-run">Propose rounds</button>
-  <span class="muted">120 simulated festivals per count, harsh rater bias. A few seconds.</span>
- </div>
- <div id="sim-out"></div>
  <h3>Competitors (bulk add)</h3>
  <div class="row">
   <label>Leaders <input id="n-leader" type="number" value="20" min="0" max="99" style="width:64px"></label>
@@ -99,9 +109,22 @@
   <button id="bulk-add">Add competitors + generate cards</button>
   <span class="muted" id="roster-size"></span>
  </div>
- <div class="row" style="margin-top:14px">
+ <details class="exc"><summary>How many rounds? (simulation, pre-event)</summary>
+ <div class="row">
+  <label>Leaders <input id="sim-leader" type="number" value="20" min="4" max="99" style="width:64px"></label>
+  <label>Followers <input id="sim-follower" type="number" value="20" min="4" max="99" style="width:64px"></label>
+  <button id="sim-run">Propose rounds</button>
+  <span class="muted">120 simulated festivals per count, harsh rater bias. A few seconds.</span>
+ </div>
+ <div id="sim-out"></div></details>
+ <div class="sticky-cta row">
   <button class="primary" id="to-checkin" style="font-size:17px;padding:13px 24px">Start check-in →</button>
  </div>
+ <details class="exc"><summary>Danger zone — archive / delete competition</summary>
+ <div class="row">
+  <button id="comp-archive" class="quiet">Archive</button>
+  <button id="comp-delete" class="danger">Delete (empty only)</button>
+ </div></details>
 </details>
 
 <details class="panel" id="panel-checkin">
@@ -118,23 +141,27 @@
   <button id="walk-add">Add walk-on + show card</button>
  </div>
  <h3>Roster</h3>
+ <div class="row"><input id="roster-filter" placeholder="Filter roster (name or number)" size="28"></div>
  <div id="roster"></div>
- <div class="row" style="margin-top:14px">
+ <div class="sticky-cta row">
   <button class="primary" id="close-checkin" style="font-size:17px;padding:13px 24px">Close check-in &amp; start round 1 (dance) →</button>
  </div>
 </details>
 
 <details class="panel" id="panel-live">
  <summary>3 · Live — dance, score, verify, advance</summary>
+ <div id="live-controls">
  <div class="big" id="round-state">—</div>
- <div class="muted" id="round-clock"></div>
+ <div id="round-clock"></div>
  <div class="row" style="margin:10px 0">
   <button class="primary" id="round-main" style="font-size:18px;padding:14px 26px">—</button>
-  <button id="round-end" class="quiet">End round</button>
-  <button id="round-reopen" class="quiet">Reopen round</button>
+  <span style="flex:1"></span>
+  <button id="round-end" class="quiet small">End round only</button>
+  <button id="round-reopen" class="quiet small">Reopen scoring</button>
  </div>
  <div id="counts" style="font-weight:700"></div>
- <div id="missing" class="muted"></div>
+ <div id="missing"></div>
+ </div>
  <h3 style="margin:16px 0 6px">Pairings — randomize each round, shown on projector while dancing</h3>
  <div class="row">
   <button id="pair-randomize">🎲 Randomize pairings for this round</button>
@@ -151,10 +178,13 @@
   <summary>Exceptions — manual entry, walk-on, drop / reissue</summary>
   <h3>Manual score entry (dead phone, paper, late, correction)</h3>
   <div class="row">
-   <select id="man-scorer"></select>
+   <button type="button" id="man-role-leader" class="chip leader" style="border:2px solid var(--navy);cursor:pointer">Leader</button>
+   <button type="button" id="man-role-follower" class="chip follower" style="border:2px solid transparent;cursor:pointer">Follower</button>
+   <label>Scorer # <input id="man-scorer-num" type="number" min="1" max="99" style="width:70px"></label>
    <label>Partner # <input id="man-partner" type="number" min="1" max="99" style="width:70px"></label>
    <label>Round <input id="man-round" type="number" min="1" max="30" style="width:70px"></label>
   </div>
+  <div id="man-ok" style="color:var(--green-ink);font-weight:700"></div>
   <div class="row">
    <label>Musicality <input id="man-mus" title="Dancing with the music: timing, phrasing, pauses." type="number" min="0" max="10" step="0.1" style="width:70px"></label>
    <label>Technique <input id="man-mov" title="Balance, walk, embrace, clarity of lead/follow." type="number" min="0" max="10" step="0.1" style="width:70px"></label>
@@ -178,30 +208,36 @@
  </details>
 
  <h3>Scores</h3>
- <div class="row"><input id="score-filter" placeholder="Filter scores (e.g. leader 4, round 2)" size="34">
+ <div class="row">
+  <button id="scores-this" class="quiet small">This round</button>
+  <button id="scores-all" class="quiet small">All rounds</button>
+  <input id="score-filter" placeholder="Filter scores (e.g. leader 4, round 2)" size="34">
  <span class="muted" id="scores-note"></span></div>
  <div id="scores"></div>
 </details>
 
-<section class="panel" id="cards-panel" style="display:none">
+<div id="cards-overlay"><div class="sheet" id="cards-panel">
  <h2>Credential cards</h2>
  <div class="warn">Shown once — only token hashes are stored. Print or save these now.
   Lost cards must be reissued one by one.</div>
- <button class="primary" id="print-cards">Print cards</button>
+ <div class="row"><button class="primary" id="print-cards">Print cards</button>
+ <button id="cards-done">Done — back to controls</button></div>
  <div id="cards"></div>
-</section>
+</div></div>
 
 <details class="panel" id="panel-results">
  <summary>4 · Results — correct, compute, publish, export, archive</summary>
+ <div id="rank-sanity"></div>
  <div class="row">
   <button class="primary" id="rank-compute">Compute rankings (estimator)</button>
-  <button id="rank-publish" disabled>Publish rankings</button>
   <button id="csv" class="quiet">Export scores CSV</button>
   <button id="csv-rank" class="quiet">Export rankings CSV</button>
  </div>
  <div class="muted" id="rank-meta"></div>
- <div id="rank-sanity"></div>
  <div id="rankings"></div>
+ <div class="sticky-cta row" id="publish-bar" style="display:none">
+  <button class="primary" id="rank-publish" disabled style="font-size:18px;padding:14px 30px">Publish rankings</button>
+ </div>
  <div id="after-publish" style="display:none">
   <div class="warn">Published. Next: export the CSV backup, show results on the projector, then archive.</div>
   <div class="row">
@@ -233,8 +269,17 @@ const PHASE_LABEL={setup:'Setup',checkin:'Check-in',live:'Live',closed:'Closed',
 let comp=null,comps=[],competitors=[],scoreRows=[],voided=new Set(),lastRankings=null,scoresHover=false,inlineBusy=false,schemaWarned=false,pairingsLocalOnly=false;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
-function showErr(e){const b=$('errbar');b.style.display='block';b.textContent='Error: '+e.message;
- setTimeout(()=>b.style.display='none',10000);}
+let lastOkAt=null,pollFailed=false;
+function showErr(e){const b=$('errbar');b.style.display='block';
+ b.innerHTML='';const s=document.createElement('span');
+ s.textContent='⚠ '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})+' — '+e.message;
+ const x=document.createElement('button');x.textContent='✕ dismiss';
+ x.onclick=()=>b.style.display='none';b.append(s,x);}
+function renderFresh(){const el=$('sb-fresh');if(!el)return;
+ if(!lastOkAt){el.textContent='';return;}
+ const s=Math.round((Date.now()-lastOkAt)/1000);
+ el.textContent=pollFailed?'⚠ connection failing — data may be stale':'updated '+(s<2?'just now':s+'s ago');
+ el.className=pollFailed||s>20?'stale':'';el.id='sb-fresh';}
 function warnSchema(){if(schemaWarned)return;schemaWarned=true;
  showErr(new Error('schema_v3.sql not run yet — phase/publish state kept locally only. Run it in Supabase SQL Editor.'));}
 // Operator-only Supabase Auth. Dancers stay anon; admin sends the
@@ -251,8 +296,8 @@ function clearSession(){session=null;
  try{localStorage.removeItem('jj-operator-session');}catch(e){}
  if(refreshTimer)clearTimeout(refreshTimer);updateAuthUI();}
 function updateAuthUI(){const el=$('sb-auth'),lo=$('logout');if(!el)return;
- el.textContent=session?('operator: authenticated'+(session.email?' ('+session.email+')':''))
-  :'operator: local password only — log in with email for operator writes';
+ el.textContent=session?('operator ✓'+(session.email?' '+session.email:''))
+  :'operator ✗ local only — writes will fail';
  if(lo)lo.style.display=session?'':'none';}
 function scheduleRefresh(){if(refreshTimer)clearTimeout(refreshTimer);if(!session)return;
  const ms=Math.max(5000,(session.expires_at-120)*1000-Date.now());
@@ -282,7 +327,7 @@ async function api(path,method='GET',body,retried){await ensureFresh();
   (r.status===401?' — operator login required (schema_v4 may have run; log out and log in with email)':''));
  return r.status===204?null:r.json();}
 async function busy(btn,fn){if(btn.disabled)return;btn.disabled=true;const t=btn.textContent;
- btn.textContent='Working…';try{await fn();}catch(e){showErr(e);}
+ btn.textContent=t+' …';try{await fn();}catch(e){showErr(e);}
  btn.disabled=false;btn.textContent=t;renderAll();}
 function phase(){if(!comp)return 'setup';
  if(comp.archived)return 'archived';
@@ -358,7 +403,7 @@ async function loadComps(){comps=await api('competitions?select=*&order=id.desc'
   $('round-state').textContent='Create a competition in Setup.';
   $('counts').textContent='';$('missing').textContent='';$('scores').innerHTML='';
   $('roster').innerHTML='';$('comp-links').innerHTML='';$('roster-size').textContent='';
-  $('cards-panel').style.display='none';$('cards').innerHTML='';$('sim-out').innerHTML='';
+  $('cards-overlay').style.display='none';$('cards').innerHTML='';$('sim-out').innerHTML='';
   $('checkin-counts').textContent='';$('not-checked').textContent='';
   invalidateRankings();renderPhase();
   ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=true);
@@ -369,9 +414,9 @@ async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invali
  ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=false);
  $('dances-live').value=comp.dances;
  $('comp-archive').textContent=comp.archived?'Unarchive':'Archive';
- $('comp-links').innerHTML=`<a target="_blank" href="index.html?c=${comp.id}">Scoring page</a> ·
-  <a target="_blank" href="display.html?c=${comp.id}">Projector page</a> ·
-  <a target="_blank" href="display.html?c=${comp.id}&results=1">Projector results</a>`;
+ $('comp-links').innerHTML=[['Scoring page','index.html'],['Projector page','display.html'],
+  ['Projector results','display.html?results=1&c=']].map(([t,u])=>
+  `<a target="_blank" href="${u.includes('?')?u+comp.id:u+'?c='+comp.id}"><button class="quiet">${t}</button></a>`).join(' ');
  $('results-link').href=`display.html?c=${comp.id}&results=1`;
  await loadRoster();await loadScores();renderAll();}
 $('comp-sel').onchange=async e=>{
@@ -380,6 +425,7 @@ $('comp-sel').onchange=async e=>{
   e.target.value=comp.id;return;}
  selectComp().catch(showErr);};
 function renderPhase(){const ph=phase(),idx=PHASES.indexOf(ph);
+ const phaseChanged=renderPhase.lastPhase!==undefined&&ph!==renderPhase.lastPhase;
  if(ph!==renderPhase.lastPhase||(comp&&comp.id!==renderPhase.lastCompId))renderPhase.touched=false;
  renderPhase.lastPhase=ph;renderPhase.lastCompId=comp?comp.id:null;
  $('phasebar').innerHTML=PHASES.map((p,i)=>
@@ -389,7 +435,8 @@ function renderPhase(){const ph=phase(),idx=PHASES.indexOf(ph);
   closed:'panel-results',published:'panel-results',archived:'panel-results'};
  for(const id of ['panel-setup','panel-checkin','panel-live','panel-results']){
   const el=$(id);el.classList.toggle('primary',panelFor[ph]===id);
-  if(!renderPhase.touched)el.open=(panelFor[ph]===id);}
+  if(!renderPhase.touched||phaseChanged)el.open=(panelFor[ph]===id);}
+ if(phaseChanged){const el=$(panelFor[ph]);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
  $('phase-back').disabled=!comp||idx===0;
  $('after-publish').style.display=(ph==='published')?'block':'none';}
 for(const id of ['panel-setup','panel-checkin','panel-live','panel-results'])
@@ -455,12 +502,17 @@ function renderPairings(){const box=$('pairings');if(!box||!comp)return;
  $('pair-randomize').textContent=p?'🎲 Re-randomize pairings for round '+comp.current_round
   :'🎲 Randomize pairings for round '+(comp.current_round||'—');
  if(!p){box.innerHTML=comp.current_round?'<span class="muted">No pairings yet for this round.</span>':'';return;}
- const chip=(role,n)=>`<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;${role==='leader'?'background:#1b2a6b;color:#fff':'background:#dff0e2;color:#14532d'}">${role==='leader'?'L':'F'} ${n}</span>`;
- box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+
-  p.pairs.map(([l,f])=>`<span>${chip('leader',l)} + ${chip('follower',f)}</span>`).join('')+'</div>'+
-  (p.sit&&p.sit.length?'<div class="muted" style="margin-top:6px">Sit out: '+
+ const chip=(role,n)=>`<span class="chip ${role}">${role==='leader'?'L':'F'} ${n}</span>`;
+ const seenBefore=pairHistory(comp.current_round).seen;
+ box.innerHTML=
+  (p.sit&&p.sit.length?'<div class="sitrow">Sitting out: '+
    p.sit.map(([r,n])=>cap(r)+' '+n).join(', ')+'</div>':'')+
-  (p.repeats?`<div class="muted">⚠ ${p.repeats} repeat pairing${p.repeats===1?'':'s'} (unavoidable or re-randomize)</div>`:'<div class="muted">No repeat pairings.</div>');}
+  '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;max-height:220px;overflow:auto">'+
+  p.pairs.map(([l,f])=>`<span>${chip('leader',l)} + ${chip('follower',f)}${seenBefore.has(l+'-'+f)?' <span class="muted">↻ repeat</span>':''}</span>`).join('')+'</div>'+
+  `<div class="muted" style="margin-top:6px">${p.pairs.length} pairs · ${p.sit?p.sit.length:0} sit out · ${p.repeats||0} repeats · `+
+  (pairingsLocalOnly?'⚠ NOT on projector (schema_v6 not run)':
+   comp.round_open?'projector showing scoring QRs':'projecting on display ✓')+
+  (p.at?' · generated '+new Date(p.at).toLocaleTimeString():'')+'</div>';}
 function renderLive(){if(!comp)return;
  const ph=phase();
  $('sb-comp').textContent=comp.name+(comp.archived?' (archived)':'');
@@ -469,7 +521,7 @@ function renderLive(){if(!comp)return;
  const dancing=ph==='live'&&rs==='dancing';
  const pill=$('sb-pill');
  pill.textContent=comp.round_open?'SCORING OPEN':dancing?'DANCING':'closed';
- pill.className='pill '+(comp.round_open?'open':'closed');
+ pill.className='pill '+(comp.round_open?'open':dancing?'dancing':'closed');
  const {act,nL,nF,pairs}=expected();const exp=2*pairs;
  const activeIds=new Set(act.map(c=>c.id));
  const thisRound=scoreRows.filter(s=>s.round===comp.current_round&&!isVoided(s)&&activeIds.has(s.scorer_id));
@@ -478,6 +530,13 @@ function renderLive(){if(!comp)return;
  $('round-state').textContent=comp.current_round===0?'No round started':
   `Round ${comp.current_round} of ${comp.dances} — ${comp.round_open?'scoring open':dancing?'dancing (scoring closed)':'closed'}`;
  const main=$('round-main'),end=$('round-end'),reopen=$('round-reopen');
+ const stateKey=ph+'|'+comp.current_round+'|'+rs+'|'+comp.round_open;
+ if(renderLive.lastStateKey!==undefined&&renderLive.lastStateKey!==stateKey&&ph==='live'){
+  main.dataset.rearmUntil=Date.now()+1500;}
+ renderLive.lastStateKey=stateKey;
+ const rearming=main.dataset.rearmUntil&&Date.now()<+main.dataset.rearmUntil;
+ main.style.background=rs==='dancing'?'#2e9e4f':comp.round_open?'#b26a00':'';
+ main.style.borderColor=main.style.background;
  const ro=ph==='archived'||ph==='published';
  if(ro){main.disabled=true;end.disabled=true;reopen.disabled=true;
   main.textContent=ph==='archived'?'Archived — read only':'Published';}
@@ -492,17 +551,19 @@ function renderLive(){if(!comp)return;
  else{main.disabled=false;
   main.textContent=comp.current_round>=comp.dances?'Close scoring (final round done)':'Start round '+(comp.current_round+1)+' (dance)';
   end.disabled=true;reopen.disabled=false;}
+ if(rearming&&!main.disabled){main.disabled=true;
+  setTimeout(()=>renderAll(),1600);}
  $('counts').textContent=comp.current_round?
   `${thisRound.length} of ${exp} scored in round ${comp.current_round} (${pairs} pairs; ${Math.abs(nL-nF)} sit out) · ${scoreRows.filter(s=>!isVoided(s)).length} live scores total`:'';
- const missing=act.filter(c=>!submittedIds.has(c.id));
- const shortByRole=['leader','follower'].map(role=>{
-   const scored=thisRound.filter(x=>competitors.find(c=>c.id===x.scorer_id)?.role===role).length;
-   return {role,short:Math.max(0,pairs-scored)};});
- const totalShort=shortByRole.reduce((a,x)=>a+x.short,0);
+ const pairNow=allPairings()[comp.current_round];
+ const pairedKeys=pairNow?new Set(pairNow.pairs.flatMap(([l,f])=>['leader'+l,'follower'+f])):null;
+ const missing=act.filter(c=>!submittedIds.has(c.id)&&(!pairedKeys||pairedKeys.has(c.role+c.number)));
+ const sitNow=pairNow&&pairNow.sit?pairNow.sit:[];
  $('missing').textContent=(comp.current_round&&comp.round_open)?
-  (totalShort===0?'Everyone who danced has scored.':
-   `Waiting on ${totalShort} more score${totalShort===1?'':'s'} (${shortByRole.filter(x=>x.short).map(x=>x.short+' '+cap(x.role).toLowerCase()+(x.short===1?'':'s')).join(', ')}). `+
-   'Not yet scored (includes sit-outs): '+missing.map(c=>cap(c.role)+' '+c.number).join(', ')):'';
+  (missing.length===0?'Everyone who danced has scored.':
+   `Waiting on ${missing.length} more score${missing.length===1?'':'s'}: `+
+   missing.map(c=>cap(c.role)+' '+c.number).join(', '))+
+  (sitNow.length?' · Sitting out: '+sitNow.map(([r,n])=>cap(r)+' '+n).join(', '):''):'';
  // check-in panel
  const byRole=r=>({reg:competitors.filter(c=>c.role===r).length,
   chk:competitors.filter(c=>c.role===r&&c.checked_in).length,
@@ -526,8 +587,9 @@ function renderLive(){if(!comp)return;
  $('roster-size').textContent=competitors.length?`Current roster: ${competitors.filter(c=>c.role==='leader').length} leaders, ${competitors.filter(c=>c.role==='follower').length} followers.`:'Roster empty.';
  // exception/manual selects
  const opts=act.map(c=>`<option value="${c.id}">${cap(c.role)} ${c.number}${c.name?' — '+esc(c.name):''}</option>`).join('');
- for(const id of ['man-scorer','exc-comp']){const el=$(id),v=el.value;el.innerHTML=opts;if(v)el.value=v;}
- if(!$('man-round').value)$('man-round').value=Math.max(1,comp.current_round);
+ {const el=$('exc-comp'),v=el.value;el.innerHTML=opts;if(v)el.value=v;}
+ $('bulk-add').textContent=`Add competitors + generate cards (roster now ${competitors.length})`;
+ if(document.activeElement!==$('man-round'))$('man-round').value=Math.max(1,comp.current_round);
  renderPairings();renderClock();}
 function renderClock(){if(!comp||!comp.current_round){$('round-clock').textContent='';return;}
  const started=comp.round_started_at?new Date(comp.round_started_at):null;
@@ -536,8 +598,8 @@ function renderClock(){if(!comp||!comp.current_round){$('round-clock').textConte
  const finish=new Date(Date.now()+remaining*4.25*1.5*60000);
  $('round-clock').textContent=(elapsed!==null?
   `Round started ${Math.floor(elapsed/60)}:${String(elapsed%60).padStart(2,'0')} ago · `:'')+
-  (remaining?`projected finish ~${finish.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} at planned pace (with chaos margin)`:'final round');}
-setInterval(()=>{if(comp&&$('app').style.display!=='none')renderClock();},1000);
+  (remaining?`rough projected finish ~${finish.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} at planned pace (with chaos margin)`:'final round');}
+setInterval(()=>{if(comp&&$('app').style.display!=='none'){renderClock();renderFresh();}},1000);
 function renderAll(){renderPhase();renderLive();}
 async function setPhase(ph,extra={}){await patchComp({phase:ph,...extra});renderAll();}
 $('phase-back').onclick=e=>busy(e.target,async()=>{const ph=phase(),idx=PHASES.indexOf(ph);
@@ -574,7 +636,9 @@ function incompleteConfirm(){const {pairs}=expected();const exp=2*pairs;
 $('round-main').onclick=e=>busy(e.target,async()=>{
  const now=new Date().toISOString();
  if(comp.current_round===0){await patchComp({phase:'live',current_round:1,round_open:false,round_started_at:now});await ensurePairings(1);return loadScores();}
- if(roundState()==='dancing')return patchComp({round_open:true}).then(loadScores);
+ if(roundState()==='dancing'){
+  if(!confirm('Open scoring for round '+comp.current_round+'? The dance is over and dancers score now.'))return;
+  return patchComp({round_open:true}).then(loadScores);}
  if(comp.round_open){
   if(!incompleteConfirm())return;
   if(comp.current_round>=comp.dances)return patchComp({round_open:false,phase:'closed'}).then(loadScores);
@@ -639,24 +703,34 @@ async function walkOn(roleId,nameId){if(guardMutable('Adding a walk-on'))return;
  $(nameId).value='';}
 $('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk-role','walk-name'));
 $('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2-role','walk2-name'));
-function showCards(cards){$('cards-panel').style.display='block';
+function showCards(cards){$('cards-overlay').style.display='block';
  $('print-cards').textContent=`Print ${cards.length} card${cards.length===1?'':'s'}`;
  $('cards').innerHTML=cards.map(c=>{
   const url=location.origin+location.pathname.replace('admin.html','index.html')+`?c=${comp.id}&t=${c.token}`;
   const q=qrcode(0,'M');q.addData(url);q.make();
   return `<div class="card ${c.role}"><div>You are</div>
    <div><b>a ${cap(c.role)} scoring a ${cap(c.role==='leader'?'follower':'leader')}</b></div>
-   <div class="num">${c.number}</div><div class="qrbox">${q.createImgTag(6,0,url)}</div>
-   <div>Scan once at check-in. Keep this card.</div></div>`;}).join('');
- $('cards-panel').scrollIntoView({behavior:'smooth'});}
+   <div class="num">${c.number}</div><div><b>${cap(c.role)} ${c.number}</b></div>
+   <div class="qrbox">${q.createImgTag(6,0,url)}</div>
+   <div>Scan once at check-in. Keep this card.</div></div>`;}).join('');}
 $('print-cards').onclick=()=>window.print();
+$('cards-done').onclick=()=>{$('cards-overlay').style.display='none';$('cards').innerHTML='';};
 async function loadRoster(){competitors=await api('competitors?select=*&competition_id=eq.'+comp.id+'&order=role,number');
- $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Role</th><th class="num">#</th><th>Name</th><th>Checked in</th><th>Active</th><th></th></tr></thead><tbody>'+
- competitors.map(c=>`<tr><td>${cap(c.role)}</td><td class="num">${c.number}</td><td>${esc(c.name||'')}</td>
- <td>${c.checked_in?'yes':'no'}</td><td>${c.active?'yes':'dropped'}</td>
+ renderRoster();renderAll();}
+function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
+ const rows=competitors.filter(c=>!q||(cap(c.role)+' '+c.number+' '+(c.name||'')).toLowerCase().includes(q));
+ $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Dancer</th><th>Name</th><th>Checked in</th><th>Active</th><th></th></tr></thead><tbody>'+
+ rows.map(c=>`<tr><td><span class="chip ${c.role}">${cap(c.role)} ${c.number}</span></td><td>${esc(c.name||'')}</td>
+ <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
+ <td>${c.active?'yes':'dropped'}</td>
  <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
  <button class="small quiet" onclick="reissue(${c.id})">Reissue card</button></td></tr>`).join('')+
- '</tbody></table></div>';renderAll();}
+ '</tbody></table></div>';}
+$('roster-filter').oninput=()=>renderRoster();
+window.toggleCheckin=async id=>{if(inlineBusy)return;inlineBusy=true;
+ try{const c=competitors.find(x=>x.id===id);if(!c)return;
+  await api('competitors?id=eq.'+id,'PATCH',{checked_in:!c.checked_in});
+  await loadRoster();}catch(e){showErr(e);}finally{inlineBusy=false;}};
 window.dropC=async id=>{if(inlineBusy)return;inlineBusy=true;try{await dropC_(id);}finally{inlineBusy=false;}};
 async function dropC_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
  if(guardMutable('Drop / restore'))return;
@@ -672,12 +746,20 @@ async function reissue_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
  showCards([{...c,token:t}]);}catch(e){showErr(e);}}
 $('exc-drop').onclick=()=>dropC(+$('exc-comp').value);
 $('exc-reissue').onclick=()=>reissue(+$('exc-comp').value);
+let manRole='leader',manEntered=0;
+function setManRole(r){manRole=r;
+ $('man-role-leader').style.borderColor=r==='leader'?'var(--navy)':'transparent';
+ $('man-role-follower').style.borderColor=r==='follower'?'var(--green-ink)':'transparent';}
+$('man-role-leader').onclick=()=>setManRole('leader');
+$('man-role-follower').onclick=()=>setManRole('follower');
 $('man-submit').onclick=e=>busy(e.target,async()=>{
  if(guardMutable('Manual score entry'))return;
- const scorerId=+$('man-scorer').value,partner=+$('man-partner').value,round=+$('man-round').value;
+ const scorerNum=+$('man-scorer-num').value,partner=+$('man-partner').value,round=+$('man-round').value;
+ const scorerId=(competitors.find(c=>c.role===manRole&&c.number===scorerNum)||{}).id;
  const raw={Musicality:$('man-mus').value.trim(),Technique:$('man-mov').value.trim(),Teamwork:$('man-con').value.trim()};
  const scorer=competitors.find(c=>c.id===scorerId);
- if(!scorer||!partner||!round)return alert('Scorer, partner number and round are required.');
+ if(!scorer)return alert('No '+cap(manRole)+' '+scorerNum+' on the roster.');
+ if(!partner||!round)return alert('Partner number and round are required.');
  for(const [n,v] of Object.entries(raw)){
   if(v==='')return alert(n+' is blank — all three scores are required (blank is never entered as 0).');
   const num=Number(v);
@@ -693,17 +775,27 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
  catch(err){if(/409/.test(err.message))
    throw new Error(`${cap(scorer.role)} ${scorer.number} already has a live score in round ${round}. Void it first, then enter the correction.`);
   throw err;}
- invalidateRankings();await loadScores();
- alert(`Entered: ${cap(scorer.role)} ${scorer.number} → ${cap(opp)} ${partner}, round ${round}.`);});
+ invalidateRankings();await loadScores();manEntered++;
+ $('man-ok').textContent=`✓ Entered ${cap(scorer.role)} ${scorer.number} → ${cap(opp)} ${partner}, round ${round} · ${manEntered} entered this session`;
+ for(const id of ['man-scorer-num','man-partner','man-mus','man-mov','man-con'])$(id).value='';
+ $('man-scorer-num').focus();});
 async function loadScores(){if(!comp)return;
  const prevCount=scoreRows.length,prevVoided=voided.size;
  scoreRows=await api('scores_v2?select=*&competition_id=eq.'+comp.id+'&order=id');
  const v=await api('voids?select=score_id');voided=new Set(v.map(x=>x.score_id));
+ lastOkAt=Date.now();pollFailed=false;renderFresh();
  if(lastRankings&&(scoreRows.length!==prevCount||voided.size!==prevVoided))invalidateRankings();
  renderScores();renderAll();}
+let scoresScope='this';
+$('scores-this').onclick=()=>{scoresScope='this';renderScores();};
+$('scores-all').onclick=()=>{scoresScope='all';renderScores();};
 function renderScores(){const byId=Object.fromEntries(competitors.map(c=>[c.id,c]));
  const q=($('score-filter').value||'').toLowerCase();
- const rows=scoreRows.slice().reverse().filter(s=>{if(!q)return true;
+ $('scores-this').style.fontWeight=scoresScope==='this'?'900':'600';
+ $('scores-all').style.fontWeight=scoresScope==='all'?'900':'600';
+ const rows=scoreRows.slice().reverse().filter(s=>{
+  if(scoresScope==='this'&&comp&&comp.current_round&&s.round!==comp.current_round)return false;
+  if(!q)return true;
   const sc=byId[s.scorer_id]||{};
   const hay=`round ${s.round} ${sc.role||''} ${sc.number||''} partner ${s.partner_number} ${isVoided(s)?'voided':''}`.toLowerCase();
   return q.split(/\s+/).every(w=>hay.includes(w));});
@@ -718,7 +810,9 @@ function renderScores(){const byId=Object.fromEntries(competitors.map(c=>[c.id,c
   <td>${isVoided(s)?'voided':`<button class="small quiet" onclick="voidS(${s.id})">Void</button>`}</td></tr>`;}).join('')+
  '</tbody></table></div>';
  const tbl=$('scores');tbl.onmouseenter=()=>scoresHover=true;
- tbl.onmouseleave=()=>{scoresHover=false;loadScores().catch(showErr);};}
+ tbl.onmouseleave=()=>{scoresHover=false;loadScores().catch(showErr);};
+ tbl.ontouchstart=()=>scoresHover=true;
+ tbl.ontouchend=()=>setTimeout(()=>{scoresHover=false;},4000);}
 $('score-filter').oninput=()=>renderScores();
 window.voidS=async id=>{if(inlineBusy)return;inlineBusy=true;try{await voidS_(id);}finally{inlineBusy=false;}};
 async function voidS_(id){if(guardMutable('Voiding a score'))return;
@@ -755,6 +849,7 @@ function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer
   raw_mean:+(raw[d].reduce((a,b)=>a+b,0)/raw[d].length).toFixed(3),
   scores_received:counts[d]||0})).sort((a,b)=>b.score-a.score);}
 function invalidateRankings(){lastRankings=null;const b=$('rank-publish');if(b)b.disabled=true;
+ const bar=$('publish-bar');if(bar)bar.style.display='none';
  $('rank-meta').textContent='';$('rankings').innerHTML='';$('rank-sanity').innerHTML='';}
 $('rank-compute').onclick=e=>busy(e.target,async()=>{if(phase()==='archived')return alert('Archived competition is read-only.');await loadScores();
  const live=scoreRows.filter(s=>!isVoided(s));
@@ -771,15 +866,16 @@ $('rank-compute').onclick=e=>busy(e.target,async()=>{if(phase()==='archived')ret
  $('rank-sanity').innerHTML=flags.length?
   `<div class="warn">Sanity check before publishing:<br>${flags.map(esc).join('<br>')}</div>`:
   '<div class="muted">Sanity check: every active competitor has ≥3 scores received.</div>';
- $('rankings').innerHTML=['leader','follower'].map(role=>{const rows=lastRankings.filter(r=>r.role===role);
+ $('rankings').innerHTML='<div class="rankcols">'+['leader','follower'].map(role=>{const rows=lastRankings.filter(r=>r.role===role);
   const rawOrder=[...rows].sort((a,b)=>b.raw_mean-a.raw_mean);
   return `<h3>${cap(role)}s — processed standings (raw shown for comparison)</h3>
   <div class="twrap"><table><thead><tr><th class="num">Place</th><th class="num">#</th><th class="num">Processed score</th><th class="num">Raw mean</th><th class="num">Raw place</th><th class="num">Scores received</th></tr></thead><tbody>`+
   rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td class="num">${r.number}</td>
    <td class="num"><b>${r.score.toFixed(2)}</b></td><td class="num">${r.raw_mean.toFixed(2)}</td>
    <td class="num">${rawOrder.indexOf(r)+1}</td><td class="num">${r.scores_received}</td></tr>`).join('')+
-  '</tbody></table></div>';}).join('');
- $('rank-publish').disabled=lastRankings.length===0;});
+  '</tbody></table></div></div>';}).join('')+'</div>';
+ $('rank-publish').disabled=lastRankings.length===0;
+ $('publish-bar').style.display=lastRankings.length?'flex':'none';});
 $('rank-publish').onclick=e=>busy(e.target,async()=>{
  if(!lastRankings||!lastRankings.length)return;
  const ph=phase();
@@ -864,5 +960,6 @@ $('sim-run').onclick=e=>busy(e.target,async()=>{const nL=+$('sim-leader').value,
   await patchComp({dances:rec.rounds});
   $('dances-live').value=rec.rounds;$('comp-dances').value=rec.rounds;});};});
 
-setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover)loadScores().catch(()=>{});},8000);
+setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover)
+ loadScores().then(()=>{pollFailed=false;}).catch(e=>{if(!pollFailed)showErr(new Error('Auto-refresh failed — counts may be stale. '+e.message));pollFailed=true;renderFresh();});},8000);
 </script></body></html>
