@@ -94,7 +94,7 @@
 <button id="phase-back" class="quiet">← Back a phase</button></div>
 
 <details class="panel" id="panel-setup">
- <summary>1 · Setup — competition, rounds simulation, roster, cards</summary>
+ <summary>1 · Setup — competition, roster, cards</summary>
  <h3>Competition</h3>
  <div class="row"><select id="comp-sel"></select><span id="comp-links"></span></div>
  <div class="row">
@@ -489,7 +489,7 @@ function makePairings(round){const act=competitors.filter(c=>c.active);
   sit:[...lPick.sitOut.map(n=>['leader',n]),...fPick.sitOut.map(n=>['follower',n])],
   at:new Date().toISOString()};}
 async function savePairings(round,p){const all={...allPairings(),[round]:p};
- try{await patchComp({pairings:all});}
+ try{await patchComp({pairings:all});if(!pairingsLocalOnly||allPairings()[round])pairingsLocalOnly=false;}
  catch(e){comp={...comp,pairings:all};pairingsLocalOnly=true;}
  renderLive();
  if(pairingsLocalOnly)$('pair-note').textContent='⚠ Pairings saved on this device only — run schema_v6.sql in Supabase so the projector can see them.';}
@@ -589,7 +589,7 @@ function renderLive(){if(!comp)return;
  const opts=act.map(c=>`<option value="${c.id}">${cap(c.role)} ${c.number}${c.name?' — '+esc(c.name):''}</option>`).join('');
  {const el=$('exc-comp'),v=el.value;el.innerHTML=opts;if(v)el.value=v;}
  $('bulk-add').textContent=`Add competitors + generate cards (roster now ${competitors.length})`;
- if(document.activeElement!==$('man-round'))$('man-round').value=Math.max(1,comp.current_round);
+ if(!$('man-round').dataset.dirty)$('man-round').value=Math.max(1,comp.current_round);
  renderPairings();renderClock();}
 function renderClock(){if(!comp||!comp.current_round){$('round-clock').textContent='';return;}
  const started=comp.round_started_at?new Date(comp.round_started_at):null;
@@ -728,7 +728,7 @@ function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  '</tbody></table></div>';}
 $('roster-filter').oninput=()=>renderRoster();
 window.toggleCheckin=async id=>{if(inlineBusy)return;inlineBusy=true;
- try{const c=competitors.find(x=>x.id===id);if(!c)return;
+ try{if(guardMutable('Check-in toggle'))return;const c=competitors.find(x=>x.id===id);if(!c)return;
   await api('competitors?id=eq.'+id,'PATCH',{checked_in:!c.checked_in});
   await loadRoster();}catch(e){showErr(e);}finally{inlineBusy=false;}};
 window.dropC=async id=>{if(inlineBusy)return;inlineBusy=true;try{await dropC_(id);}finally{inlineBusy=false;}};
@@ -750,6 +750,7 @@ let manRole='leader',manEntered=0;
 function setManRole(r){manRole=r;
  $('man-role-leader').style.borderColor=r==='leader'?'var(--navy)':'transparent';
  $('man-role-follower').style.borderColor=r==='follower'?'var(--green-ink)':'transparent';}
+$('man-round').oninput=e=>e.target.dataset.dirty='1';
 $('man-role-leader').onclick=()=>setManRole('leader');
 $('man-role-follower').onclick=()=>setManRole('follower');
 $('man-submit').onclick=e=>busy(e.target,async()=>{
@@ -759,6 +760,7 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
  const raw={Musicality:$('man-mus').value.trim(),Technique:$('man-mov').value.trim(),Teamwork:$('man-con').value.trim()};
  const scorer=competitors.find(c=>c.id===scorerId);
  if(!scorer)return alert('No '+cap(manRole)+' '+scorerNum+' on the roster.');
+ if(!scorer.active&&!confirm(cap(manRole)+' '+scorerNum+' is dropped/inactive. Enter anyway?'))return;
  if(!partner||!round)return alert('Partner number and round are required.');
  for(const [n,v] of Object.entries(raw)){
   if(v==='')return alert(n+' is blank — all three scores are required (blank is never entered as 0).');
@@ -799,7 +801,7 @@ function renderScores(){const byId=Object.fromEntries(competitors.map(c=>[c.id,c
   const sc=byId[s.scorer_id]||{};
   const hay=`round ${s.round} ${sc.role||''} ${sc.number||''} partner ${s.partner_number} ${isVoided(s)?'voided':''}`.toLowerCase();
   return q.split(/\s+/).every(w=>hay.includes(w));});
- $('scores-note').textContent=`${rows.length} of ${scoreRows.length} scores. Originals are immutable — void, never edit. Auto-refresh 8s${scoresHover?' (paused while hovering)':''}.`;
+ $('scores-note').textContent=`${rows.length} of ${scoreRows.length} scores${scoresScope==='this'&&comp&&comp.current_round?' (round '+comp.current_round+' only)':''}. Originals are immutable — void, never edit. Auto-refresh 8s${scoresHover?' (paused while hovering)':''}.`;
  $('scores').innerHTML='<div class="twrap"><table><thead><tr><th class="num">Round</th><th>Scorer</th><th>Partner</th><th class="num">Mus</th><th class="num">Tec</th><th class="num">Team</th><th></th></tr></thead><tbody>'+
  rows.map(s=>{const sc=byId[s.scorer_id]||{};
   const partnerRole=sc.role==='leader'?'Follower':'Leader';
@@ -868,7 +870,7 @@ $('rank-compute').onclick=e=>busy(e.target,async()=>{if(phase()==='archived')ret
   '<div class="muted">Sanity check: every active competitor has ≥3 scores received.</div>';
  $('rankings').innerHTML='<div class="rankcols">'+['leader','follower'].map(role=>{const rows=lastRankings.filter(r=>r.role===role);
   const rawOrder=[...rows].sort((a,b)=>b.raw_mean-a.raw_mean);
-  return `<h3>${cap(role)}s — processed standings (raw shown for comparison)</h3>
+  return `<div><h3>${cap(role)}s — processed standings (raw shown for comparison)</h3>
   <div class="twrap"><table><thead><tr><th class="num">Place</th><th class="num">#</th><th class="num">Processed score</th><th class="num">Raw mean</th><th class="num">Raw place</th><th class="num">Scores received</th></tr></thead><tbody>`+
   rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td class="num">${r.number}</td>
    <td class="num"><b>${r.score.toFixed(2)}</b></td><td class="num">${r.raw_mean.toFixed(2)}</td>
