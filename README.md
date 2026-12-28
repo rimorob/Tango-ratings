@@ -10,7 +10,7 @@ dance. Each score is a judgement of the partner on three axes —
 **technique** (balance, walk, embrace, clarity of lead/follow), and
 **teamwork** (adapting to this partner: listening, comfort, recovery)
 — on a 0–10 scale
-(0 beginner, 5 average, 10 pro, halves allowed). Leaders and followers
+(0 beginner, 5 average, 10 pro, decimals allowed). Leaders and followers
 are ranked in separate pools. Scores are sealed until the last dance.
 
 Raw averages would reward dancers who happened to draw lenient partners.
