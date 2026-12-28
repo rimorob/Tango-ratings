@@ -135,6 +135,12 @@
  </div>
  <div id="counts" style="font-weight:700"></div>
  <div id="missing" class="muted"></div>
+ <h3 style="margin:16px 0 6px">Pairings — randomize each round, shown on projector while dancing</h3>
+ <div class="row">
+  <button id="pair-randomize">🎲 Randomize pairings for this round</button>
+  <span class="muted" id="pair-note"></span>
+ </div>
+ <div id="pairings" style="margin-top:8px"></div>
  <div class="row" style="margin-top:12px">
   <label>Total rounds <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
   <button id="dances-set" class="quiet">Set</button>
@@ -313,7 +319,7 @@ async function patchComp(patch){ // graceful pre-schema_v3
   else if(patch.round_open===false)persistRoundState('ended',targetRound);};
  try{const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp={...comp,...c,...patch};noteState();return comp;}
  catch(e){const stripped={...patch};let had=false;
-  for(const k of ['phase','published_at','round_started_at'])if(k in stripped){delete stripped[k];had=true;}
+  for(const k of ['phase','published_at','round_started_at','pairings'])if(k in stripped){delete stripped[k];had=true;}
   if(!had)throw e;
   warnSchema();
   if(Object.keys(stripped).length){const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',stripped);comp={...comp,...c,...patch};}
@@ -392,6 +398,58 @@ function expected(){const act=competitors.filter(c=>c.active);
  const nL=act.filter(c=>c.role==='leader').length,nF=act.filter(c=>c.role==='follower').length;
  return {act,nL,nF,pairs:Math.min(nL,nF)};}
 const isVoided=s=>s.voided||voided.has(s.id);
+
+// ---- Pairings: random each round, avoid repeats + rotate sit-outs ----
+function allPairings(){return (comp&&comp.pairings&&typeof comp.pairings==='object')?comp.pairings:{};}
+function pairHistory(excludeRound){const seen=new Set(),sit={},danced={};
+ for(const [r,p] of Object.entries(allPairings())){if(+r===excludeRound||!p)continue;
+  for(const [l,f] of (p.pairs||[])){seen.add(l+'-'+f);
+   danced['leader'+l]=(danced['leader'+l]||0)+1;danced['follower'+f]=(danced['follower'+f]||0)+1;}
+  for(const [role,n] of (p.sit||[]))sit[role+n]=(sit[role+n]||0)+1;}
+ // scores also reveal who actually danced together (covers rounds run without pairings)
+ for(const s of scoreRows){if(isVoided(s)||s.round===excludeRound)continue;
+  const sc=competitors.find(c=>c.id===s.scorer_id);if(!sc)continue;
+  seen.add(sc.role==='leader'?sc.number+'-'+s.partner_number:s.partner_number+'-'+sc.number);}
+ return {seen,sit,danced};}
+function shuffle(x){x=x.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
+function makePairings(round){const act=competitors.filter(c=>c.active);
+ const L=act.filter(c=>c.role==='leader').map(c=>c.number);
+ const F=act.filter(c=>c.role==='follower').map(c=>c.number);
+ const {seen,sit,danced}=pairHistory(round);
+ const pickDancers=(nums,role,k)=>{ // excess sit out: prefer sitting those who sat least / danced most
+  const scored=shuffle(nums).sort((x,y)=>((sit[role+x]||0)-(sit[role+y]||0))||((danced[role+y]||0)-(danced[role+x]||0)));
+  return {dance:scored.slice(k),sitOut:scored.slice(0,k)};};
+ const excessL=Math.max(0,L.length-F.length),excessF=Math.max(0,F.length-L.length);
+ const lPick=pickDancers(L,'leader',excessL),fPick=pickDancers(F,'follower',excessF);
+ let best=null;
+ for(let t=0;t<3000;t++){const fs=shuffle(fPick.dance);
+  const pairs=lPick.dance.map((l,i)=>[l,fs[i]]);
+  const repeats=pairs.filter(([l,f])=>seen.has(l+'-'+f)).length;
+  if(!best||repeats<best.repeats){best={pairs,repeats};if(repeats===0)break;}}
+ best.pairs.sort((x,y)=>x[0]-y[0]);
+ return {pairs:best.pairs,repeats:best.repeats,
+  sit:[...lPick.sitOut.map(n=>['leader',n]),...fPick.sitOut.map(n=>['follower',n])],
+  at:new Date().toISOString()};}
+async function savePairings(round,p){const all={...allPairings(),[round]:p};
+ try{await patchComp({pairings:all});}
+ catch(e){comp={...comp,pairings:all};
+  $('pair-note').textContent='⚠ Pairings saved on this device only — run schema_v6.sql in Supabase so the projector can see them.';}
+ renderLive();}
+async function ensurePairings(round){if(!round||allPairings()[round])return;
+ if(!competitors.some(c=>c.active))return;
+ await savePairings(round,makePairings(round));}
+function renderPairings(){const box=$('pairings');if(!box||!comp)return;
+ const p=allPairings()[comp.current_round];
+ $('pair-randomize').disabled=phase()!=='live'||!comp.current_round;
+ $('pair-randomize').textContent=p?'🎲 Re-randomize pairings for round '+comp.current_round
+  :'🎲 Randomize pairings for round '+(comp.current_round||'—');
+ if(!p){box.innerHTML=comp.current_round?'<span class="muted">No pairings yet for this round.</span>':'';return;}
+ const chip=(role,n)=>`<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;${role==='leader'?'background:#1b2a6b;color:#fff':'background:#dff0e2;color:#14532d'}">${role==='leader'?'L':'F'} ${n}</span>`;
+ box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+
+  p.pairs.map(([l,f])=>`<span>${chip('leader',l)} + ${chip('follower',f)}</span>`).join('')+'</div>'+
+  (p.sit&&p.sit.length?'<div class="muted" style="margin-top:6px">Sit out: '+
+   p.sit.map(([r,n])=>cap(r)+' '+n).join(', ')+'</div>':'')+
+  (p.repeats?`<div class="muted">⚠ ${p.repeats} repeat pairing${p.repeats===1?'':'s'} (unavoidable or re-randomize)</div>`:'<div class="muted">No repeat pairings.</div>');}
 function renderLive(){if(!comp)return;
  const ph=phase();
  $('sb-comp').textContent=comp.name+(comp.archived?' (archived)':'');
@@ -459,7 +517,7 @@ function renderLive(){if(!comp)return;
  const opts=act.map(c=>`<option value="${c.id}">${cap(c.role)} ${c.number}${c.name?' — '+esc(c.name):''}</option>`).join('');
  for(const id of ['man-scorer','exc-comp']){const el=$(id),v=el.value;el.innerHTML=opts;if(v)el.value=v;}
  if(!$('man-round').value)$('man-round').value=Math.max(1,comp.current_round);
- renderClock();}
+ renderPairings();renderClock();}
 function renderClock(){if(!comp||!comp.current_round){$('round-clock').textContent='';return;}
  const started=comp.round_started_at?new Date(comp.round_started_at):null;
  const elapsed=started?Math.max(0,Math.round((Date.now()-started)/1000)):null;
@@ -488,7 +546,7 @@ $('close-checkin').onclick=e=>busy(e.target,async()=>{
   for(const c of notChk)await api('competitors?id=eq.'+c.id,'PATCH',{active:false});
   await loadRoster();}
  if(comp.current_round===0&&scoreRows.length===0)
-  await patchComp({phase:'live',current_round:1,round_open:false,round_started_at:new Date().toISOString()});
+  {await patchComp({phase:'live',current_round:1,round_open:false,round_started_at:new Date().toISOString()});await ensurePairings(1);}
  else await patchComp({phase:'live'}); // resume: never reset round/scores
  await loadScores();});
 $('drop-noshows').onclick=e=>busy(e.target,async()=>{
@@ -504,20 +562,28 @@ function incompleteConfirm(){const {pairs}=expected();const exp=2*pairs;
  return n>=exp||confirm(`Only ${n} of ${exp} expected scores in round ${comp.current_round}. Continue anyway?`);}
 $('round-main').onclick=e=>busy(e.target,async()=>{
  const now=new Date().toISOString();
- if(comp.current_round===0)return patchComp({phase:'live',current_round:1,round_open:false,round_started_at:now}).then(loadScores);
+ if(comp.current_round===0){await patchComp({phase:'live',current_round:1,round_open:false,round_started_at:now});await ensurePairings(1);return loadScores();}
  if(roundState()==='dancing')return patchComp({round_open:true}).then(loadScores);
  if(comp.round_open){
   if(!incompleteConfirm())return;
   if(comp.current_round>=comp.dances)return patchComp({round_open:false,phase:'closed'}).then(loadScores);
-  return patchComp({current_round:comp.current_round+1,round_open:false,round_started_at:now}).then(loadScores);}
+  const nr=comp.current_round+1;await patchComp({current_round:nr,round_open:false,round_started_at:now});await ensurePairings(nr);return loadScores();}
  if(comp.current_round>=comp.dances)return patchComp({phase:'closed',round_open:false}).then(loadScores);
- return patchComp({current_round:comp.current_round+1,round_open:false,round_started_at:now}).then(loadScores);});
+ const nr=comp.current_round+1;await patchComp({current_round:nr,round_open:false,round_started_at:now});await ensurePairings(nr);return loadScores();});
 $('round-end').onclick=e=>busy(e.target,async()=>{
  if(!incompleteConfirm())return;
  await patchComp({round_open:false});await loadScores();});
 $('round-reopen').onclick=e=>busy(e.target,async()=>{
  if(!confirm(`Reopen scoring for round ${comp.current_round} (late scores)?`))return;
  await patchComp({round_open:true,phase:'live'});await loadScores();});
+
+$('pair-randomize').onclick=e=>busy(e.target,async()=>{
+ if(!comp.current_round)return;
+ const existing=allPairings()[comp.current_round];
+ const scored=scoreRows.some(s=>s.round===comp.current_round&&!isVoided(s));
+ if(existing&&!confirm('Re-randomize pairings for round '+comp.current_round+'?'+
+   (scored?' Scores already exist for this round — pairings on the projector will change.':'')))return;
+ await savePairings(comp.current_round,makePairings(comp.current_round));});
 $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
  if(d<comp.current_round){
   if(d===comp.current_round||confirm(`Total rounds ${d} is below current round ${comp.current_round}. Cut to ${comp.current_round} (this round is final)?`))
