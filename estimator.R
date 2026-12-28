@@ -102,12 +102,12 @@ est_adaptive <- function(M) {
 
 ## ---- rankings from a submissions table --------------------------------
 ## df: data.frame with scorer_role, scorer_number, partner_number and
-## either `overall` or the three axis columns musicality/movement/connection.
+## either `overall` or the three axis columns musicality/technique/teamwork.
 ## Repeated pairings are averaged into one cell (paper-card repeats enter
 ## as separate rows in the table; the estimator sees their mean).
 rankings <- function(df) {
   if (is.null(df$overall))
-    df$overall <- rowMeans(df[, c("musicality", "movement", "connection")])
+    df$overall <- rowMeans(df[, c("musicality", "technique", "teamwork")])
   out <- list()
   for (pool in c("leader", "follower")) {
     sub <- df[df$scorer_role != pool, ]          # pool scored by the other role
