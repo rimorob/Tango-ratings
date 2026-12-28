@@ -100,6 +100,13 @@ locally with a visible warning, void still writes the audit row):
 - display.html?c=<id>: footer round buttons hidden (admin controls
   rounds); display.html?c=<id>&results=1: projector results view,
   latest published batch, navy/green columns.
+- pairings (2026-12-28, needs schema_v6.sql): admin Live panel
+  randomizes each round's pairings (auto on round start, re-randomize
+  button; avoids repeat partners incl. pairs revealed by scores,
+  rotates sit-outs fairly when roles are unequal). Projector shows
+  the pairings table ("Find your partner", navy/green chips, sit-outs
+  listed) while dancing and switches to scoring QRs when scoring
+  opens. Stored in competitions.pairings jsonb.
 
 v2 (built 2026-12-23, needs schema_v2.sql run once in Supabase):
 - admin.html: password-gated competition admin — create/archive/
