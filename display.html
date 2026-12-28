@@ -28,7 +28,18 @@
     <div class="qr" id="qr-follower"></div></section>
 </div>
 <footer><button id="prev">&larr; Round</button><div class="n" id="round-n"></div><button id="next">Round &rarr;</button><a href="admin.html" style="font-size:16px">Admin dashboard</a></footer>
+<div id="pairings" style="display:none"></div>
 <div id="results" style="display:none"></div>
+<style>
+ #pairings{padding:10px 4vw 30px}
+ #pairings .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 28px}
+ #pairings .pair{display:flex;align-items:center;gap:12px;font-size:clamp(24px,3.2vw,44px);font-weight:800}
+ #pairings .chip{padding:6px 20px;border-radius:999px;min-width:118px;text-align:center}
+ #pairings .chip.leader{background:#1b2a6b;color:#fff}
+ #pairings .chip.follower{background:#dff0e2;color:#14532d}
+ #pairings .plus{color:#888}
+ #pairings .sit{margin-top:26px;font-size:clamp(20px,2.6vw,34px);color:#444;text-align:center}
+</style>
 <style>
  #results .cols2{display:flex;gap:0}
  #results .rcol{flex:1;padding:24px 40px;min-height:calc(100vh - 170px)}
@@ -102,11 +113,24 @@ else {
   draw();
   if (COMP) {
     const poll=async()=>{ try{
-      let r=await fetch(APIROOT+'competitions?select=current_round,round_open,dances,phase&id=eq.'+COMP,{headers:H});
-      if(!r.ok&&r.status===400) // pre-schema_v3: phase column may not exist; retry without it
+      let r=await fetch(APIROOT+'competitions?select=current_round,round_open,dances,phase,pairings&id=eq.'+COMP,{headers:H});
+      if(!r.ok&&r.status===400) // pre-schema_v3/v6 columns may not exist; retry without them
         r=await fetch(APIROOT+'competitions?select=current_round,round_open,dances&id=eq.'+COMP,{headers:H});
       if(!r.ok)return;
       const rows=await r.json(); if(rows[0]){ round=Math.max(1,rows[0].current_round); draw();
+        const p=rows[0].pairings&&rows[0].pairings[rows[0].current_round];
+        const showPairs=!!p&&(!rows[0].round_open||QP.get('pairings')==='1')&&rows[0].current_round>0;
+        document.querySelector('.cols').style.display=showPairs?'none':'flex';
+        const pb=document.getElementById('pairings');
+        pb.style.display=showPairs?'block':'none';
+        document.querySelector('header h1').textContent=showPairs?'Find your partner':'Scan to score your partner';
+        if(showPairs){
+          const chip=(role,n)=>'<span class="chip '+role+'">'+(role==='leader'?'Leader ':'Follower ')+n+'</span>';
+          pb.innerHTML='<div class="grid">'+p.pairs.map(([l,f])=>
+            '<div class="pair">'+chip('leader',l)+'<span class="plus">+</span>'+chip('follower',f)+'</div>').join('')+'</div>'+
+            (p.sit&&p.sit.length?'<div class="sit">Sit out this round: '+
+              p.sit.map(([role,n])=>(role==='leader'?'Leader ':'Follower ')+n).join(' · ')+'</div>':'');
+        }
         document.getElementById('round-label').textContent =
           rows[0].current_round===0 ? 'Waiting to start' :
           'Round '+rows[0].current_round+' of '+rows[0].dances+
