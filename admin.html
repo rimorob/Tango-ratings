@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest-admin.webmanifest">
 <meta name="theme-color" content="#1b2a6b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -11,13 +11,14 @@
 <title>Tango Ratings — Admin</title>
 <style>
  :root{--navy:#1b2a6b;--green-bg:#dff0e2;--green-ink:#14532d;--cream:#faf7f2;--line:#e5e0d8;--mut:#666;--err:#b3261e;--amber:#fff4d6;--amber-line:#e0a800}
- *{box-sizing:border-box}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ :root{--sbh:52px}
  body{font-family:-apple-system,system-ui,sans-serif;margin:0;background:var(--cream);color:#111}
  .wrap{max-width:980px;margin:auto;padding:16px}
  h1{font-size:24px;margin:8px 0} h2{font-size:18px;margin:0 0 12px} h3{margin:16px 0 6px}
  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
  .panel.primary{border:2px solid var(--navy)}
- button{padding:10px 16px;border-radius:9px;border:2px solid var(--navy);background:#fff;color:#111;font-weight:700;cursor:pointer;margin:2px;font-family:inherit}
+ button{-webkit-appearance:none;appearance:none;padding:10px 16px;border-radius:9px;border:2px solid var(--navy);background:#fff;color:#111;font-weight:700;cursor:pointer;margin:2px;font-family:inherit}
  a button{color:#111} button.primary{color:#fff}
  button.primary{background:var(--navy);color:#fff} button.danger{border-color:#a00;color:#a00}
  button.quiet{border-color:#bbb;color:#444;font-weight:600}
@@ -25,7 +26,7 @@
  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
  @media (pointer:coarse){button{min-height:44px}button.small{min-height:36px}}
  button.small{padding:4px 10px;font-size:13px}
- input,select{padding:10px;font-size:16px;border:1.5px solid #999;border-radius:8px;margin:2px;color:#111;background:#fff;font-family:inherit;max-width:100%}
+ input,select{-webkit-appearance:none;appearance:none;padding:10px;font-size:16px;border:1.5px solid #999;border-radius:8px;margin:2px;color:#111;background:#fff;font-family:inherit;max-width:100%}
  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
  .row.right{justify-content:flex-end}
  .twrap{overflow-x:auto}
@@ -44,7 +45,7 @@
  #phasebar span{padding:6px 14px;border-radius:999px;border:1.5px solid #bbb;color:#666;font-weight:700;font-size:14px;background:#fff}
  #phasebar span.on{background:var(--navy);color:#fff;border-color:var(--navy)}
  #phasebar span.done{background:var(--green-bg);color:var(--green-ink);border-color:var(--green-ink)}
- #errbar{display:none;position:sticky;top:52px;z-index:9;background:#fdecea;color:var(--err);
+ #errbar{display:none;position:sticky;top:var(--sbh);z-index:9;background:#fdecea;color:var(--err);
    border:1.5px solid var(--err);border-radius:9px;padding:10px 14px;margin:10px 0;font-weight:700}
  #errbar button{float:right;padding:2px 10px;min-height:0}
  .warn{background:var(--amber);border:1.5px solid var(--amber-line);border-radius:9px;padding:12px;margin:10px 0;font-weight:700}
@@ -62,7 +63,10 @@
  #counts{font-size:19px} #missing{font-size:16px;color:#222;margin-top:4px}
  #round-clock{font-size:14px;color:#444}
  .sitrow{background:var(--amber);border:1.5px solid var(--amber-line);border-radius:9px;padding:8px 12px;font-weight:700;margin-bottom:8px}
- .sticky-cta{position:sticky;bottom:0;background:#fff;padding:12px 0 4px;border-top:1px solid var(--line)}
+ .sticky-cta{position:sticky;bottom:0;background:#fff;padding:12px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+ #man-role-leader,#man-role-follower{min-height:44px;padding:10px 18px;font-size:16px}
+ details.panel>summary{padding:6px 0}
+ button:disabled{-webkit-text-fill-color:currentColor}
  #cards-overlay{display:none;position:fixed;inset:0;z-index:50;background:rgba(20,20,30,.55);overflow:auto;padding:20px}
  #cards-overlay .sheet{background:#fff;border-radius:14px;max-width:900px;margin:auto;padding:18px}
  .rankcols{display:grid;grid-template-columns:1fr;gap:18px}
@@ -89,9 +93,36 @@
    button{padding:10px 12px}
    #phasebar span{padding:5px 10px;font-size:13px}
  }
+ @media (max-width:640px){
+   #sb-phase{display:none}
+   #statusbar{font-size:13px;gap:4px 8px;padding:6px 10px}
+   #live-controls{top:var(--sbh)} #errbar{top:var(--sbh)}
+   #roster .chip{padding:2px 7px;font-size:13px}
+   #roster .col-reissue{display:none}
+   #roster td:last-child button{display:block;width:100%}
+   #scores table,#rankings table{font-size:12px}
+   #scores td,#scores th,#rankings td,#rankings th{padding:4px}
+   .col-rawplace,.col-received{display:none}
+   #cards-overlay{padding:10px} #cards-overlay .sheet{padding:12px}
+   .card{width:min(3.4in,100%);margin:8px 0}
+   #comp-sel2{flex:1 1 100%} #comp-new{flex:2} #comp-archive2,#comp-delete2{flex:1}
+   #phasebar{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+   #phasebar span{white-space:nowrap}
+   #counts{font-size:16px} #missing{font-size:14px}
+   #round-end,#round-reopen{flex:1;min-height:44px}
+   #gate .primary{flex:1 1 100%}
+   #exceptions .row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+   #exceptions .row label{flex-direction:column;align-items:stretch;font-size:13px}
+   #exceptions input{width:100%}
+   #bye-comp{flex:1 1 55%} #bye-list{flex:1 1 100%}
+   #score-filter{flex:1 1 100%}
+   .sticky-cta button{flex:1}
+   button.small{min-height:40px}
+   #errbar button{min-height:36px}
+ }
  @media print{#statusbar,.wrap h1,#gate,#phasebar,#phase-back,#panel-setup,#panel-checkin,#panel-live,#panel-results,#errbar{display:none!important}
    #cards-overlay{display:block!important;position:static;background:none;padding:0} #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards,#cards-done{display:none!important}
-   .card{page-break-inside:avoid}}
+   .card{width:3.4in;page-break-inside:avoid}}
 </style></head><body>
 <div id="statusbar" style="display:none">
  <span id="sb-comp">—</span><span id="sb-phase">—</span><span id="sb-round">—</span>
@@ -337,8 +368,8 @@ function clearSession(){session=null;
  try{localStorage.removeItem('jj-operator-session');}catch(e){}
  if(refreshTimer)clearTimeout(refreshTimer);updateAuthUI();}
 function updateAuthUI(){const el=$('sb-auth'),lo=$('logout');if(!el)return;
- el.textContent=session?('operator ✓'+(session.email?' '+session.email:''))
-  :'operator ✗ local only — writes will fail';
+ el.textContent=session?('operator ✓'+(session.email&&innerWidth>640?' '+session.email:''))
+  :'operator ✗ local only';
  if(lo)lo.style.display=session?'':'none';}
 function scheduleRefresh(){if(refreshTimer)clearTimeout(refreshTimer);if(!session)return;
  const ms=Math.max(5000,(session.expires_at-120)*1000-Date.now());
@@ -671,6 +702,9 @@ function renderClock(){if(!comp||!comp.current_round){$('round-clock').textConte
   `Round started ${Math.floor(elapsed/60)}:${String(elapsed%60).padStart(2,'0')} ago · `:'')+
   (remaining?`rough projected finish ~${finish.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} at planned pace (with chaos margin)`:'final round');}
 setInterval(()=>{if(comp&&$('app').style.display!=='none'){renderClock();renderFresh();}},1000);
+if(window.ResizeObserver)new ResizeObserver(()=>{const sb=$('statusbar');
+ if(sb&&sb.style.display!=='none')document.documentElement.style.setProperty('--sbh',sb.offsetHeight+'px');})
+ .observe($('statusbar'));
 function renderAll(){renderPhase();renderLive();}
 async function setPhase(ph,extra={}){await patchComp({phase:ph,...extra});renderAll();}
 $('phase-back').onclick=e=>busy(e.target,async()=>{const ph=phase(),idx=PHASES.indexOf(ph);
@@ -829,7 +863,7 @@ function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
  <td class="col-active">${c.active?'yes':'dropped'}</td>
  <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
- <button class="small quiet" onclick="reissue(${c.id})">Reissue card</button></td></tr>`).join('')+
+ <button class="small quiet col-reissue" onclick="reissue(${c.id})">Reissue</button></td></tr>`).join('')+
  '</tbody></table></div>';}
 $('roster-filter').oninput=()=>renderRoster();
 window.toggleCheckin=async id=>{if(inlineBusy)return;inlineBusy=true;
@@ -907,11 +941,11 @@ function renderScores(){const byId=Object.fromEntries(competitors.map(c=>[c.id,c
   const hay=`round ${s.round} ${sc.role||''} ${sc.number||''} partner ${s.partner_number} ${isVoided(s)?'voided':''}`.toLowerCase();
   return q.split(/\s+/).every(w=>hay.includes(w));});
  $('scores-note').textContent=`${rows.length} of ${scoreRows.length} scores${scoresScope==='this'&&comp&&comp.current_round?' (round '+comp.current_round+' only)':''}. Originals are immutable — void, never edit. Auto-refresh 8s${scoresHover?' (paused while hovering)':''}.`;
- $('scores').innerHTML='<div class="twrap"><table><thead><tr><th class="num">Round</th><th>Scorer</th><th>Partner</th><th class="num">Mus</th><th class="num">Tec</th><th class="num">Team</th><th></th></tr></thead><tbody>'+
+ $('scores').innerHTML='<div class="twrap"><table><thead><tr><th class="num">Rnd</th><th>Scorer</th><th>Partner</th><th class="num">Mus</th><th class="num">Tec</th><th class="num">Team</th><th></th></tr></thead><tbody>'+
  rows.map(s=>{const sc=byId[s.scorer_id]||{};
-  const partnerRole=sc.role==='leader'?'Follower':'Leader';
+  const partnerRole=sc.role==='leader'?'F':'L';
   return `<tr style="${isVoided(s)?'opacity:.45;text-decoration:line-through':''}">
-  <td class="num">${s.round}</td><td>${sc.role?cap(sc.role)+' '+sc.number:'Unknown scorer '+s.scorer_id}</td>
+  <td class="num">${s.round}</td><td>${sc.role?(sc.role==='leader'?'L ':'F ')+sc.number:'? '+s.scorer_id}</td>
   <td>${partnerRole} ${s.partner_number}</td><td class="num">${s.musicality}</td>
   <td class="num">${s.technique}</td><td class="num">${s.teamwork}</td>
   <td>${isVoided(s)?'voided':`<button class="small quiet" onclick="voidS(${s.id})">Void</button>`}</td></tr>`;}).join('')+
@@ -976,10 +1010,10 @@ $('rank-compute').onclick=e=>busy(e.target,async()=>{if(phase()==='archived')ret
  $('rankings').innerHTML='<div class="rankcols">'+['leader','follower'].map(role=>{const rows=lastRankings.filter(r=>r.role===role);
   const rawOrder=[...rows].sort((a,b)=>b.raw_mean-a.raw_mean);
   return `<div><h3>${cap(role)}s — processed standings (raw shown for comparison)</h3>
-  <div class="twrap"><table><thead><tr><th class="num">Place</th><th class="num">#</th><th class="num">Processed score</th><th class="num">Raw mean</th><th class="num">Raw place</th><th class="num">Scores received</th></tr></thead><tbody>`+
+  <div class="twrap"><table><thead><tr><th class="num">Place</th><th class="num">#</th><th class="num">Score</th><th class="num">Raw mean</th><th class="num col-rawplace">Raw place</th><th class="num col-received">Scores received</th></tr></thead><tbody>`+
   rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td class="num">${r.number}</td>
    <td class="num"><b>${r.score.toFixed(2)}</b></td><td class="num">${r.raw_mean.toFixed(2)}</td>
-   <td class="num">${rawOrder.indexOf(r)+1}</td><td class="num">${r.scores_received}</td></tr>`).join('')+
+   <td class="num col-rawplace">${rawOrder.indexOf(r)+1}</td><td class="num col-received">${r.scores_received}</td></tr>`).join('')+
   '</tbody></table></div></div>';}).join('')+'</div>';
  $('rank-publish').disabled=lastRankings.length===0;
  $('publish-bar').style.display=lastRankings.length?'flex':'none';});
@@ -1055,7 +1089,7 @@ $('sim-run').onclick=e=>busy(e.target,async()=>{const nL=+$('sim-leader').value,
  <p class="muted">Smallest count reaching ranking agreement ≥0.85 with &lt;0.012 gain from another round
  (${nL} leaders, ${nF} followers, harsh-bias world, 120 simulated festivals each).
  Time assumes 3 min song + ~1.25 min rotate/score per round, plus 50% chaos margin.</p>
- <div class="twrap"><table><thead><tr><th class="num">Rounds</th><th class="num">Ranking agreement</th><th class="num">True best wins</th><th class="num">Est. time (with margin)</th></tr></thead><tbody>`+
+ <div class="twrap"><table><thead><tr><th class="num">Rounds</th><th class="num">Agreement</th><th class="num">Best wins</th><th class="num">Time</th></tr></thead><tbody>`+
  rows.map(r=>`<tr${r===rec?' style="font-weight:800;background:#eef2fb"':''}><td class="num">${r.rounds}</td>
  <td class="num">${r.rho.toFixed(3)}</td><td class="num">${Math.round(r.win*100)}%</td>
  <td class="num">~${Math.round(r.rounds*4.25*1.5)} min</td></tr>`).join('')+
