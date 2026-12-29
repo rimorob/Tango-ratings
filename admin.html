@@ -180,9 +180,11 @@
  <h3 style="margin:16px 0 6px">Pairings — randomize each round, shown on projector while dancing</h3>
  <div class="row">
   <button id="pair-randomize">🎲 Randomize pairings for this round</button>
+  <button id="pair-next" class="quiet">Generate next round's pairings</button>
   <span class="muted" id="pair-note"></span>
  </div>
  <div id="pairings" style="margin-top:8px"></div>
+ <div id="pairings-next" style="margin-top:10px"></div>
  <div class="row" style="margin-top:12px">
   <label>Total rounds <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
   <button id="dances-set" class="quiet">Set</button>
@@ -521,7 +523,7 @@ function renderPairings(){const box=$('pairings');if(!box||!comp)return;
  $('pair-randomize').disabled=phase()!=='live'||!comp.current_round;
  $('pair-randomize').textContent=p?'🎲 Re-randomize pairings for round '+comp.current_round
   :'🎲 Randomize pairings for round '+(comp.current_round||'—');
- if(!p){box.innerHTML=comp.current_round?'<span class="muted">No pairings yet for this round.</span>':'';return;}
+ if(!p){box.innerHTML=comp.current_round?'<span class="muted">No pairings yet for this round.</span>':'';renderNextPairings();return;}
  const chip=(role,n)=>`<span class="chip ${role}">${role==='leader'?'L':'F'} ${n}</span>`;
  const seenBefore=pairHistory(comp.current_round).seen;
  box.innerHTML=
@@ -532,7 +534,19 @@ function renderPairings(){const box=$('pairings');if(!box||!comp)return;
   `<div class="muted" style="margin-top:6px">${p.pairs.length} pairs · ${p.sit?p.sit.length:0} sit out · ${p.repeats||0} repeats · `+
   (pairingsLocalOnly?'⚠ NOT on projector (schema_v6 not run)':
    comp.round_open?'projector showing scoring QRs':'projecting on display ✓')+
-  (p.at?' · generated '+new Date(p.at).toLocaleTimeString():'')+'</div>';}
+  (p.at?' · generated '+new Date(p.at).toLocaleTimeString():'')+'</div>';
+ renderNextPairings();}
+function renderNextPairings(){const box=$('pairings-next');if(!box||!comp)return;
+ const nr=comp.current_round+1;
+ $('pair-next').disabled=phase()!=='live'||!comp.current_round||nr>comp.dances;
+ $('pair-next').textContent=nr<=comp.dances?('🎲 Generate round '+nr+' pairings (next)'):'No next round';
+ const p=allPairings()[nr];
+ if(!p||nr>comp.dances){box.innerHTML='';return;}
+ const chip=(role,n)=>`<span class="chip ${role}">${role==='leader'?'L':'F'} ${n}</span>`;
+ box.innerHTML=`<div class="muted" style="font-weight:700">Round ${nr} pairings (preview — projector switches when round ${nr} starts; re-generate if roster changes)</div>`+
+  (p.sit&&p.sit.length?'<div class="sitrow">Sitting out: '+p.sit.map(([r,n])=>cap(r)+' '+n).join(', ')+'</div>':'')+
+  '<div style="display:flex;flex-wrap:wrap;gap:6px 14px">'+
+  p.pairs.map(([l,f])=>`<span>${chip('leader',l)} + ${chip('follower',f)}</span>`).join('')+'</div>';}
 function renderLive(){if(!comp)return;
  const ph=phase();
  $('sb-comp').textContent=comp.name+(comp.archived?' (archived)':'');
@@ -681,6 +695,10 @@ $('pair-randomize').onclick=e=>busy(e.target,async()=>{
  if(existing&&!confirm('Re-randomize pairings for round '+comp.current_round+'?'+
    (scored?' Scores already exist for this round — pairings on the projector will change.':'')))return;
  await savePairings(comp.current_round,makePairings(comp.current_round));});
+$('pair-next').onclick=e=>busy(e.target,async()=>{
+ const nr=comp.current_round+1;if(nr>comp.dances)return;
+ if(allPairings()[nr]&&!confirm('Re-generate pairings for round '+nr+'?'))return;
+ await savePairings(nr,makePairings(nr));});
 $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
  if(d<comp.current_round){
   if(d===comp.current_round||confirm(`Total rounds ${d} is below current round ${comp.current_round}. Cut to ${comp.current_round} (this round is final)?`))
