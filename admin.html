@@ -1,5 +1,13 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest-admin.webmanifest">
+<meta name="theme-color" content="#1b2a6b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="J&J Operator">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>Tango Ratings — Admin</title>
 <style>
  :root{--navy:#1b2a6b;--green-bg:#dff0e2;--green-ink:#14532d;--cream:#faf7f2;--line:#e5e0d8;--mut:#666;--err:#b3261e;--amber:#fff4d6;--amber-line:#e0a800}
@@ -977,4 +985,5 @@ $('sim-run').onclick=e=>busy(e.target,async()=>{const nL=+$('sim-leader').value,
 
 setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover)
  loadScores().then(()=>{pollFailed=false;}).catch(e=>{if(!pollFailed)showErr(new Error('Auto-refresh failed — counts may be stale. '+e.message));pollFailed=true;renderFresh();});},8000);
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
