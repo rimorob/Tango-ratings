@@ -185,6 +185,13 @@
  </div>
  <div id="pairings" style="margin-top:8px"></div>
  <div id="pairings-next" style="margin-top:10px"></div>
+ <div class="row" style="margin-top:10px">
+  <b>Voluntary bye</b>
+  <select id="bye-comp"></select>
+  <label>for round <input id="bye-round" type="number" min="1" max="30" style="width:64px"></label>
+  <button id="bye-toggle" class="quiet">Toggle bye</button>
+  <span class="muted" id="bye-list"></span>
+ </div>
  <div class="row" style="margin-top:12px">
   <label>Total rounds <input id="dances-live" type="number" min="1" max="30" style="width:64px"></label>
   <button id="dances-set" class="quiet">Set</button>
@@ -472,7 +479,7 @@ const isVoided=s=>s.voided||voided.has(s.id);
 // ---- Pairings: random each round, avoid repeats + rotate sit-outs ----
 function allPairings(){return (comp&&comp.pairings&&typeof comp.pairings==='object')?comp.pairings:{};}
 function pairHistory(excludeRound){const seen=new Set(),sit={},danced={};
- for(const [r,p] of Object.entries(allPairings())){if(+r===excludeRound||!p)continue;
+ for(const [r,p] of Object.entries(allPairings())){if(r==='_byes'||+r===excludeRound||!p)continue;
   for(const [l,f] of (p.pairs||[])){seen.add(l+'-'+f);
    danced['leader'+l]=(danced['leader'+l]||0)+1;danced['follower'+f]=(danced['follower'+f]||0)+1;}
   for(const [role,n] of (p.sit||[]))sit[role+n]=(sit[role+n]||0)+1;}
@@ -481,10 +488,14 @@ function pairHistory(excludeRound){const seen=new Set(),sit={},danced={};
   const sc=competitors.find(c=>c.id===s.scorer_id);if(!sc)continue;
   seen.add(sc.role==='leader'?sc.number+'-'+s.partner_number:s.partner_number+'-'+sc.number);}
  return {seen,sit,danced};}
+function allByes(){const b=allPairings()._byes;return (b&&typeof b==='object')?b:{};}
+function byesFor(round){return allByes()[round]||[];}
 function shuffle(x){x=x.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
 function makePairings(round){const act=competitors.filter(c=>c.active);
- const L=act.filter(c=>c.role==='leader').map(c=>c.number);
- const F=act.filter(c=>c.role==='follower').map(c=>c.number);
+ const byeSet=new Set(byesFor(round).map(([r,n])=>r+n));
+ const forcedSit=act.filter(c=>byeSet.has(c.role+c.number)).map(c=>[c.role,c.number]);
+ const L=act.filter(c=>c.role==='leader'&&!byeSet.has('leader'+c.number)).map(c=>c.number);
+ const F=act.filter(c=>c.role==='follower'&&!byeSet.has('follower'+c.number)).map(c=>c.number);
  const {seen,sit,danced}=pairHistory(round);
  const pickDancers=(nums,role,k)=>{ // excess sit out: prefer sitting those who sat least / danced most
   const scored=shuffle(nums).sort((x,y)=>((sit[role+x]||0)-(sit[role+y]||0))||((danced[role+y]||0)-(danced[role+x]||0)));
@@ -508,7 +519,7 @@ function makePairings(round){const act=competitors.filter(c=>c.active);
    if(!best||repeats<best.repeats){best={pairs,repeats};if(repeats===0)break;}}}
  best.pairs.sort((x,y)=>x[0]-y[0]);
  return {pairs:best.pairs,repeats:best.repeats,
-  sit:[...lPick.sitOut.map(n=>['leader',n]),...fPick.sitOut.map(n=>['follower',n])],
+  sit:[...forcedSit,...lPick.sitOut.map(n=>['leader',n]),...fPick.sitOut.map(n=>['follower',n])],
   at:new Date().toISOString()};}
 async function savePairings(round,p){const all={...allPairings(),[round]:p};
  try{await patchComp({pairings:all});if(!pairingsLocalOnly||allPairings()[round])pairingsLocalOnly=false;}
@@ -536,7 +547,16 @@ function renderPairings(){const box=$('pairings');if(!box||!comp)return;
    comp.round_open?'projector showing scoring QRs':'projecting on display ✓')+
   (p.at?' · generated '+new Date(p.at).toLocaleTimeString():'')+'</div>';
  renderNextPairings();}
-function renderNextPairings(){const box=$('pairings-next');if(!box||!comp)return;
+function renderByes(){const sel=$('bye-comp');if(!sel||!comp)return;
+ const act=competitors.filter(c=>c.active);
+ const v=sel.value;
+ sel.innerHTML=act.map(c=>`<option value="${c.role}:${c.number}">${cap(c.role)} ${c.number}${c.name?' — '+esc(c.name):''}</option>`).join('');
+ if(v)sel.value=v;
+ if(document.activeElement!==$('bye-round')&&!$('bye-round').dataset.dirty)
+  $('bye-round').value=Math.min(comp.dances,comp.current_round+1||1);
+ const r=+$('bye-round').value,byes=byesFor(r);
+ $('bye-list').textContent=byes.length?('Round '+r+' byes: '+byes.map(([role,n])=>cap(role)+' '+n).join(', ')):'No byes set for round '+r+'.';}
+function renderNextPairings(){renderByes();const box=$('pairings-next');if(!box||!comp)return;
  const nr=comp.current_round+1;
  $('pair-next').disabled=phase()!=='live'||!comp.current_round||nr>comp.dances;
  $('pair-next').textContent=nr<=comp.dances?('🎲 Generate round '+nr+' pairings (next)'):'No next round';
@@ -699,6 +719,18 @@ $('pair-next').onclick=e=>busy(e.target,async()=>{
  const nr=comp.current_round+1;if(nr>comp.dances)return;
  if(allPairings()[nr]&&!confirm('Re-generate pairings for round '+nr+'?'))return;
  await savePairings(nr,makePairings(nr));});
+$('bye-round').oninput=e=>{e.target.dataset.dirty='1';renderByes();};
+$('bye-toggle').onclick=e=>busy(e.target,async()=>{
+ const [role,num]=$('bye-comp').value.split(':');const n=+num,r=+$('bye-round').value;
+ if(!role||!r)return;
+ const byes={...allByes()};const list=(byes[r]||[]).slice();
+ const i=list.findIndex(([x,y])=>x===role&&y===n);
+ if(i>=0)list.splice(i,1);else list.push([role,n]);
+ byes[r]=list;
+ const all={...allPairings(),_byes:byes};
+ try{await patchComp({pairings:all});}catch(err){comp={...comp,pairings:all};pairingsLocalOnly=true;}
+ renderLive();
+ if(allPairings()[r])$('pair-note').textContent='⚠ Round '+r+' pairings already generated — re-generate to apply the bye change.';});
 $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
  if(d<comp.current_round){
   if(d===comp.current_round||confirm(`Total rounds ${d} is below current round ${comp.current_round}. Cut to ${comp.current_round} (this round is final)?`))
