@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tango Ratings — Jack &amp; Jill</title>
+<link rel="manifest" href="manifest-score.webmanifest">
+<meta name="theme-color" content="#1b2a6b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="J&J Score">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <style>
   :root{--navy:#1b2a6b;--rose:#dff0e2;--burg:#14532d;--ink:#1a1a1a;--mut:#666;--ok:#137333;--err:#b3261e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -12,7 +19,7 @@
   h1{font-size:22px;margin:8px 0 2px}
   .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
   .tabs{display:flex;gap:8px;margin-bottom:16px}
-  .tabs button{flex:1;padding:12px;font-size:16px;border:1px solid #ccc;background:#fff;border-radius:10px}
+  .tabs button{flex:1;padding:12px;font-size:16px;border:1px solid #ccc;background:#fff;color:var(--ink);border-radius:10px;-webkit-appearance:none;appearance:none;font-family:inherit}
   .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .role{border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;border:3px solid transparent}
@@ -22,7 +29,7 @@
   .role.follower{background:var(--rose);color:var(--burg);border-color:#a7d3b2}
   .role.sel{outline:3px solid #f2b705;outline-offset:2px}
   label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
-  input[type=number]{width:100%;font-size:24px;padding:12px;border:1px solid #bbb;border-radius:10px;text-align:center}
+  input[type=number]{-webkit-appearance:none;appearance:none;color:var(--ink);background:#fff;width:100%;font-size:24px;padding:12px;border:1px solid #bbb;border-radius:10px;text-align:center}
   .axis{margin-top:18px}
   .axis .head{display:flex;justify-content:space-between;align-items:baseline}
   .axis .name{font-weight:700;font-size:16px}
@@ -32,7 +39,7 @@
   input[type=range]{width:100%;height:44px;accent-color:var(--navy)}
   input[type=range].unset{opacity:.35;filter:grayscale(1)}
   .anchors{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:-4px}
-  #submit{width:100%;margin-top:24px;padding:18px;font-size:19px;font-weight:800;border:0;border-radius:12px;background:var(--ok);color:#fff}
+  #submit{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));width:100%;margin-top:24px;padding:18px;font-size:19px;font-weight:800;border:0;border-radius:12px;background:var(--ok);color:#fff}
   #submit:disabled{background:#bbb}
   #msg{margin-top:14px;font-size:15px;min-height:22px;text-align:center}
   #msg.ok{color:var(--ok)} #msg.err{color:var(--err)}
