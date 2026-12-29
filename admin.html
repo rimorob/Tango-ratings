@@ -28,6 +28,7 @@
  button.small{padding:4px 10px;font-size:13px}
  input,select{-webkit-appearance:none;appearance:none;padding:10px;font-size:16px;border:1.5px solid #999;border-radius:8px;margin:2px;color:#111;background:#fff;font-family:inherit;max-width:100%}
  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ #comp-sel2{flex:1;min-width:160px}
  .row.right{justify-content:flex-end}
  .twrap{overflow-x:auto}
  table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
@@ -105,7 +106,12 @@
    .col-rawplace,.col-received{display:none}
    #cards-overlay{padding:10px} #cards-overlay .sheet{padding:12px}
    .card{width:min(3.4in,100%);margin:8px 0}
-   #comp-sel2{flex:1 1 100%} #comp-new{flex:2} #comp-archive2,#comp-delete2{flex:1}
+   #comp-bar{padding:10px 12px!important}
+   #comp-bar .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+   #comp-bar b{grid-column:1/-1}
+   #comp-sel2{grid-column:1/-1;width:100%;min-width:0}
+   #comp-new,#comp-archive2,#comp-delete2{width:100%;margin:0;padding:10px 4px;font-size:14px}
+   #comp-bar .muted{font-size:12px;margin-top:6px}
    #phasebar{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
    #phasebar span{white-space:nowrap}
    #counts{font-size:16px} #missing{font-size:14px}
@@ -144,8 +150,8 @@
  <button id="gate-local" type="button" class="quiet">Unlock with local password</button></details></form>
 
 <div id="app" style="display:none">
-<div class="panel" style="padding:12px 16px;margin:10px 0">
- <div class="row"><b>Competition</b><select id="comp-sel2" style="flex:1;min-width:160px"></select>
+<div class="panel" id="comp-bar" style="padding:12px 16px;margin:10px 0">
+ <div class="row"><b>Competition</b><select id="comp-sel2"></select>
  <button class="primary" id="comp-new">+ New competition</button>
  <button id="comp-archive2" class="quiet">Archive</button>
  <button id="comp-delete2" class="danger quiet">Delete</button></div>
