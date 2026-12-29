@@ -67,7 +67,7 @@ const BASE = location.origin + location.pathname.replace(/display\.html$/, 'inde
 const QP = new URLSearchParams(location.search);
 const COMP = QP.get('c');
 const RESULTS = QP.get('results') === '1';
-let round = parseInt(QP.get('round') || '1', 10);
+let round = Math.max(1,Math.min(30,parseInt(QP.get('round') || '1', 10)||1));
 const KEY='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
 const H={apikey:KEY,Authorization:'Bearer '+KEY};
 const APIROOT='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
@@ -86,7 +86,7 @@ if (COMP) { // admin is the round controller; footer buttons would fight the pol
   document.getElementById('round-n').style.display='none';
 }
 document.getElementById('prev').onclick = () => { if (round > 1) { round--; draw(); } };
-document.getElementById('next').onclick = () => { round++; draw(); };
+document.getElementById('next').onclick = () => { if(round<30)round++; draw(); };
 async function showResults(){
   document.querySelector('.cols').style.display='none';
   document.querySelector('footer').style.display='none';
@@ -115,12 +115,15 @@ if (RESULTS && COMP) { showResults(); setInterval(showResults,15000); }
 else {
   draw();
   if (COMP) {
-    const poll=async()=>{ try{
+    let pollBusy=false,pollSeq=0;
+    const poll=async()=>{ if(pollBusy)return;pollBusy=true;const seq=++pollSeq; try{
       let r=await fetch(APIROOT+'competitions?select=current_round,round_open,dances,phase,pairings&id=eq.'+COMP,{headers:H});
       if(!r.ok&&r.status===400) // pre-schema_v3/v6 columns may not exist; retry without them
         r=await fetch(APIROOT+'competitions?select=current_round,round_open,dances&id=eq.'+COMP,{headers:H});
       if(!r.ok)return;
-      const rows=await r.json(); if(rows[0]){ round=Math.max(1,rows[0].current_round); draw();
+      const rows=await r.json(); if(seq!==pollSeq)return;
+      if(!rows[0]){document.getElementById('round-label').textContent='Competition not found — check the projector link.';return;}
+      if(rows[0]){ round=Math.max(1,rows[0].current_round); draw();
         const p=rows[0].pairings&&rows[0].pairings[rows[0].current_round];
         const showPairs=!!p&&(!rows[0].round_open||QP.get('pairings')==='1')&&rows[0].current_round>0;
         document.querySelector('.cols').style.display=showPairs?'none':'flex';
@@ -138,7 +141,7 @@ else {
           rows[0].current_round===0 ? 'Waiting to start' :
           'Round '+rows[0].current_round+' of '+rows[0].dances+
           (rows[0].round_open?' — scoring open':' — dancing');
-      } }catch(e){} };
+      } }catch(e){} finally{pollBusy=false;} };
     poll(); setInterval(poll,4000);
   }
 }
