@@ -391,9 +391,12 @@ async function refreshSession(){if(!session||!session.refresh_token)throw new Er
 async function ensureFresh(){if(session&&session.expires_at*1000-Date.now()<120000)
  await refreshSession();}
 async function api(path,method='GET',body,retried){await ensureFresh();
- const r=await fetch(API+path,{method,
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),15000);
+ let r;try{r=await fetch(API+path,{method,signal:ctl.signal,
   headers:{...H,Authorization:'Bearer '+(session?session.access_token:KEY),
-   Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});
+   Prefer:'return=representation'},body:body?JSON.stringify(body):undefined});}
+ catch(e){clearTimeout(timer);throw new Error(e.name==='AbortError'?'Request timed out — check connection, then verify before retrying.':e.message);}
+ clearTimeout(timer);
  if(r.status===401&&session&&!retried){await refreshSession();return api(path,method,body,true);}
  if(!r.ok)throw new Error(method+' '+path.split('?')[0]+' '+r.status+
   (r.status===401?' — operator login required (schema_v4 may have run; log out and log in with email)':''));
@@ -437,7 +440,7 @@ async function patchComp(patch){ // graceful pre-schema_v3
   else if('current_round' in patch&&patch.round_open===false)persistRoundState('dancing',targetRound);
   else if(patch.round_open===false)persistRoundState('ended',targetRound);};
  try{const [c]=await api('competitions?id=eq.'+comp.id,'PATCH',patch);comp={...comp,...c,...patch};noteState();return comp;}
- catch(e){const stripped={...patch};let had=false;
+ catch(e){if(!/ 400(\s|$)/.test(e.message))throw e;const stripped={...patch};let had=false;
   for(const k of ['phase','published_at','round_started_at','pairings'])if(k in stripped){delete stripped[k];had=true;
    if(k==='pairings')pairingsLocalOnly=true;}
   if(!had)throw e;
@@ -450,7 +453,11 @@ function unlockApp(){$('gate').style.display='none';$('app').style.display='bloc
 async function localUnlock(){const ok=await sha($('pw').value)===OP_HASH;$('pw').value='';
  if(ok)unlockApp();else $('gate-msg').textContent='Wrong local password.';}
 $('gate-local').onclick=()=>localUnlock().catch(showErr);
-$('gate').onsubmit=async e=>{e.preventDefault();
+let gateBusy=false;
+$('gate').onsubmit=async e=>{e.preventDefault();if(gateBusy)return;gateBusy=true;
+ const gateBtn=e.target.querySelector('button[type=submit]');gateBtn.disabled=true;
+ try{await gateSubmit();}finally{gateBusy=false;gateBtn.disabled=false;}};
+async function gateSubmit(){
  const email=$('gate-email').value.trim(),password=$('pw').value;$('pw').value='';
  if(!email){ // no email: treat as local-password unlock (pre-v4 path)
   if(await sha(password)===OP_HASH)unlockApp();
@@ -486,7 +493,9 @@ async function loadComps(){comps=await api('competitions?select=*&order=id.desc'
  $('comp-sel').value=(comp&&comps.some(c=>c.id===comp.id))?comp.id:comps.find(c=>!c.archived)?.id??comps[0].id;
  $('comp-sel2').value=$('comp-sel').value;
  await selectComp();}
-async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();renderPhase.touched=false;
+let selectGen=0;
+async function selectComp(){const gen=++selectGen;
+ comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();renderPhase.touched=false;
  if(comp)$('comp-sel2').value=comp.id;
  ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=false);
  $('dances-live').value=comp.dances;
@@ -495,7 +504,7 @@ async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invali
   ['Projector results','display.html?results=1&c=']].map(([t,u])=>
   `<a target="_blank" href="${u.includes('?')?u+comp.id:u+'?c='+comp.id}"><button class="quiet">${t}</button></a>`).join(' ');
  $('results-link').href=`display.html?c=${comp.id}&results=1`;
- await loadRoster();await loadScores();renderAll();}
+ await loadRoster();if(gen!==selectGen)return;await loadScores();if(gen!==selectGen)return;renderAll();}
 $('comp-sel').onchange=async e=>{
  if(comp&&comp.round_open&&phase()==='live'&&
    !confirm(`Round ${comp.current_round} is OPEN in "${comp.name}". Switch competition anyway?`)){
@@ -569,7 +578,10 @@ function makePairings(round){const act=competitors.filter(c=>c.active);
  return {pairs:best.pairs,repeats:best.repeats,
   sit:[...forcedSit,...lPick.sitOut.map(n=>['leader',n]),...fPick.sitOut.map(n=>['follower',n])],
   at:new Date().toISOString()};}
-async function savePairings(round,p){const all={...allPairings(),[round]:p};
+async function savePairings(round,p){
+ try{const [fresh]=await api('competitions?select=pairings&id=eq.'+comp.id);
+  if(fresh)comp={...comp,pairings:fresh.pairings};}catch(e){}
+ const all={...allPairings(),[round]:p};
  try{await patchComp({pairings:all});if(!pairingsLocalOnly||allPairings()[round])pairingsLocalOnly=false;}
  catch(e){comp={...comp,pairings:all};pairingsLocalOnly=true;}
  renderLive();
@@ -711,11 +723,12 @@ function renderAll(){renderPhase();renderLive();}
 async function setPhase(ph,extra={}){await patchComp({phase:ph,...extra});renderAll();}
 $('phase-back').onclick=e=>busy(e.target,async()=>{const ph=phase(),idx=PHASES.indexOf(ph);
  if(idx===0)return;const prev=PHASES[idx-1];
- if(!confirm(`Go back from ${PHASE_LABEL[ph]} to ${PHASE_LABEL[prev]}?`))return;
- const patch={phase:prev};
+ if(!confirm(`Go back from ${PHASE_LABEL[ph]} to ${PHASE_LABEL[prev]}? Scoring will close.`+
+   (comp.published_at?' Rankings are already published.':'')+
+   (scoreRows.length?` ${scoreRows.length} scores exist.`:'')))return;
+ const patch={phase:prev,round_open:false};
  if(prev==='archived')return;
  if(ph==='archived')patch.archived=false;
- if(prev==='live')patch.round_open=false;
  await patchComp(patch);await loadScores();});
 $('to-checkin').onclick=e=>busy(e.target,async()=>{
  if(!competitors.length&&!confirm('Roster is empty. Start check-in anyway?'))return;
@@ -723,7 +736,7 @@ $('to-checkin').onclick=e=>busy(e.target,async()=>{
 $('close-checkin').onclick=e=>busy(e.target,async()=>{
  const notChk=competitors.filter(c=>c.active&&!c.checked_in);
  if(notChk.length&&confirm(`Drop ${notChk.length} no-show(s) (${notChk.map(c=>cap(c.role)+' '+c.number).join(', ')}) so denominators are honest?`)){
-  for(const c of notChk)await api('competitors?id=eq.'+c.id,'PATCH',{active:false});
+  await api('competitors?id=in.('+notChk.map(c=>c.id).join(',')+')','PATCH',{active:false});
   await loadRoster();}
  if(comp.current_round===0&&scoreRows.length===0)
   {await patchComp({phase:'live',current_round:1,round_open:false,round_started_at:new Date().toISOString()});await ensurePairings(1);}
@@ -734,7 +747,7 @@ $('drop-noshows').onclick=e=>busy(e.target,async()=>{
  const notChk=competitors.filter(c=>c.active&&!c.checked_in);
  if(!notChk.length)return;
  if(!confirm(`Drop ${notChk.length} no-show(s)?`))return;
- for(const c of notChk)await api('competitors?id=eq.'+c.id,'PATCH',{active:false});
+ await api('competitors?id=in.('+notChk.map(c=>c.id).join(',')+')','PATCH',{active:false});
  await loadRoster();});
 function incompleteConfirm(){const {pairs}=expected();const exp=2*pairs;
  const activeIds=new Set(competitors.filter(c=>c.active).map(c=>c.id));
@@ -772,8 +785,8 @@ $('pair-next').onclick=e=>busy(e.target,async()=>{
  await savePairings(nr,makePairings(nr));});
 $('bye-round').oninput=e=>{e.target.dataset.dirty='1';renderByes();};
 $('bye-toggle').onclick=e=>busy(e.target,async()=>{
- const [role,num]=$('bye-comp').value.split(':');const n=+num,r=+$('bye-round').value;
- if(!role||!r)return;
+ const [role,num]=$('bye-comp').value.split(':');const n=+num,r=parseInt($('bye-round').value,10);
+ if(!role||!(r>=1&&r<=comp.dances))return alert('Bye round must be 1–'+comp.dances+'.');
  const byes={...allByes()};const list=(byes[r]||[]).slice();
  const i=list.findIndex(([x,y])=>x===role&&y===n);
  if(i>=0)list.splice(i,1);else list.push([role,n]);
@@ -782,7 +795,9 @@ $('bye-toggle').onclick=e=>busy(e.target,async()=>{
  try{await patchComp({pairings:all});}catch(err){comp={...comp,pairings:all};pairingsLocalOnly=true;}
  renderLive();
  if(allPairings()[r])$('pair-note').textContent='⚠ Round '+r+' pairings already generated — re-generate to apply the bye change.';});
-$('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').value;if(!d)return;
+$('dances-set').onclick=e=>busy(e.target,async()=>{
+ const d=parseInt($('dances-live').value,10);
+ if(!(d>=1&&d<=30))return alert('Total rounds must be 1–30.');
  if(d<comp.current_round){
   if(d===comp.current_round||confirm(`Total rounds ${d} is below current round ${comp.current_round}. Cut to ${comp.current_round} (this round is final)?`))
    return patchComp({dances:comp.current_round}).then(()=>{$('dances-live').value=comp.current_round;});
@@ -791,6 +806,7 @@ $('dances-set').onclick=e=>busy(e.target,async()=>{const d=+$('dances-live').val
 async function setDances(d){await patchComp({dances:d});$('dances-live').value=d;renderAll();}
 $('dances-add').onclick=e=>busy(e.target,async()=>{
  if(phase()==='archived'||phase()==='published')return alert('Competition is '+PHASE_LABEL[phase()]+' — rounds are locked.');
+ if(comp.dances>=30)return alert('Maximum 30 rounds.');
  await setDances(comp.dances+1);});
 $('dances-remove').onclick=e=>busy(e.target,async()=>{
  if(phase()==='archived'||phase()==='published')return alert('Competition is '+PHASE_LABEL[phase()]+' — rounds are locked.');
@@ -800,7 +816,8 @@ $('dances-remove').onclick=e=>busy(e.target,async()=>{
 $('comp-create').onclick=e=>busy(e.target,async()=>{const name=$('comp-name').value.trim();
  if(!name)return alert('Name required');
  if(comps.some(c=>c.name.trim().toLowerCase()===name.toLowerCase())&&!confirm('A competition named "'+name+'" already exists. Create another anyway?'))return;
- const [c]=await api('competitions','POST',{name,dances:+$('comp-dances').value});comp=c;await loadComps();});
+ const d=Math.max(1,Math.min(30,parseInt($('comp-dances').value,10)||9));
+ const [c]=await api('competitions','POST',{name,dances:d});comp=c;$('comp-name').value='';await loadComps();});
 async function archiveToggle(){await patchComp({archived:!comp.archived,round_open:false,
  phase:!comp.archived?'archived':(comp.published_at?'published':'closed')});await loadComps();}
 $('comp-archive').onclick=e=>busy(e.target,async()=>{
@@ -814,7 +831,11 @@ $('comp-delete').onclick=e=>busy(e.target,async()=>{
  if(!confirm('Delete empty competition "'+comp.name+'" and its roster?'))return;
  await api('competitors?competition_id=eq.'+comp.id,'DELETE');
  await api('competitions?id=eq.'+comp.id,'DELETE');comp=null;await loadComps();});
-$('comp-sel2').onchange=()=>{$('comp-sel').value=$('comp-sel2').value;selectComp().catch(showErr);};
+$('comp-sel2').onchange=e=>{if(actionLock){e.target.value=comp?comp.id:'';return;}
+ if(comp&&comp.round_open&&phase()==='live'&&
+   !confirm(`Round ${comp.current_round} is OPEN in "${comp.name}". Switch competition anyway?`)){
+  e.target.value=comp.id;return;}
+ $('comp-sel').value=$('comp-sel2').value;selectComp().catch(showErr);};
 $('comp-new').onclick=e=>busy(e.target,async()=>{
  const name=prompt('New competition name:','Jack & Jill — Jan 2, 2027');if(!name||!name.trim())return;
  if(comps.some(c=>c.name.trim().toLowerCase()===name.trim().toLowerCase())&&!confirm('A competition named "'+name.trim()+'" already exists. Create another anyway?'))return;
@@ -829,10 +850,13 @@ async function addCompetitor(role,name){const existing=competitors.filter(x=>x.r
  const next=existing.length?Math.max(...existing)+1:1;const t=token();
  const [c]=await api('competitors','POST',{competition_id:comp.id,role,number:next,
   name:name||null,token_hash:await sha(t)});
+ competitors.push(c);
  return {...c,token:t};}
 $('bulk-add').onclick=e=>busy(e.target,async()=>{
  if(guardMutable('Bulk-adding competitors'))return;
- const nL=+$('n-leader').value,nF=+$('n-follower').value;
+ const nL=parseInt($('n-leader').value,10),nF=parseInt($('n-follower').value,10);
+ if(!(nL>=0&&nL<=99&&nF>=0&&nF<=99))return alert('Bulk add: leaders/followers must each be 0–99.');
+ if(competitors.length+nL+nF>198)return alert('Roster cap 198 total.');
  if(comp.round_open&&!confirm('A round is open. Adding competitors changes the expected-score denominator. Continue?'))return;
  if(competitors.length&&!confirm(`Roster already has ${competitors.length} competitors. Add ${nL} more leaders and ${nF} more followers?`))return;
  const cards=[];
@@ -857,7 +881,8 @@ function showCards(cards){$('cards-overlay').style.display='block';
    <div class="qrbox">${q.createImgTag(6,0,url)}</div>
    <div>Scan once at check-in. Keep this card.</div></div>`;}).join('');}
 $('print-cards').onclick=()=>window.print();
-$('cards-done').onclick=()=>{$('cards-overlay').style.display='none';$('cards').innerHTML='';};
+$('cards-done').onclick=()=>{if(!confirm('Done with these cards? Unprinted cards are lost forever (only hashes are stored) and must be reissued.'))return;
+ $('cards-overlay').style.display='none';$('cards').innerHTML='';};
 async function loadRoster(){competitors=await api('competitors?select=*&competition_id=eq.'+comp.id+'&order=role,number');
  renderRoster();renderAll();}
 function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
@@ -904,7 +929,8 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
  const scorer=competitors.find(c=>c.id===scorerId);
  if(!scorer)return alert('No '+cap(manRole)+' '+scorerNum+' on the roster.');
  if(!scorer.active&&!confirm(cap(manRole)+' '+scorerNum+' is dropped/inactive. Enter anyway?'))return;
- if(!partner||!round)return alert('Partner number and round are required.');
+ if(!Number.isInteger(partner)||partner<1||partner>99)return alert('Partner number must be 1–99.');
+ if(!Number.isInteger(round)||round<1||round>comp.dances)return alert('Round must be 1–'+comp.dances+'.');
  for(const [n,v] of Object.entries(raw)){
   if(v==='')return alert(n+' is blank — all three scores are required (blank is never entered as 0).');
   const num=Number(v);
@@ -965,7 +991,8 @@ async function voidS_(id){if(guardMutable('Voiding a score'))return;
  const label=s?`round ${s.round}, ${sc?cap(sc.role)+' '+sc.number:'unknown scorer'} scoring ${s.partner_number} (${s.musicality}/${s.technique}/${s.teamwork})`:id;
  const reason=prompt('Void score: '+label+'\nReason (original stays; slot frees for a corrected score):');
  if(reason===null)return;
- try{await api('voids','POST',{score_id:id,reason});
+ try{try{await api('voids','POST',{score_id:id,reason});}
+  catch(e){if(!/ 409(\s|$)/.test(e.message))throw e;}
   try{await api('scores_v2?id=eq.'+id,'PATCH',{voided:true});}
   catch(e){warnSchema();}
   invalidateRankings();await loadScores();}catch(e){showErr(e);}}
@@ -1028,8 +1055,13 @@ $('rank-publish').onclick=e=>busy(e.target,async()=>{
  if(!comp.published_at&&ph!=='closed'&&ph!=='published'&&
     !confirm(`Phase is "${PHASE_LABEL[ph]}", scoring is not closed. Publish anyway?`))return;
  if(!confirm(`Publish ${lastRankings.length} ranking rows for "${comp.name}"?`))return;
- await api('rankings','POST',lastRankings.map(r=>({competition_id:comp.id,role:r.role,number:r.number,
-  score:r.score,scores_received:r.scores_received})));
+ const batch=crypto.randomUUID?crypto.randomUUID():'batch-'+Date.now();
+ const rows=lastRankings.map(r=>({competition_id:comp.id,role:r.role,number:r.number,
+  score:r.score,scores_received:r.scores_received,batch_uuid:batch}));
+ try{await api('rankings','POST',rows);}
+ catch(e){if(/ 409(\s|$)/.test(e.message))throw new Error('This batch was already published.');
+  if(!/ 400(\s|$)/.test(e.message))throw e;
+  await api('rankings','POST',rows.map(({batch_uuid,...r})=>r));}
  await patchComp({phase:'published',published_at:new Date().toISOString(),round_open:false});
  alert('Published. Original scores untouched. Export CSV and archive when ready.');
  invalidateRankings();renderAll();});
@@ -1080,7 +1112,10 @@ function simFestival(nL,nF,rounds){
  const eF=est('L',nL,nF),eL=est('F',nF,nL);
  const win=(skill,e)=>e.indexOf(Math.max(...e))===skill.indexOf(Math.max(...skill))?1:0;
  return {rho:(spearman(skillF,eF)+spearman(skillL,eL))/2,win:(win(skillF,eF)+win(skillL,eL))/2};}
-$('sim-run').onclick=e=>busy(e.target,async()=>{const nL=+$('sim-leader').value,nF=+$('sim-follower').value;
+$('sim-run').onclick=e=>busy(e.target,async()=>{
+ const nL=Math.max(4,Math.min(99,parseInt($('sim-leader').value,10)||20));
+ const nF=Math.max(4,Math.min(99,parseInt($('sim-follower').value,10)||20));
+ $('sim-leader').value=nL;$('sim-follower').value=nF;
  $('sim-out').innerHTML='Simulating…';await new Promise(r=>setTimeout(r,30));
  const rows=[];
  for(const rounds of [3,4,5,6,7,8,9,10,12]){let rho=0,win=0;const reps=120;
@@ -1105,7 +1140,7 @@ $('sim-run').onclick=e=>busy(e.target,async()=>{const nL=+$('sim-leader').value,
   await patchComp({dances:rec.rounds});
   $('dances-live').value=rec.rounds;$('comp-dances').value=rec.rounds;});};});
 
-setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover)
+setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover&&!actionLock)
  loadScores().then(()=>{pollFailed=false;}).catch(e=>{if(!pollFailed)showErr(new Error('Auto-refresh failed — counts may be stale. '+e.message));pollFailed=true;renderFresh();});},8000);
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body></html>
