@@ -398,9 +398,11 @@ async function api(path,method='GET',body,retried){await ensureFresh();
  if(!r.ok)throw new Error(method+' '+path.split('?')[0]+' '+r.status+
   (r.status===401?' — operator login required (schema_v4 may have run; log out and log in with email)':''));
  return r.status===204?null:r.json();}
-async function busy(btn,fn){if(btn.disabled)return;btn.disabled=true;const t=btn.textContent;
+let actionLock=false;
+async function busy(btn,fn){if(actionLock||btn.disabled)return;actionLock=true;
+ btn.disabled=true;const t=btn.textContent;
  btn.textContent=t+' …';try{await fn();}catch(e){showErr(e);}
- btn.disabled=false;btn.textContent=t;renderAll();}
+ finally{actionLock=false;btn.disabled=false;btn.textContent=t;renderAll();}}
 function phase(){if(!comp)return 'setup';
  if(comp.archived)return 'archived';
  if(comp.phase&&PHASES.includes(comp.phase))return comp.phase; // explicit phase (incl. 'setup') always wins
@@ -797,6 +799,7 @@ $('dances-remove').onclick=e=>busy(e.target,async()=>{
  await setDances(comp.dances-1);});
 $('comp-create').onclick=e=>busy(e.target,async()=>{const name=$('comp-name').value.trim();
  if(!name)return alert('Name required');
+ if(comps.some(c=>c.name.trim().toLowerCase()===name.toLowerCase())&&!confirm('A competition named "'+name+'" already exists. Create another anyway?'))return;
  const [c]=await api('competitions','POST',{name,dances:+$('comp-dances').value});comp=c;await loadComps();});
 async function archiveToggle(){await patchComp({archived:!comp.archived,round_open:false,
  phase:!comp.archived?'archived':(comp.published_at?'published':'closed')});await loadComps();}
@@ -814,6 +817,7 @@ $('comp-delete').onclick=e=>busy(e.target,async()=>{
 $('comp-sel2').onchange=()=>{$('comp-sel').value=$('comp-sel2').value;selectComp().catch(showErr);};
 $('comp-new').onclick=e=>busy(e.target,async()=>{
  const name=prompt('New competition name:','Jack & Jill — Jan 2, 2027');if(!name||!name.trim())return;
+ if(comps.some(c=>c.name.trim().toLowerCase()===name.trim().toLowerCase())&&!confirm('A competition named "'+name.trim()+'" already exists. Create another anyway?'))return;
  const dances=prompt('Number of rounds (dances):','9');if(dances===null)return;
  const d=Math.max(1,Math.min(30,parseInt(dances,10)||9));
  const [c]=await api('competitions','POST',{name:name.trim(),dances:d});comp=c;await loadComps();
