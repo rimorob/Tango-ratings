@@ -98,6 +98,13 @@
  <button id="gate-local" type="button" class="quiet">Unlock with local password</button></details></form>
 
 <div id="app" style="display:none">
+<div class="panel" style="padding:12px 16px;margin:10px 0">
+ <div class="row"><b>Competition</b><select id="comp-sel2" style="flex:1;min-width:160px"></select>
+ <button class="primary" id="comp-new">+ New competition</button>
+ <button id="comp-archive2" class="quiet">Archive</button>
+ <button id="comp-delete2" class="danger quiet">Delete</button></div>
+ <div class="muted">Delete works only for empty competitions (no scores) — archive instead to keep originals.</div>
+</div>
 <div class="row" style="justify-content:space-between"><div id="phasebar"></div>
 <button id="phase-back" class="quiet">← Back a phase</button></div>
 
@@ -406,7 +413,8 @@ if(session){scheduleRefresh();updateAuthUI();
   $('gate-msg').textContent='Operator session expired — log in again.';});}
 else updateAuthUI();
 async function loadComps(){comps=await api('competitions?select=*&order=id.desc');
- $('comp-sel').innerHTML=comps.map(c=>`<option value="${c.id}">${esc(c.name)}${c.archived?' (archived)':''}</option>`).join('');
+ const opts=comps.map(c=>`<option value="${c.id}">${esc(c.name)}${c.archived?' (archived)':''}</option>`).join('');
+ $('comp-sel').innerHTML=opts;$('comp-sel2').innerHTML=opts;
  if(!comps.length){comp=null;competitors=[];scoreRows=[];
   $('sb-comp').textContent='No competition';$('sb-round').textContent='';$('sb-phase').textContent='';
   $('sb-count').textContent='';$('sb-pill').textContent='—';$('sb-pill').className='pill';
@@ -419,8 +427,10 @@ async function loadComps(){comps=await api('competitions?select=*&order=id.desc'
   ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=true);
   return;}
  $('comp-sel').value=(comp&&comps.some(c=>c.id===comp.id))?comp.id:comps.find(c=>!c.archived)?.id??comps[0].id;
+ $('comp-sel2').value=$('comp-sel').value;
  await selectComp();}
 async function selectComp(){comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();renderPhase.touched=false;
+ if(comp)$('comp-sel2').value=comp.id;
  ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=false);
  $('dances-live').value=comp.dances;
  $('comp-archive').textContent=comp.archived?'Unarchive':'Archive';
@@ -702,6 +712,15 @@ $('comp-delete').onclick=e=>busy(e.target,async()=>{
  if(!confirm('Delete empty competition "'+comp.name+'" and its roster?'))return;
  await api('competitors?competition_id=eq.'+comp.id,'DELETE');
  await api('competitions?id=eq.'+comp.id,'DELETE');comp=null;await loadComps();});
+$('comp-sel2').onchange=()=>{$('comp-sel').value=$('comp-sel2').value;selectComp().catch(showErr);};
+$('comp-new').onclick=e=>busy(e.target,async()=>{
+ const name=prompt('New competition name:','Jack & Jill — Jan 2, 2027');if(!name||!name.trim())return;
+ const dances=prompt('Number of rounds (dances):','9');if(dances===null)return;
+ const d=Math.max(1,Math.min(30,parseInt(dances,10)||9));
+ const [c]=await api('competitions','POST',{name:name.trim(),dances:d});comp=c;await loadComps();
+ $('panel-setup').open=true;$('panel-setup').scrollIntoView({behavior:'smooth'});});
+$('comp-archive2').onclick=()=>$('comp-archive').click();
+$('comp-delete2').onclick=()=>$('comp-delete').click();
 function token(){return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 async function addCompetitor(role,name){const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
  const next=existing.length?Math.max(...existing)+1:1;const t=token();
