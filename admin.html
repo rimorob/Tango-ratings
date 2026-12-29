@@ -156,13 +156,10 @@
 
 <details class="panel" id="panel-setup">
  <summary>1 · Setup — competition, roster, cards</summary>
- <h3>Competition</h3>
- <div class="row"><select id="comp-sel"></select><span id="comp-links"></span></div>
- <div class="row">
-  <input id="comp-name" placeholder="New competition name" size="26">
-  <label>Rounds <input id="comp-dances" type="number" value="9" min="1" max="30" style="width:64px"></label>
-  <button id="comp-create">Create competition</button>
- </div>
+ <h3>Current competition</h3>
+ <div class="row"><select id="comp-sel"></select>
+  <button id="comp-rename" class="quiet">Rename</button><span id="comp-links"></span></div>
+ <p class="muted">One name per competition; duplicate names are blocked. Create new competitions with “+ New competition” in the bar above.</p>
  <h3>Competitors (bulk add)</h3>
  <div class="row">
   <label>Leaders <input id="n-leader" type="number" value="20" min="0" max="99" style="width:64px"></label>
@@ -813,11 +810,12 @@ $('dances-remove').onclick=e=>busy(e.target,async()=>{
  if(comp.dances<=comp.current_round)return alert('Already at the current round ('+comp.current_round+') — cannot remove below it. End this round to finish.');
  if(comp.dances-1===comp.current_round&&!confirm('This makes round '+comp.current_round+' the final round. Continue?'))return;
  await setDances(comp.dances-1);});
-$('comp-create').onclick=e=>busy(e.target,async()=>{const name=$('comp-name').value.trim();
- if(!name)return alert('Name required');
- if(comps.some(c=>c.name.trim().toLowerCase()===name.toLowerCase())&&!confirm('A competition named "'+name+'" already exists. Create another anyway?'))return;
- const d=Math.max(1,Math.min(30,parseInt($('comp-dances').value,10)||9));
- const [c]=await api('competitions','POST',{name,dances:d});comp=c;$('comp-name').value='';await loadComps();});
+$('comp-rename').onclick=e=>busy(e.target,async()=>{
+ const name=prompt('Rename competition:',comp.name);if(!name||!name.trim())return;
+ const nm=name.trim();
+ if(comps.some(c=>c.id!==comp.id&&c.name.trim().toLowerCase()===nm.toLowerCase()))
+  return alert('Another competition already has that name.');
+ await patchComp({name:nm});await loadComps();});
 async function archiveToggle(){await patchComp({archived:!comp.archived,round_open:false,
  phase:!comp.archived?'archived':(comp.published_at?'published':'closed')});await loadComps();}
 $('comp-archive').onclick=e=>busy(e.target,async()=>{
@@ -838,7 +836,8 @@ $('comp-sel2').onchange=e=>{if(actionLock){e.target.value=comp?comp.id:'';return
  $('comp-sel').value=$('comp-sel2').value;selectComp().catch(showErr);};
 $('comp-new').onclick=e=>busy(e.target,async()=>{
  const name=prompt('New competition name:','Jack & Jill — Jan 2, 2027');if(!name||!name.trim())return;
- if(comps.some(c=>c.name.trim().toLowerCase()===name.trim().toLowerCase())&&!confirm('A competition named "'+name.trim()+'" already exists. Create another anyway?'))return;
+ if(comps.some(c=>c.name.trim().toLowerCase()===name.trim().toLowerCase()))
+  return alert('A competition with that name already exists. Pick it from the dropdown, or use a different name.');
  const dances=prompt('Number of rounds (dances):','9');if(dances===null)return;
  const d=Math.max(1,Math.min(30,parseInt(dances,10)||9));
  const [c]=await api('competitions','POST',{name:name.trim(),dances:d});comp=c;await loadComps();
@@ -1138,7 +1137,7 @@ $('sim-run').onclick=e=>busy(e.target,async()=>{
      !confirm('Competition is already '+PHASE_LABEL[phase()]+'. Change total rounds to '+rec.rounds+' anyway?'))return;
   if(rec.rounds<comp.current_round)return alert('Proposed rounds below current round.');
   await patchComp({dances:rec.rounds});
-  $('dances-live').value=rec.rounds;$('comp-dances').value=rec.rounds;});};});
+  $('dances-live').value=rec.rounds;});};});
 
 setInterval(()=>{if(comp&&$('app').style.display!=='none'&&!scoresHover&&!actionLock)
  loadScores().then(()=>{pollFailed=false;}).catch(e=>{if(!pollFailed)showErr(new Error('Auto-refresh failed — counts may be stale. '+e.message));pollFailed=true;renderFresh();});},8000);
