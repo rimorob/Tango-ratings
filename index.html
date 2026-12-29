@@ -107,7 +107,7 @@ for(const [key,name,def] of AXES){
   axesEl.appendChild(d);
   const rng=d.querySelector('input'), val=d.querySelector('.val');
   const set=()=>{scores[key]=parseFloat(rng.value);val.textContent=scores[key].toFixed(1);val.classList.remove('unset');rng.classList.remove('unset');validate();};
-  rng.addEventListener('input',set); rng.addEventListener('pointerup',set); rng.addEventListener('change',set); rng.addEventListener('pointerdown',()=>setTimeout(set,0)); rng.addEventListener('click',set);
+  rng.addEventListener('input',set); rng.addEventListener('change',set);
 }
 const own=document.getElementById('own'), partner=document.getElementById('partner'),
       submit=document.getElementById('submit'), msg=document.getElementById('msg');
@@ -279,8 +279,14 @@ async function loadOp(){
     const fresh=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
     if(fresh.length)roster.splice(0,roster.length,...fresh);},5000);
   submit.onclick=async()=>{
-    if(busy)return;
-    if(!roundOpen||curRound===0){msg.className='err';msg.textContent='Round is not open yet.';return;}
+    if(busy)return;busy=true;validate();
+    try{const r=await get(`competitions?select=current_round,round_open&id=eq.${cId}`);
+     if(r[0]){const changed=r[0].current_round!==curRound;
+      curRound=r[0].current_round;roundOpen=r[0].round_open;paint();
+      if(changed){msg.className='err';msg.textContent='Round changed to '+curRound+' — check this is the partner you just danced with, then submit again.';
+       busy=false;validate();return;}}}catch(e){}
+    busy=false;
+    if(!roundOpen||curRound===0){msg.className='err';msg.textContent='Round is not open yet.';validate();return;}
     const pn=num(partner);
     const opp=me.role==='leader'?'follower':'leader';
     if(!roster.some(x=>x.role===opp&&x.number===pn&&x.active)){
