@@ -945,6 +945,14 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
  const opp=scorer.role==='leader'?'follower':'leader';
  if(!competitors.some(c=>c.role===opp&&c.number===partner&&c.active)&&
     !confirm(`No active ${cap(opp)} ${partner} on the roster. Enter anyway?`))return;
+ const pr=allPairings()[round];
+ if(pr&&pr.pairs&&pr.pairs.length){
+  const mine=pr.pairs.find(([l,f])=>scorer.role==='leader'?l===scorer.number:f===scorer.number);
+  const expectedPartner=mine?(scorer.role==='leader'?mine[1]:mine[0]):null;
+  if(expectedPartner===null&&!confirm(
+   `${cap(scorer.role)} ${scorer.number} was sitting out / not paired in round ${round} per the projected pairings. Enter anyway?`))return;
+  if(expectedPartner!==null&&expectedPartner!==partner&&!confirm(
+   `Pairing mismatch: round ${round} pairings have ${cap(scorer.role)} ${scorer.number} with ${cap(opp)} ${expectedPartner}, but the card says ${cap(opp)} ${partner}. Enter anyway?`))return;}
  try{await api('scores_v2','POST',{competition_id:comp.id,round,scorer_id:scorerId,
   partner_number:partner,musicality:mus,technique:mov,teamwork:con,
   client_uuid:'manual-'+Date.now()+'-'+Math.random().toString(16).slice(2)});}
