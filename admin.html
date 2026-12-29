@@ -17,14 +17,15 @@
  h1{font-size:24px;margin:8px 0} h2{font-size:18px;margin:0 0 12px} h3{margin:16px 0 6px}
  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
  .panel.primary{border:2px solid var(--navy)}
- button{padding:10px 16px;border-radius:9px;border:2px solid var(--navy);background:#fff;font-weight:700;cursor:pointer;margin:2px}
+ button{padding:10px 16px;border-radius:9px;border:2px solid var(--navy);background:#fff;color:#111;font-weight:700;cursor:pointer;margin:2px;font-family:inherit}
+ a button{color:#111} button.primary{color:#fff}
  button.primary{background:var(--navy);color:#fff} button.danger{border-color:#a00;color:#a00}
  button.quiet{border-color:#bbb;color:#444;font-weight:600}
  button:disabled{opacity:.55;cursor:default}
  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0a800;outline-offset:2px}
  @media (pointer:coarse){button{min-height:44px}button.small{min-height:36px}}
  button.small{padding:4px 10px;font-size:13px}
- input,select{padding:10px;font-size:16px;border:1.5px solid #999;border-radius:8px;margin:2px}
+ input,select{padding:10px;font-size:16px;border:1.5px solid #999;border-radius:8px;margin:2px;color:#111;background:#fff;font-family:inherit;max-width:100%}
  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
  .row.right{justify-content:flex-end}
  .twrap{overflow-x:auto}
@@ -67,12 +68,26 @@
  .rankcols{display:grid;grid-template-columns:1fr;gap:18px}
  @media (min-width:900px){.rankcols{grid-template-columns:1fr 1fr}}
  @media (max-width:640px){
-   .wrap{padding:10px} h1{font-size:20px}
-   #statusbar{gap:8px;padding:8px 10px;font-size:14px}
-   #sb-comp{display:none} #sb-auth{font-size:12px}
+   .wrap{padding:8px} h1{font-size:19px} h2{font-size:16px} h3{font-size:15px}
+   .panel{padding:12px;margin:10px 0}
+   details.panel>summary{font-size:16px}
+   #statusbar{gap:6px 10px;padding:8px 10px;font-size:13px}
+   #sb-comp{display:none} #sb-auth{font-size:12px} #sb-fresh{font-size:12px}
+   #logout{padding:4px 10px;min-height:32px}
    #round-main{width:100%;min-height:60px;font-size:20px!important}
-   #live-controls{position:sticky;top:52px;z-index:8;background:#fff;padding:8px 0;border-bottom:1px solid var(--line)}
-   thead th{top:96px} #errbar{top:96px}
+   #live-controls{position:sticky;top:64px;z-index:8;background:#fff;padding:8px 0;border-bottom:1px solid var(--line)}
+   thead th{position:static}
+   #errbar{top:64px}
+   table{font-size:13px} td,th{padding:5px 6px}
+   .row{gap:6px} .row>*{min-width:0}
+   .row input,.row select{flex:1 1 auto}
+   .row label{display:flex;align-items:center;gap:4px}
+   .chip{white-space:nowrap;padding:2px 8px}
+   #roster .col-name,#roster .col-active{display:none}
+   #roster button{padding:8px 10px}
+   #scores .twrap{overflow-x:auto}
+   button{padding:10px 12px}
+   #phasebar span{padding:5px 10px;font-size:13px}
  }
  @media print{#statusbar,.wrap h1,#gate,#phasebar,#phase-back,#panel-setup,#panel-checkin,#panel-live,#panel-results,#errbar{display:none!important}
    #cards-overlay{display:block!important;position:static;background:none;padding:0} #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards,#cards-done{display:none!important}
@@ -809,10 +824,10 @@ async function loadRoster(){competitors=await api('competitors?select=*&competit
  renderRoster();renderAll();}
 function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  const rows=competitors.filter(c=>!q||(cap(c.role)+' '+c.number+' '+(c.name||'')).toLowerCase().includes(q));
- $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Dancer</th><th>Name</th><th>Checked in</th><th>Active</th><th></th></tr></thead><tbody>'+
- rows.map(c=>`<tr><td><span class="chip ${c.role}">${cap(c.role)} ${c.number}</span></td><td>${esc(c.name||'')}</td>
+ $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Dancer</th><th class="col-name">Name</th><th>Checked in</th><th class="col-active">Active</th><th></th></tr></thead><tbody>'+
+ rows.map(c=>`<tr><td><span class="chip ${c.role}">${cap(c.role)} ${c.number}</span></td><td class="col-name">${esc(c.name||'')}</td>
  <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
- <td>${c.active?'yes':'dropped'}</td>
+ <td class="col-active">${c.active?'yes':'dropped'}</td>
  <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
  <button class="small quiet" onclick="reissue(${c.id})">Reissue card</button></td></tr>`).join('')+
  '</tbody></table></div>';}
