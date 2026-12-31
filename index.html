@@ -249,6 +249,7 @@ async function loadOp(){
     // QR self-registration: tap a role, get the next number in it.
     // Identity token is generated on this phone; only its hash is sent.
     submit.disabled=true;
+    ['lbl-partner','partner','axes','submit'].forEach(id=>document.getElementById(id).style.display='none');
     const box=document.createElement('div');
     box.innerHTML='<div style="text-align:center;font-weight:800;font-size:22px;margin:10px 0">Register</div>'+
       '<p style="text-align:center" class="note">Enter your name, tap your role. You get your number, then grab the matching name tag.</p>'+
@@ -259,21 +260,23 @@ async function loadOp(){
       '<label for="reg-last">Last name</label>'+
       '<input id="reg-last" type="text" autocomplete="family-name" maxlength="40" style="width:100%;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px">'+
       '<div class="roles" style="margin-top:14px"><div class="role leader" id="reg-leader"><div class="big">LEADER</div><div class="small">I will lead</div></div>'+
-      '<div class="role follower" id="reg-follower"><div class="big">FOLLOWER</div><div class="small">I will follow</div></div></div>';
+      '<div class="role follower" id="reg-follower"><div class="big">FOLLOWER</div><div class="small">I will follow</div></div></div>'+
+      '<div id="reg-msg" style="text-align:center;font-weight:700;margin-top:12px"></div>';
     document.getElementById('view-score').prepend(box);
+    const regMsg=document.getElementById('reg-msg');
     msg.className='';msg.textContent='';
     let regBusy=false;
     const register=async r=>{
       if(regBusy)return;
       const first=document.getElementById('reg-first').value.trim();
-      const middle=document.getElementById('reg-middle').value.trim().replace(/[^A-Za-z]/g,'').toUpperCase();
+      const middle=document.getElementById('reg-middle').value.trim().replace(/[^\p{L}]/gu,'').toUpperCase();
       const last=document.getElementById('reg-last').value.trim();
-      if(!first||!last){msg.className='err';
-        msg.textContent='Enter your first and last name, then tap your role.';
+      if(!first||!last){regMsg.style.color='var(--err,#b00)';
+        regMsg.textContent='Enter your first and last name, then tap your role.';
         document.getElementById(!first?'reg-first':'reg-last').focus();return;}
       regBusy=true;
       box.querySelectorAll('.role').forEach(b=>b.style.opacity='.5');
-      msg.className='';msg.textContent='Registering…';
+      regMsg.style.color='';regMsg.textContent='Registering…';
       try{
         const t=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
         const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
@@ -294,12 +297,12 @@ async function loadOp(){
           '<div style="letter-spacing:.14em;font-weight:700;color:var(--mut)">YOU ARE</div>'+
           '<div style="font-size:34px;font-weight:900">a '+(r==='leader'?'Leader':'Follower')+' — number '+row.number+'</div>'+
           '<p style="font-size:19px">Grab name tag <b>'+(r==='leader'?'L':'F')+row.number+'</b>, then keep this page open.</p></div>';
-        msg.className='ok';msg.textContent='Registered ✓';
+        regMsg.style.color='green';regMsg.textContent='Registered ✓';
         setTimeout(()=>{location.href=location.pathname+'?c='+cId;},2500);
       }catch(e){
         regBusy=false;
         box.querySelectorAll('.role').forEach(b=>b.style.opacity='');
-        msg.className='err';msg.textContent=e.message;
+        regMsg.style.color='var(--err,#b00)';regMsg.textContent=e.message;
       }
     };
     document.getElementById('reg-leader').onclick=()=>register('leader');
