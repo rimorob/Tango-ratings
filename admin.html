@@ -1098,7 +1098,9 @@ async function voidS_(id){if(guardMutable('Voiding a score'))return;
   catch(e){warnSchema();}
   invalidateRankings();await loadScores();}catch(e){showErr(e);}}
 function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer_id))];
- const dancers=[...new Set(rows.map(r=>r.partner_number))];const cell={};
+ const oppRole=scorerRole==='leader'?'follower':'leader';
+ const dancers=[...new Set([...rows.map(r=>r.partner_number),
+   ...competitors.filter(c=>c.active&&c.role===oppRole).map(c=>c.number)])];const cell={};
  for(const r of rows){const k=r.scorer_id+'|'+r.partner_number;
   (cell[k]=cell[k]||[]).push((+r.musicality+ +r.technique+ +r.teamwork)/3);}
  const obs=Object.entries(cell).map(([k,v])=>{const [s,d]=k.split('|');
@@ -1117,9 +1119,9 @@ function estimate(rows,scorerRole){const raters=[...new Set(rows.map(r=>r.scorer
   upd('s',0.3,o=>skill[o.d],(g,v)=>{const old=bias[g];bias[g]=v;return old;});
   if(delta<0.001)break;}
  const counts={},raw={};obs.forEach(o=>{counts[o.d]=(counts[o.d]||0)+1;(raw[o.d]=raw[o.d]||[]).push(o.y);});
- return dancers.map(d=>({role:scorerRole==='leader'?'follower':'leader',number:d,
-  score:+(mu+skill[d]).toFixed(3),
-  raw_mean:+(raw[d].reduce((a,b)=>a+b,0)/raw[d].length).toFixed(3),
+ return dancers.map(d=>({role:oppRole,number:d,
+  score:+(mu+(skill[d]||0)).toFixed(3),
+  raw_mean:raw[d]?+(raw[d].reduce((a,b)=>a+b,0)/raw[d].length).toFixed(3):0,
   scores_received:counts[d]||0})).sort((a,b)=>b.score-a.score);}
 function invalidateRankings(){lastRankings=null;const b=$('rank-publish');if(b)b.disabled=true;
  const bar=$('publish-bar');if(bar)bar.style.display='none';
