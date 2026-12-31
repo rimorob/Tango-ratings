@@ -192,15 +192,16 @@
 <details class="panel" id="panel-checkin">
  <summary>2 · Check-in — hand out cards, drop no-shows, walk-ons</summary>
  <div id="checkin-counts" style="font-weight:700"></div>
+ <p class="muted">Phone registration: dancers scan the projector QR (display page shows it during setup/check-in), tap Leader/Follower, and get their number. Registration link: <span id="reg-link"></span>. No phone: register them below as a walk-on (paper) and hand them the matching name tag + score cards.</p>
  <div id="not-checked" class="muted"></div>
  <div class="row" style="margin:10px 0">
   <button id="drop-noshows">Drop all no-shows</button>
  </div>
- <h3>Walk-on (single add)</h3>
+ <h3>Walk-on / paper registration (single add)</h3>
  <div class="row">
   <select id="walk-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
   <input id="walk-name" placeholder="Name (optional)" size="20">
-  <button id="walk-add">Add walk-on + show card</button>
+  <button id="walk-add">Add paper dancer + show card</button>
  </div>
  <h3>Roster</h3>
  <div class="row"><input id="roster-filter" placeholder="Filter roster (name or number)" size="28"></div>
@@ -683,6 +684,8 @@ function renderLive(){if(!comp)return;
  $('not-checked').textContent=notChk.length?
   'Not checked in: '+notChk.map(c=>cap(c.role)+' '+c.number+(c.name?' ('+c.name+')':'')).join(', '):
   'Everyone active has checked in.';
+ {const rl=$('reg-link');if(rl&&comp){const u=location.origin+location.pathname.replace('admin.html','index.html')+'?c='+comp.id+'&register=1';
+   rl.innerHTML='<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>';}}
  $('drop-noshows').disabled=ro||!notChk.length;
  $('bulk-add').disabled=['live','closed'].includes(ph); // published/archived: guardMutable explains on click
  $('rank-compute').disabled=ph==='archived';
@@ -842,10 +845,15 @@ $('comp-new').onclick=e=>busy(e.target,async()=>{
 $('comp-archive2').onclick=()=>$('comp-archive').click();
 $('comp-delete2').onclick=()=>$('comp-delete').click();
 function token(){return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}
-async function addCompetitor(role,name){const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
+async function addCompetitor(role,name,registration){const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
  const next=existing.length?Math.max(...existing)+1:1;const t=token();
- const [c]=await api('competitors','POST',{competition_id:comp.id,role,number:next,
-  name:name||null,token_hash:await sha(t)});
+ const body={competition_id:comp.id,role,number:next,
+  name:name||null,token_hash:await sha(t),registration:registration||'operator'};
+ let c;
+ try{[c]=await api('competitors','POST',body);}
+ catch(e){if(!/ 400(\s|$)/.test(e.message))throw e;
+  delete body.registration; // pre-schema_v8: column may not exist yet
+  [c]=await api('competitors','POST',body);}
  competitors.push(c);
  return {...c,token:t};}
 $('bulk-add').onclick=e=>busy(e.target,async()=>{
@@ -862,7 +870,7 @@ $('bulk-add').onclick=e=>busy(e.target,async()=>{
  showCards(cards);await loadRoster();});
 async function walkOn(roleId,nameId){if(guardMutable('Adding a walk-on'))return;
  const role=$(roleId).value,name=$(nameId).value.trim();
- const card=await addCompetitor(role,name);showCards([card]);await loadRoster();
+ const card=await addCompetitor(role,name,'paper');showCards([card]);await loadRoster();
  $(nameId).value='';}
 $('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk-role','walk-name'));
 $('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2-role','walk2-name'));
@@ -883,8 +891,9 @@ async function loadRoster(){competitors=await api('competitors?select=*&competit
  renderRoster();renderAll();}
 function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  const rows=competitors.filter(c=>!q||(cap(c.role)+' '+c.number+' '+(c.name||'')).toLowerCase().includes(q));
- $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Dancer</th><th class="col-name">Name</th><th>Checked in</th><th class="col-active">Active</th><th></th></tr></thead><tbody>'+
+ $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Dancer</th><th class="col-name">Name</th><th>Via</th><th>Checked in</th><th class="col-active">Active</th><th></th></tr></thead><tbody>'+
  rows.map(c=>`<tr><td><span class="chip ${c.role}">${cap(c.role)} ${c.number}</span></td><td class="col-name">${esc(c.name||'')}</td>
+ <td>${c.registration==='phone'?'📱 phone':c.registration==='paper'?'✏️ paper':'operator'}</td>
  <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
  <td class="col-active">${c.active?'yes':'dropped'}</td>
  <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
