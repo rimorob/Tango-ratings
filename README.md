@@ -131,8 +131,12 @@ Flowchart redesign (built 2026-12-23):
   button; avoids repeat partners incl. pairs revealed by scores,
   rotates sit-outs fairly when roles are unequal). Projector shows
   the pairings table ("Find your partner", navy/green chips, sit-outs
-  listed) while dancing and switches to scoring QRs when scoring
-  opens. Stored in competitions.pairings jsonb.
+  listed) while dancing and stays up when scoring opens, with a
+  "Scoring open — enter your partner's number on your phone / paper
+  card" instruction (identity is already locked on registered
+  phones, so no scoring QRs). Registration QR shows only during
+  setup/check-in; latecomers are added by the operator (paper, with
+  optional identity link). Stored in competitions.pairings jsonb.
 
 Competition mode (built 2026-12-23):
 - admin.html: password-gated competition admin — create/archive/
