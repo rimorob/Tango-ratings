@@ -44,11 +44,9 @@ Follower, write your number and your partner's, mark each axis.
   F1-F50 green) for 2x4in labels + generator script
 - `print/score-cards/` — universal mark-the-line business cards,
   print PDF + generator + preview
-- `print/score-cards-8387/`, `print/score-cards-6up/` — earlier
-  digit-box card formats (superseded, kept for reference)
 - `promo/` — Beam promo images (Facebook cover/post, website hero)
 - App at repo root: `index.html` (scoring), `display.html`
-  (projector), `admin.html` (operator); `estimator.R`; `schema*.sql`
+  (projector), `admin.html` (operator); `estimator.R`; `schema.sql` (final-state database schema)
 
 ## Architecture
 
@@ -95,9 +93,7 @@ and publishable key at the top of the `<script>` in `index.html`
 Working: single-competition score entry + operator view, verified
 end-to-end against the live database.
 
-v3 flowchart redesign (built 2026-12-23, needs schema_v3.sql run
-once in Supabase; degrades gracefully before that — phase kept
-locally with a visible warning, void still writes the audit row):
+Flowchart redesign (built 2026-12-23):
 - admin.html is phase-driven: setup -> checkin -> live -> closed ->
   published -> archived, one primary panel per phase, phase stepper,
   back-a-phase with confirm. Check-in panel with counts, no-show
@@ -113,7 +109,7 @@ locally with a visible warning, void still writes the audit row):
   credential token; without a token submission is blocked ("scan
   your credential card"); Operator tab and role/own-number entry
   hidden.
-- registration routes (2026-12-31, needs schema_v8.sql): phone
+- registration routes (2026-12-31): phone
   self-registration — projector shows a registration QR during
   setup/check-in (display.html?c=<id>), dancer scans
   index.html?c=<id>&register=1, taps Leader/Follower, the
@@ -128,7 +124,7 @@ locally with a visible warning, void still writes the audit row):
 - display.html?c=<id>: footer round buttons hidden (admin controls
   rounds); display.html?c=<id>&results=1: projector results view,
   latest published batch, navy/green columns.
-- pairings (2026-12-28, needs schema_v6.sql): admin Live panel
+- pairings (2026-12-28): admin Live panel
   randomizes each round's pairings (auto on round start, re-randomize
   button; avoids repeat partners incl. pairs revealed by scores,
   rotates sit-outs fairly when roles are unequal). Projector shows
@@ -136,7 +132,7 @@ locally with a visible warning, void still writes the audit row):
   listed) while dancing and switches to scoring QRs when scoring
   opens. Stored in competitions.pairings jsonb.
 
-v2 (built 2026-12-23, needs schema_v2.sql run once in Supabase):
+Competition mode (built 2026-12-23):
 - admin.html: password-gated competition admin — create/archive/
   delete-empty competitions, bulk-add competitors with printable
   personal credential cards, drop/restore, reissue lost cards,
@@ -184,5 +180,5 @@ Originally planned (v2):
 
 - Never commit the Supabase secret/service-role key or database
   password. Only the publishable key belongs in `index.html`.
-- Operator writes require Supabase Auth (schema_v4). Dancer-facing
-  inserts are constrained by row-level security; see schema files.
+- Operator writes require Supabase Auth. Dancer-facing inserts are
+  constrained by row-level security; see `schema.sql`.
