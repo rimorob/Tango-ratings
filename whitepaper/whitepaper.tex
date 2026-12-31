@@ -411,11 +411,15 @@ residual tail, so its weight in Equation~(\ref{eq:huber}) is small.
 
 \section{Operations: phones, paper, and records}
 
-\textbf{Identity.} At check-in each dancer receives a credential card
-printed with their competitor number and a personal QR code. Scanning
-it once locks that phone to that competitor identity for the night.
-The QR code lives on the credential card, which stays in a pocket or
-bag; the worn name tag carries the competitor number only (navy for
+\textbf{Identity.} There is no pre-generated roster: every dancer is
+added individually. At check-in the projector shows a registration QR
+code; a dancer scans it, enters their first and last name (middle
+initial optional), taps Leader or Follower, and is assigned the next
+number in that role, with an identity token generated on their phone
+(only its hash reaches the database) locking that phone to that
+competitor identity for the night. A dancer without a phone is added
+individually by the operator as a paper dancer, in the same numbering
+pool. The worn name tag carries the competitor number only (navy for
 leaders, green for followers, with a pencil-sketch festival logo),
 because the number is what a partner needs to read at arm's length
 and what dancers scan the room for when finding their next partner.
