@@ -917,15 +917,39 @@ async function loadRoster(){competitors=await api('competitors?select=*&competit
  renderRoster();renderAll();}
 function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  const rows=competitors.filter(c=>!q||(cap(c.role)+' '+c.number+' '+(c.name||'')).toLowerCase().includes(q));
- $('roster').innerHTML='<div class="twrap"><table><thead><tr><th>Dancer</th><th class="col-name">Name</th><th>Via</th><th>Checked in</th><th class="col-active">Active</th><th></th></tr></thead><tbody>'+
- rows.map(c=>`<tr><td><span class="chip ${c.role}">${cap(c.role)} ${c.number}</span></td><td class="col-name">${esc(c.name||'')}</td>
- <td>${c.registration==='phone'?'📱 phone':c.registration==='paper'?'✏️ paper':'operator'}</td>
+ $('roster').innerHTML='<div class="muted" style="margin:4px 0">Editable spreadsheet — change any cell, it saves on blur/Enter. Role/number collisions are rejected.</div>'+
+ '<div class="twrap"><table><thead><tr><th>Role</th><th>#</th><th class="col-name">Name</th><th>Via</th><th>Checked in</th><th class="col-active">Active</th><th></th></tr></thead><tbody>'+
+ rows.map(c=>`<tr>
+ <td><select onchange="cellEdit(${c.id},'role',this.value)" style="font-weight:700;color:${c.role==='leader'?'var(--navy)':'var(--green-ink)'}">
+   <option value="leader" ${c.role==='leader'?'selected':''}>Leader</option>
+   <option value="follower" ${c.role==='follower'?'selected':''}>Follower</option></select></td>
+ <td><input type="number" min="1" max="99" value="${c.number}" style="width:56px" onchange="cellEdit(${c.id},'number',this.value)"></td>
+ <td class="col-name"><input value="${esc(c.name||'')}" style="width:170px" onchange="cellEdit(${c.id},'name',this.value)"></td>
+ <td><select onchange="cellEdit(${c.id},'registration',this.value)">
+   <option value="phone" ${c.registration==='phone'?'selected':''}>📱 phone</option>
+   <option value="paper" ${c.registration!=='phone'?'selected':''}>✏️ paper</option></select></td>
  <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
- <td class="col-active">${c.active?'yes':'dropped'}</td>
- <td><button class="small quiet" onclick="editC(${c.id})">Edit</button>
- <button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
- <button class="small quiet col-reissue" onclick="reissue(${c.id})">Identity link</button></td></tr>`).join('')+
+ <td class="col-active"><select onchange="cellEdit(${c.id},'active',this.value)">
+   <option value="true" ${c.active?'selected':''}>yes</option>
+   <option value="false" ${!c.active?'selected':''}>dropped</option></select></td>
+ <td><button class="small quiet col-reissue" onclick="reissue(${c.id})">Identity link</button></td></tr>`).join('')+
  '</tbody></table></div>';}
+window.cellEdit=async(id,field,value)=>{if(inlineBusy)return;inlineBusy=true;
+ try{if(guardMutable('Editing roster')){renderRoster();return;}
+  const c=competitors.find(x=>x.id===id);if(!c)return;
+  let v=value;
+  if(field==='number'){v=parseInt(value,10);
+   if(!v||v<1||v>99){alert('Number must be 1-99.');renderRoster();return;}}
+  if(field==='name'){v=value.trim();if(v.length<3){alert('Name too short.');renderRoster();return;}}
+  if(field==='active')v=(value==='true');
+  const role=field==='role'?v:c.role, number=field==='number'?v:c.number;
+  if(competitors.some(x=>x.role===role&&x.number===number&&x.id!==id)){
+   alert(cap(role)+' '+number+' is already taken — change that row first or pick another number.');
+   renderRoster();return;}
+  const patch={};patch[field]=v;
+  await api('competitors?id=eq.'+id,'PATCH',patch);
+  await loadRoster();
+ }catch(e){showErr(e);renderRoster();}finally{inlineBusy=false;}};
 $('roster-filter').oninput=()=>renderRoster();
 window.toggleCheckin=async id=>{if(inlineBusy)return;inlineBusy=true;
  try{if(guardMutable('Check-in toggle'))return;const c=competitors.find(x=>x.id===id);if(!c)return;
