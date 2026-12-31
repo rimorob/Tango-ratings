@@ -169,8 +169,16 @@
  Phone: scan the projector registration QR during setup/check-in
  (link: <span id="reg-link-setup"></span>), enter first/last name
  (+ optional middle initial), tap Leader/Follower, get their number.
- No phone: add them individually as a paper dancer in Check-in below.
+ No phone: register them manually right here (or in Check-in below).
  <span class="muted" id="roster-size"></span></p>
+ <h3>Register a person without a phone</h3>
+ <div class="row">
+  <select id="walk0-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
+  <input id="walk0-first" placeholder="First name" size="14" autocomplete="off">
+  <input id="walk0-middle" placeholder="M.I." size="3" maxlength="1" autocomplete="off">
+  <input id="walk0-last" placeholder="Last name" size="14" autocomplete="off">
+  <button id="walk0-add" class="primary">Add paper dancer</button>
+ </div>
  <details class="exc"><summary>How many rounds? (simulation, pre-event)</summary>
  <div class="row">
   <label>Leaders <input id="sim-leader" type="number" value="20" min="4" max="99" style="width:64px"></label>
@@ -197,7 +205,7 @@
  <div class="row" style="margin:10px 0">
   <button id="drop-noshows">Drop all no-shows</button>
  </div>
- <h3>Walk-on / paper registration (single add)</h3>
+ <h3>Register a person without a phone</h3>
  <div class="row">
   <select id="walk-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
   <input id="walk-first" placeholder="First name" size="14" autocomplete="off">
@@ -872,6 +880,7 @@ async function walkOn(prefix){if(guardMutable('Adding a paper dancer'))return;
  alert(`Added ${cap(c.role)} ${c.number} — ${name}. Hand them ${c.number<=50?'name tag '+(c.role==='leader'?'L':'F')+c.number:'a handwritten tag '+(c.role==='leader'?'L':'F')+c.number+' (printed tags stop at 50)'} + paper score cards + pencil.`);
  if(confirm('Show an identity QR so they can score by phone instead?'))showIdentityLink(c);
  for(const f of ['first','middle','last'])$(prefix+'-'+f).value='';}
+$('walk0-add').onclick=e=>busy(e.target,()=>walkOn('walk0'));
 $('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk'));
 $('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2'));
 function showIdentityLink(c){$('cards-overlay').style.display='block';
