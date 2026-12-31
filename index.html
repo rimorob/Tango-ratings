@@ -422,7 +422,7 @@ async function loadOp(){
           '</b> · Teamwork <b>'+body.teamwork.toFixed(1)+'</b><br>Mean <b>'+mean+'</b>';
         partner.value='';scores={};
         for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag or type';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');document.getElementById('num-'+k).value='';}
-      }else if(r.status===409){msg.className='err';
+      }else if(r.status===409){submittedRound=curRound;msg.className='err';
         msg.textContent=`Already scored in round ${curRound} — one submission per round. See operator if this is wrong.`;
       }else{msg.className='err';msg.textContent='Server error '+r.status+' — scores kept, try again.';}
     }catch(e){msg.className='err';msg.textContent='Network error — scores kept, try again.';}
