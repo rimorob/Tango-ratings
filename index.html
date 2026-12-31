@@ -300,7 +300,7 @@ async function loadOp(){
         box.innerHTML='<div style="text-align:center;margin:18px 0">'+
           '<div style="letter-spacing:.14em;font-weight:700;color:var(--mut)">YOU ARE</div>'+
           '<div style="font-size:34px;font-weight:900">a '+(r==='leader'?'Leader':'Follower')+' — number '+row.number+'</div>'+
-          '<p style="font-size:19px">Grab name tag <b>'+(r==='leader'?'L':'F')+row.number+'</b>, then keep this page open.</p></div>';
+          '<p style="font-size:19px">Grab name tag <b>'+(r==='leader'?'L':'F')+row.number+'</b>'+(row.number>50?' (ask the operator — printed tags stop at 50)':'')+', then keep this page open.</p></div>';
         regMsg.style.color='green';regMsg.textContent='Registered ✓';
         setTimeout(()=>{location.href=location.pathname+'?c='+cId;},2500);
       }catch(e){
@@ -350,6 +350,14 @@ async function loadOp(){
     const opp=me.role==='leader'?'follower':'leader';
     if(!roster.some(x=>x.role===opp&&x.number===pn&&x.active)){
       msg.className='err';msg.textContent=`No active ${opp} ${pn} in this competition — check the number.`;return;}
+    try{const pr=await get(`competitions?select=pairings&id=eq.${cId}`);
+      const p=pr[0]&&pr[0].pairings&&pr[0].pairings[curRound];
+      if(p&&Array.isArray(p.pairs)){
+        const mine=p.pairs.find(([l,f])=>me.role==='leader'?l===me.number:f===me.number);
+        const expected=mine?(me.role==='leader'?mine[1]:mine[0]):null;
+        if(expected!==null&&expected!==pn&&!confirm(`Pairings say you danced with ${opp} ${expected}, not ${pn}. Submit for ${pn} anyway?`))return;
+        if(expected===null&&!confirm(`Pairings don't list you this round (sit-out?). Submit for ${opp} ${pn} anyway?`))return;
+      }}catch(e){}
     busy=true;validate();
     document.querySelectorAll('#view-score input').forEach(i=>i.disabled=true);
     msg.className='';msg.textContent='Sending…';
