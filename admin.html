@@ -462,7 +462,7 @@ async function gateSubmit(){
  try{const data=await authPost('token?grant_type=password',{email,password});
   saveSession(data,email);$('gate-msg').textContent='';unlockApp();}
  catch(err){$('gate-msg').textContent='Operator login failed: '+err.message+
-  ' If the operator account does not exist yet, create it in Supabase Dashboard → Authentication → Users (auto-confirm),.';}};
+  ' If the operator account does not exist yet, create it in Supabase Dashboard → Authentication → Users (auto-confirm).';}};
 $('logout').onclick=async()=>{const token=session&&session.access_token;clearSession();
  if(token)try{await authPost('logout',null,token);}catch(e){}
  location.reload();};
