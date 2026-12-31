@@ -1,0 +1,500 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\pagestyle{plain}
+
+\title{\textbf{Competitor-Judged Jack \& Jill Tango}\\[4pt]
+\large The Scoring System: Format, Estimator, Validation, and Operations}
+\author{Boris Hayete}
+\date{December 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This white paper describes the finalized scoring system for the
+competitor-judged Jack \& Jill competition at the San Diego Tango
+Festival (January 2, 2027, Wyndham San Diego Bayside). Every dancer
+dances one regular song per round with a randomly assigned partner and
+scores each partner on three axes --- Musicality, Technique, and
+Teamwork. The scores form a sparse two-way table (raters $\times$
+dancers), and the adopted method --- a modified median polish in the
+tradition of Tukey \cite{tukey1977}, with Huber-weighted sweeps
+\cite{huber1964} and adaptive empirical-Bayes shrinkage
+\cite{efronmorris1975} --- decomposes that table into a group average,
+a skill estimate per dancer, and a rater bias per scorer. Rankings
+come from the skill estimates. Simulation validation, the phone and
+paper scoring channels, and the event operations complete the
+description. The intended reader has undergraduate linear algebra,
+probability, and statistics, and programs fluently; every statistical
+idea is introduced intuitively before it is written as an equation.
+\end{abstract}
+
+\section{The competition format}
+
+A Jack \& Jill competition pairs dancers at random: leaders and
+followers enter as individuals, and each dance is danced with a new,
+randomly assigned partner. In this competition there are no outside
+judges. The dancers themselves are the judges: after each dance, each
+partner scores the other. The person who just felt your embrace, your
+timing, and your adaptability is the person marking the card.
+
+The event runs at the San Diego Tango Festival on Saturday, January
+2, 2027, at the Wyndham San Diego Bayside. The floor opens for
+warm-up and check-in at 8:00~pm, the competitor tutorial begins at
+8:30~pm, and the competition ends at 9:30~pm. Entry is open to all
+festival passholders.
+
+The format facts are:
+
+\begin{itemize}
+\item \textbf{Nine dances} per dancer is the standard running order;
+  six dances is the compressed running order for a tight schedule.
+  The estimator and the rankings are identical in form for either
+  count, and rounds are added or removed live by the operator.
+\item \textbf{Pairings are operator-randomized} each round and
+  projected on screen (``Find your partner''). The matching avoids
+  repeat partners: with fields of the sizes tested (up to 30 leaders
+  and 30 followers over nine rounds) every dancer meets a new partner
+  every round. When the two roles have unequal counts, the excess
+  dancers sit out in a fair rotation --- those who have sat least sit
+  first --- and any dancer may take a voluntary bye for a round.
+\item \textbf{Scores are sealed} until the last dance ends. There are
+  no interim rankings, so no dancer knows the standings while scoring
+  is still in progress.
+\item \textbf{Output is a plain ranking}: 1st, 2nd, 3rd, and so on,
+  separately for leaders and followers. Ties at two decimal places
+  share a place.
+\item Partners and personal relationships are not declared. The
+  estimator's robustness properties (Section~\ref{sec:validation})
+  carry that load.
+\end{itemize}
+
+\section{What is scored}
+
+Each dance produces two score cards, one in each direction. A card
+has three axes, weighted equally (one third each):
+
+\begin{itemize}
+\item \textbf{Musicality} --- dancing with the music: timing,
+  phrasing, pauses.
+\item \textbf{Technique} --- balance, walk, embrace, and clarity of
+  lead or follow.
+\item \textbf{Teamwork} --- adapting to this partner: listening,
+  comfort, recovery when something goes sideways.
+\end{itemize}
+
+Each axis is scored from 0 to 10, anchored at \textbf{0 = beginner},
+\textbf{5 = average}, \textbf{10 = pro}. Decimals are fine (7.3 is a
+normal score). On the phone the three sliders start blank, so every
+score is a deliberate placement rather than an untouched default. The
+card's overall score is the mean of the three axes.
+
+Presentation is not an axis. Presentation is how a couple looks from
+across the room, and it cannot be seen from inside the couple; the
+scorer here is the partner, at arm's length, so the axes cover exactly
+what a partner can feel: the music, the mechanics, and the
+collaboration.
+
+\section{The data: a sparse two-way table}
+
+After nine rounds, the scores form a table whose rows are raters and
+whose columns are the dancers they scored (leaders score followers
+and followers score leaders, so there are two such tables, one per
+role, handled identically). Each dancer appears in about nine cells
+as a rater and about nine cells as a dancer; the rest of the table is
+empty. The estimation problem is to extract a fair skill ranking from
+that sparse table, in the presence of two nuisance effects that every
+dancer recognizes:
+
+\begin{itemize}
+\item \textbf{Rater bias.} Some scorers are generous and some are
+  harsh. A 7 from a harsh scorer and a 7 from a generous scorer are
+  different statements, and a plain average of received scores
+  confuses ``danced with generous partners'' with ``danced well.''
+\item \textbf{Extreme scores.} Occasionally a score is far from
+  everything else that dancer received --- a grudge, a crush, a
+  mis-tap. One such score should move a ranking a little, not a lot.
+\end{itemize}
+
+\section{The model}
+
+The model states, in one line, that every observed score is a sum of
+four parts:
+\begin{equation}
+\text{score} \;=\; \text{group average} \;+\; \text{skill estimate}
+\;+\; \text{rater bias} \;+\; \text{noise and chemistry}.
+\label{eq:model}
+\end{equation}
+In symbols, for the score $y_{ij}$ given by rater $i$ to dancer $j$,
+\begin{equation}
+y_{ij} \;=\; \mu \;+\; \theta_j \;+\; b_i \;+\; \varepsilon_{ij},
+\label{eq:model-sym}
+\end{equation}
+where $\mu$ is the group average (the typical score in this field, on
+this night), $\theta_j$ is dancer $j$'s skill estimate (how far above
+or below the group average dancer $j$ dances; this is the quantity
+ranked), $b_i$ is rater $i$'s bias (positive for a generous scorer,
+negative for a harsh one), and $\varepsilon_{ij}$ is everything else:
+moment-to-moment noise plus the chemistry of that particular pairing.
+The skill estimates and the biases are centered at zero within each
+role, which is what makes the decomposition identifiable --- adding a
+constant to every $\theta_j$ and subtracting it from $\mu$ would
+describe the same table, so the centering pins the description down.
+
+Equation~(\ref{eq:model-sym}) is an additive two-way model: a row
+effect ($b_i$), a column effect ($\theta_j$), and a common level
+($\mu$). That is precisely the structure Tukey's median polish was
+built to fit \cite{tukey1977}.
+
+\section{The adopted method: modified median polish}
+
+\subsection{The foundation: Tukey's median polish}
+
+Median polish \cite{tukey1977} fits an additive model to a two-way
+table by sweeping. Intuitively: to find each row's effect, look at
+what is typical in that row (its median), subtract it from every cell
+in the row, and record it as the row effect; then do the same down
+the columns; then repeat, because removing column effects changes
+what is typical in each row. A few sweeps settle into a decomposition
+of the table into overall level + row effects + column effects +
+residuals. Medians make the procedure resistant: a single wild cell
+barely moves a median, so extreme scores end up in the residuals
+instead of distorting the effects. Empty cells are simply skipped,
+which suits the sparse table of Section~3 exactly.
+
+The adopted method keeps this sweep structure and modifies two
+ingredients: the summary computed in each sweep, and the size of the
+effects.
+
+\subsection{Modification 1: Huber-weighted means}
+
+A median uses only the middle value of a row; with about nine scores
+per row, that discards most of the information. A mean uses
+everything but is dragged around by extreme values. Huber weighting
+\cite{huber1964} is the standard middle path. Each residual $r$ (the
+part of a score not yet explained by $\mu + \theta_j + b_i$) receives
+a weight
+\begin{equation}
+w(r) \;=\; \min\!\left(1,\; \frac{c\,\hat{\sigma}}{|r|}\right),
+\qquad c = 1.345,
+\label{eq:huber}
+\end{equation}
+where $\hat{\sigma}$ is a robust estimate of the residual scale,
+$\hat{\sigma} = 1.4826 \times \mathrm{MAD}$ (the median absolute
+deviation of the residuals; the constant 1.4826 calibrates it to
+agree with the standard deviation when residuals are Gaussian). In
+plain terms: residuals within about $1.345\,\hat{\sigma}$ of zero
+count at full weight, exactly as in a mean; beyond that, a residual's
+influence is capped and shrinks in proportion to its size. The
+constant $c = 1.345$ is Huber's classical calibration, giving 95\%
+efficiency at Gaussian data while bounding the influence of any
+single score. A freak score still counts; it counts less.
+
+Each sweep then computes weighted means instead of medians: a
+dancer's skill estimate is the Huber-weighted mean of the residuals
+of the scores they received (after removing $\mu$ and each rater's
+bias), and a rater's bias is the Huber-weighted mean of the residuals
+of the scores they gave.
+
+\subsection{Modification 2: empirical-Bayes shrinkage}
+
+Nine scores per dancer is a small sample, so raw effect estimates are
+noisy: part of an apparently large $\theta_j$ is luck. Empirical-Bayes
+shrinkage \cite{efronmorris1975} pulls each effect partway toward
+zero, by an amount the data itself calibrates. The intuition is the
+batting-average example of Efron and Morris: early-season averages
+are spread wider than true ability, and shrinking them toward the
+group mean predicts the rest of the season better than the raw
+numbers. The same logic applies to nine dances.
+
+Concretely, each effect family (skill estimates, rater biases) is
+treated as drawn from a distribution with variance $\tau^2$, and the
+residual noise has variance $\sigma^2$. The shrinkage strength is
+\begin{equation}
+\lambda \;=\; \frac{\sigma^2}{\tau^2},
+\label{eq:lambda}
+\end{equation}
+and a sweep update for an effect supported by $n$ scores with
+weighted mean residual $\bar{r}$ becomes
+\begin{equation}
+\text{effect} \;\leftarrow\; \frac{n}{n + \lambda}\;\bar{r}.
+\label{eq:shrink}
+\end{equation}
+Equation~(\ref{eq:shrink}) says: with many scores ($n \gg \lambda$)
+the estimate is essentially the observed mean; with few scores it is
+discounted toward zero, because a small sample has earned less trust.
+The variances $\sigma^2$ and $\tau^2$ are estimated from the night's
+own scores by an EM (expectation--maximization) iteration alternating
+with the sweeps, so $\lambda$ adapts to the field: a night of harsh,
+widely spread raters produces a small $\lambda$ for biases (biases are
+real and large, so they are estimated nearly in full; in simulation
+$\lambda_{\text{bias}} \approx 0.3$), while skill estimates shrink
+more ($\lambda_{\text{skill}} \approx 1.3$ in simulation), because
+nine dances pin down skill less tightly. Separate $\lambda$ values
+for skill and bias are the point: the two effect families have
+different spreads and different amounts of evidence behind them.
+
+\subsection{The algorithm}
+
+\begin{verbatim}
+Input:  scores y[i][j] for observed (rater i, dancer j) pairs
+Output: skill estimate theta[j] for every dancer
+
+initialize mu = median of all scores; theta[j] = 0; b[i] = 0
+repeat until theta and b stop changing:
+    residuals r[i][j] = y[i][j] - mu - theta[j] - b[i]
+    sigma_hat = 1.4826 * MAD(residuals)
+    weights   w[i][j] = min(1, 1.345 * sigma_hat / |r[i][j]|)
+    for each dancer j:
+        theta[j] = shrink( weighted mean of (y[i][j] - mu - b[i])
+                           over raters i, lambda_skill )
+    for each rater i:
+        b[i]     = shrink( weighted mean of (y[i][j] - mu - theta[j])
+                           over dancers j, lambda_bias )
+    recenter theta and b to mean zero; absorb the shift into mu
+    update sigma^2, tau^2 by EM; lambda = sigma^2 / tau^2 per family
+rank dancers by theta, descending; ties at 2 d.p. share a place
+\end{verbatim}
+
+Here \texttt{shrink(mean, lambda)} applies
+Equation~(\ref{eq:shrink}) with $n$ the number of scores behind the
+mean. The procedure is a batch computation over the sealed score
+table: it is order-invariant (the round in which a score was given
+plays no role), it handles missing scores natively (empty cells are
+skipped, and shrinkage automatically discounts dancers with fewer
+scores), and it converges in a handful of sweeps. The reference
+implementation is a base-R script (\texttt{estimator.R}); the operator
+app runs the same estimator in JavaScript with the simulation-calibrated
+$\lambda$ values.
+
+
+\subsection{A worked miniature}
+
+A five-dancer miniature shows the decomposition doing its work.
+Suppose followers A--E receive the scores in Table~\ref{tab:mini}
+from leaders 1--5 (each leader scores three followers; dashes are
+empty cells). Plain averages rank C first and A second. The adopted
+method ranks A first: A's scores came from the harshest raters in
+the room (leaders 1 and 2, whose biases are estimated near $-0.6$ and
+$-0.4$), while C's came largely from the most generous (leaders 4
+and 5, biases near $+0.7$ and $+0.5$). Nothing about the dancers changed; the table simply contains
+enough overlap --- every rater scores several dancers, every dancer
+is scored by several raters --- for ``who scored you'' to be
+separated from ``how you danced.'' That overlap is the entire basis
+of the method, and the random pairing schedule is what guarantees
+it: nine rounds of fresh partners weave the table into one connected
+web rather than isolated cliques.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Rater & A & B & C & D & E \\
+\midrule
+Leader 1 & 6.8 & 5.8 & --  & 4.9 & --  \\
+Leader 2 & 7.2 & --  & 6.4 & --  & 5.4 \\
+Leader 3 & --  & 6.4 & 7.3 & 5.6 & --  \\
+Leader 4 & 7.7 & --  & 8.1 & --  & 6.9 \\
+Leader 5 & --  & 7.1 & 7.8 & 6.2 & --  \\
+\midrule
+Plain average & 7.23 & 6.43 & 7.40 & 5.57 & 6.15 \\
+Skill estimate $\hat\theta$ & $+0.55$ & $-0.05$ & $+0.50$ & $-0.66$ & $-0.34$ \\
+\bottomrule
+\end{tabular}
+\caption{Miniature score table (illustrative). The plain average
+credits C for generous raters; the skill estimate corrects for
+rater bias and ranks A first.}
+\label{tab:mini}
+\end{table}
+
+\section{Implementation notes}
+
+The reference implementation is \texttt{estimator.R}, a base-R
+script with no package dependencies; the operator web app runs the
+same estimator in JavaScript. Implementation facts a reimplementation
+needs:
+
+\begin{itemize}
+\item \textbf{Input} is the list of live (non-voided) scores for one
+  role: triples (rater, dancer, overall score), where the overall
+  score is the mean of the three axes. Leaders and followers are
+  estimated as two independent tables.
+\item \textbf{Convergence} is declared when the largest change in any
+  $\theta_j$ or $b_i$ across a full sweep falls below $10^{-6}$;
+  in practice this takes well under fifty sweeps at festival scale,
+  and the computation is effectively instantaneous.
+\item \textbf{Unequal counts} need no special casing. A dancer with
+  five scores instead of nine gets a larger shrinkage discount
+  through Equation~(\ref{eq:shrink}) and a correspondingly
+  conservative skill estimate; a dancer with no scores has no
+  estimate and no ranking.
+\item \textbf{Scale estimation} uses the median absolute deviation of
+  current residuals each sweep, so $\hat\sigma$ tracks the fit as it
+  improves. The EM variance update uses the current effects and
+  residuals to re-estimate $\sigma^2$ and each family's $\tau^2$;
+  $\lambda$ values are floored at a small positive constant to keep
+  Equation~(\ref{eq:shrink}) well defined in degenerate tables.
+\item \textbf{Determinism.} The estimator is a deterministic function
+  of the score table: same table, same rankings, regardless of the
+  order scores arrived in. Re-running it after a void or a late
+  paper card is exact, not approximate.
+\end{itemize}
+
+\section{Validation}
+\label{sec:validation}
+
+Validation is by simulation, because simulation is where true skill
+is known and ranking quality can be measured exactly. Each simulated
+festival has 20 leaders and 20 followers dancing 6 or 9 dances with
+random partners and essentially no repeats. Dancer skill on each axis
+is drawn with standard deviation 1 and cross-axis correlation about
+0.56. A score on one axis is
+$5.5 + 0.8 \times (\text{partner skill}) + 0.4 \times (\text{rater
+skill}) + \text{chemistry} + \text{bias} + \text{noise}$, with
+chemistry standard deviation 0.7 and noise standard deviation 0.5 per
+axis, clipped to $[0,10]$; the card score is the axis mean. Two
+rater worlds are simulated: a \textbf{harsh} world, where rater bias
+follows a Laplace distribution with scale 1 (many strongly harsh or
+generous scorers), and a \textbf{fair} world, where bias is Gaussian
+with standard deviation 0.4. Ranking quality is reported as Spearman
+correlation between estimated and true skill rankings (1 is perfect,
+0 is random), the frequency with which the true best dancer is ranked
+1st (``winner''), and the frequency with which the true best dancer
+finishes in the announced top three (``podium'').
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llccc}
+\toprule
+World & Method & Spearman & Winner & Podium \\
+\midrule
+Harsh, 9 dances & Adopted method & 0.880 & 59.8\% & 91.2\% \\
+                & Plain average  & 0.755 & 38.8\% & 72.8\% \\
+Harsh, 6 dances & Adopted method & 0.838 & 53.6\% & 84.5\% \\
+Fair, 9 dances  & Adopted method & 0.877 & 61.5\% & 88.5\% \\
+Fair, 6 dances  & Adopted method & 0.836 & 51.9\% & 82.0\% \\
+\bottomrule
+\end{tabular}
+\caption{Simulation validation. The plain average is a benchmark: it
+is what the rankings would be with no bias correction, no softening,
+and no shrinkage.}
+\label{tab:validation}
+\end{table}
+
+Table~\ref{tab:validation} states the system's accuracy. In the harsh
+world at nine dances, the adopted method's ranking correlates 0.880
+with the truth, names the true best dancer the winner 59.8\% of the
+time, and places that dancer on the podium 91.2\% of the time; the
+plain average manages 0.755, 38.8\%, and 72.8\%. Six dances costs a
+few points on each measure (0.838 / 53.6\% / 84.5\% harsh), which is
+the quantitative content of the nine-versus-six running order. In the
+fair world the adopted method performs at the same level
+(0.877 / 61.5\% / 88.5\% at nine dances): the corrections cost nothing
+when raters are well behaved, and earn their keep when raters are
+extreme.
+
+\paragraph{The boyfriend scenario.} A standard stress test for
+partner-scored formats: 10\% of the field has a partner also in the
+field, and when the random pairing draws that couple together, each
+inflates the other's scores by 3.5 points. In the harsh world at nine
+dances, the adopted method lets the inflated dancer move 1.44 places
+in the ranking and steal a podium place 3.9\% of the time. The plain
+average lets the same dancer move 2.86 places and steal a podium
+place 10.6\% of the time. Huber softening is the mechanism: a score
+3.5 points above everything else that dancer received is far in the
+residual tail, so its weight in Equation~(\ref{eq:huber}) is small.
+
+\section{Operations: phones, paper, and records}
+
+\textbf{Identity.} At check-in each dancer receives a credential card
+printed with their competitor number and a personal QR code. Scanning
+it once locks that phone to that competitor identity for the night.
+The QR code lives on the credential card, which stays in a pocket or
+bag; the worn name tag carries the competitor number only (navy for
+leaders, green for followers, with a pencil-sketch festival logo),
+because the number is what a partner needs to read at arm's length
+and what dancers scan the room for when finding their next partner.
+There are no bibs and no QR codes worn on the body.
+
+\textbf{Phone scoring.} While a round is being danced, the projector
+shows the pairings table. When scoring opens, the projector shows
+role QR codes; a dancer scans, confirms the partner's number, sets
+the three sliders, and submits. The scoring screen states the
+identity in plain words (``You are a Leader scoring a Follower'') so a
+role mix-up is visible before submission.
+
+\textbf{Paper scoring.} The paper channel is a universal
+mark-the-line business card (Avery 28371/8371 stock, $2 \times 3.5$
+inches, ten per sheet). The dancer circles Leader or Follower, writes
+their own number and the number they are scoring, and marks each axis
+on a dotted line with \emph{beginner}, \emph{average}, and
+\emph{pro} printed on the axis at 0, 5, and 10, ticks through the
+words, and numbers 0--10 under the ticks. Cards are handed in
+immediately after each dance. The operator enters them in a batch
+manual-entry screen that mirrors the card; entry checks the card
+against that round's projected pairings and asks for confirmation on
+a mismatch.
+
+\textbf{Duplicate protection.} A database uniqueness constraint on
+(competition, round, scorer) over live scores blocks the same dance
+being scored twice across channels: a phone score and a paper card
+from the same scorer in the same round cannot both enter. The first
+submission stands until the operator voids it.
+
+\textbf{Records.} Raw scores are immutable and append-only. Voids,
+corrections, and published rankings live in separate tables, so the
+original record of every score is preserved exactly as submitted, and
+every correction is itself a recorded act. Rankings are published
+from the operator app to the projector results view, with a CSV
+export of the full score table and standings.
+
+\section{Summary}
+
+The system is: random partners, partner scoring on Musicality,
+Technique, and Teamwork with equal weights on a 0--10
+beginner/average/pro scale, sealed scores, and rankings from a
+modified median polish --- Tukey's sweep decomposition of the
+rater-by-dancer table, with Huber-weighted means in place of medians
+and adaptive empirical-Bayes shrinkage of skill estimates and rater
+biases. Validation places its ranking accuracy at Spearman 0.880 in
+the harsh-rater world at nine dances, against 0.755 for the plain
+average, with the boyfriend stress test held to 1.44 places of
+displacement and a 3.9\% podium-steal rate. Phones and paper feed the
+same immutable score table, duplicates across channels are blocked,
+and the output is a plain ranking, ties at two decimal places sharing
+a place.
+
+
+\appendix
+\section{Notation}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Symbol & Meaning \\
+\midrule
+$y_{ij}$ & score given by rater $i$ to dancer $j$ (mean of three axes) \\
+$\mu$ & group average: typical score in this field, this night \\
+$\theta_j$ & skill estimate of dancer $j$; the ranked quantity \\
+$b_i$ & rater bias of scorer $i$ (positive: generous; negative: harsh) \\
+$\varepsilon_{ij}$ & residual: noise plus pairing chemistry \\
+$r_{ij}$ & current residual $y_{ij} - \mu - \theta_j - b_i$ \\
+$w(r)$ & Huber weight of a residual, Equation~(\ref{eq:huber}) \\
+$c$ & Huber constant, $1.345$ \\
+$\hat\sigma$ & robust residual scale, $1.4826 \times \mathrm{MAD}$ \\
+$\sigma^2$ & residual noise variance \\
+$\tau^2$ & variance of an effect family (skill or bias) \\
+$\lambda$ & shrinkage strength $\sigma^2/\tau^2$, per effect family \\
+$n$ & number of scores behind an effect estimate \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
