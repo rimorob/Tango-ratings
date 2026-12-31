@@ -150,7 +150,7 @@ else {
             if(cr.ok){const cs=await cr.json();
               document.getElementById('register-counts').textContent=
                 cs.filter(x=>x.role==='leader').length+' leaders · '+
-                cs.filter(x=>x.role==='follower').length+' followers registered';}
+                cs.filter(x=>x.role==='follower').length+' followers checked in';}
           }catch(e){}
         }
         if(showPairs){
