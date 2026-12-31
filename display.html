@@ -116,17 +116,31 @@ else {
       const rows=await r.json(); if(seq!==pollSeq)return;
       if(!rows[0]){document.getElementById('round-label').textContent='Competition not found — check the projector link.';return;}
       if(rows[0]){ round=Math.max(1,rows[0].current_round); draw();
-        const p=rows[0].pairings&&rows[0].pairings[rows[0].current_round];
-        const showPairs=!!p&&rows[0].current_round>0;
+        const forcePairs=QP.get('pairings')==='1';
+        const pRound=forcePairs&&QP.get('round')?Math.max(1,Math.min(30,parseInt(QP.get('round'),10)||rows[0].current_round)):rows[0].current_round;
+        const p=rows[0].pairings&&rows[0].pairings[pRound];
+        const terminal=['closed','published','archived'].includes(rows[0].phase)&&!forcePairs;
+        const showPairs=!!p&&pRound>0&&!terminal;
         const showReg=!showPairs&&rows[0].current_round===0&&
           (rows[0].phase==='setup'||rows[0].phase==='checkin'||!rows[0].phase);
-        document.getElementById('scoring-note').style.display=
-          (!showReg&&rows[0].current_round>0&&rows[0].round_open)?'block':'none';
+        const note=document.getElementById('scoring-note');
+        note.style.display=(!showReg&&(terminal||(rows[0].current_round>0&&(rows[0].round_open||!showPairs))))?'block':'none';
+        if(terminal)note.innerHTML='<div style="font-size:clamp(26px,4vw,52px);font-weight:900">'+
+          (rows[0].phase==='published'?'Results':'Scoring closed')+'</div>'+
+          '<div style="font-size:clamp(20px,3vw,38px);margin-top:12px">'+
+          (rows[0].phase==='published'?'Rankings are being announced.':'Results coming up — thank you for dancing!')+'</div>';
+        else if(rows[0].current_round>0&&!rows[0].round_open&&!showPairs)
+          note.innerHTML='<div style="font-size:clamp(26px,4vw,52px);font-weight:900">Pairings coming up</div>'+
+          '<div style="font-size:clamp(20px,3vw,38px);margin-top:12px">Find your partner when the table appears.</div>';
+        else note.innerHTML='<div style="font-size:clamp(26px,4vw,52px);font-weight:900">Scoring open</div>'+
+          '<div style="font-size:clamp(20px,3vw,38px);margin-top:12px">Enter your partner\'s number on your phone — or mark your paper card and hand it in.</div>'+
+          '<div style="font-size:clamp(16px,2.2vw,26px);color:#444;margin-top:14px">Late arrival or dead phone? See the operator.</div>';
         const pb=document.getElementById('pairings');
         pb.style.display=showPairs?'block':'none';
         const rb=document.getElementById('register');
         rb.style.display=showReg?'block':'none';
         document.querySelector('header h1').textContent=showReg?'Scan to register':
+          terminal?(rows[0].phase==='published'?'Results':'Scoring closed'):
           rows[0].round_open?'Scoring open — score your partner':'Find your partner';
         if(showReg){
           const url=BASE+'?c='+COMP+'&register=1';
