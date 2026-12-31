@@ -39,6 +39,9 @@ begin
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'invalid token';
   end if;
+  if p_name is null or length(btrim(p_name)) < 3 or length(p_name) > 90 then
+    raise exception 'invalid name';
+  end if;
 
   -- Lock the competition row: serializes registrations so two phones
   -- cannot take the same number.
