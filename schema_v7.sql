@@ -27,15 +27,15 @@ drop policy if exists "anon insert scores" on public.scores_v2;
 create policy "anon insert scores" on public.scores_v2 for insert to anon
   with check (
     exists (select 1 from public.competitions c
-            where c.id = competition_id and c.round_open
-              and c.current_round = round)
+            where c.id = scores_v2.competition_id and c.round_open
+              and c.current_round = scores_v2.round)
     and exists (select 1 from public.competitors s
                 join public.competitors p
                   on p.competition_id = s.competition_id
-                 and p.role <> s.role and p.number = partner_number
+                 and p.role <> s.role and p.number = scores_v2.partner_number
                  and p.active
-                where s.id = scorer_id
-                  and s.competition_id = competition_id
+                where s.id = scores_v2.scorer_id
+                  and s.competition_id = scores_v2.competition_id
                   and s.active));
 -- Operator manual entry uses the authenticated role ("operator insert"
 -- from schema_v4) and is unaffected.
