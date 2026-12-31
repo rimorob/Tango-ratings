@@ -251,25 +251,36 @@ async function loadOp(){
     submit.disabled=true;
     const box=document.createElement('div');
     box.innerHTML='<div style="text-align:center;font-weight:800;font-size:22px;margin:10px 0">Register</div>'+
-      '<p style="text-align:center" class="note">Tap your role. You get your number, then grab the matching name tag.</p>'+
-      '<div class="roles"><div class="role leader" id="reg-leader"><div class="big">LEADER</div><div class="small">I will lead</div></div>'+
-      '<div class="role follower" id="reg-follower"><div class="big">FOLLOWER</div><div class="small">I will follow</div></div></div>'+
-      '<label for="reg-name">Name (optional)</label>'+
-      '<input id="reg-name" type="text" autocomplete="name" maxlength="60" style="width:100%;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px">';
+      '<p style="text-align:center" class="note">Enter your name, tap your role. You get your number, then grab the matching name tag.</p>'+
+      '<label for="reg-first">First name</label>'+
+      '<input id="reg-first" type="text" autocomplete="given-name" maxlength="40" style="width:100%;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px">'+
+      '<label for="reg-middle">Middle initial (optional)</label>'+
+      '<input id="reg-middle" type="text" autocomplete="additional-name" maxlength="1" style="width:80px;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px;text-transform:uppercase">'+
+      '<label for="reg-last">Last name</label>'+
+      '<input id="reg-last" type="text" autocomplete="family-name" maxlength="40" style="width:100%;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px">'+
+      '<div class="roles" style="margin-top:14px"><div class="role leader" id="reg-leader"><div class="big">LEADER</div><div class="small">I will lead</div></div>'+
+      '<div class="role follower" id="reg-follower"><div class="big">FOLLOWER</div><div class="small">I will follow</div></div></div>';
     document.getElementById('view-score').prepend(box);
     msg.className='';msg.textContent='';
     let regBusy=false;
     const register=async r=>{
-      if(regBusy)return;regBusy=true;
+      if(regBusy)return;
+      const first=document.getElementById('reg-first').value.trim();
+      const middle=document.getElementById('reg-middle').value.trim().replace(/[^A-Za-z]/g,'').toUpperCase();
+      const last=document.getElementById('reg-last').value.trim();
+      if(!first||!last){msg.className='err';
+        msg.textContent='Enter your first and last name, then tap your role.';
+        document.getElementById(!first?'reg-first':'reg-last').focus();return;}
+      regBusy=true;
       box.querySelectorAll('.role').forEach(b=>b.style.opacity='.5');
       msg.className='';msg.textContent='Registering…';
       try{
         const t=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
         const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
         const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-        const name=document.getElementById('reg-name').value.trim();
+        const name=first+(middle?' '+middle+'.':'')+' '+last;
         const resp=await fetch(API2+'rpc/register_dancer',{method:'POST',headers:H2,
-          body:JSON.stringify({p_competition:+cId,p_role:r,p_name:name||null,p_token_hash:hash})});
+          body:JSON.stringify({p_competition:+cId,p_role:r,p_name:name,p_token_hash:hash})});
         const data=await resp.json().catch(()=>null);
         if(!resp.ok){
           const m=(data&&data.message)||'';
