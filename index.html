@@ -343,21 +343,24 @@ async function loadOp(){
   const roundBanner=document.createElement('div');
   roundBanner.style.cssText='text-align:center;font-weight:700;margin:4px 0';
   document.getElementById('view-score').prepend(roundBanner);
-  let curRound=comp.current_round, roundOpen=comp.round_open, phase=comp.phase, lastOpenRound=null;
+  let curRound=comp.current_round, roundOpen=comp.round_open, phase=comp.phase, lastOpenRound=null, pairings=comp.pairings||{};
   const resetScores=()=>{partner.value='';scores={};
     document.querySelectorAll('#axes input[type=range]').forEach(r=>{r.value=5;r.classList.add('unset');});
     document.querySelectorAll('#axes .val').forEach(v=>{v.textContent='drag or type';v.classList.add('unset');});
     document.querySelectorAll('#axes input[type=number]').forEach(n=>n.value='');
     msg.textContent='';validate();};
   const paint=()=>{
-    const open=phase==='live'&&roundOpen&&curRound>0;
+    const p=pairings&&pairings[curRound];
+    const bye=!!(p&&Array.isArray(p.sit)&&p.sit.some(([r,n])=>r===me.role&&n===me.number));
+    const open=phase==='live'&&roundOpen&&curRound>0&&!bye;
     roundBanner.textContent=curRound===0?'Waiting for round 1':
       `Round ${curRound} of ${comp.dances} — ${open?'scoring open':'dancing / scoring closed'}`;
     document.getElementById('score-controls').style.display=open?'':'none';
     document.querySelectorAll('#score-controls input').forEach(i=>i.disabled=!open||busy);
     if(!open)submit.disabled=true;
     const w=document.getElementById('score-waiting');w.style.display=open?'none':'';
-    w.textContent=phase==='closed'||phase==='published'?'Scoring is closed. Thank you!':
+    w.textContent=bye&&curRound>0?'You have a bye this round — sit out round '+curRound+', no scoring. Enjoy the song!':
+      phase==='closed'||phase==='published'?'Scoring is closed. Thank you!':
       curRound===0?'Registered ✓ — scoring opens after round 1. Find your partner on the projector.':
       'Dancing round '+curRound+' — scoring opens when the song ends.';
     if(open&&lastOpenRound!==curRound){const first=lastOpenRound===null&&paint.seenOpen!==true;
@@ -374,8 +377,8 @@ async function loadOp(){
   paint();
   document.addEventListener('click',()=>{if('Notification' in window&&Notification.permission==='default')
     Notification.requestPermission().catch(()=>{});},{once:true});
-  setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open,phase&id=eq.${cId}`);
-    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;phase=r[0].phase;paint();}
+  setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open,phase,pairings&id=eq.${cId}`);
+    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;phase=r[0].phase;pairings=r[0].pairings||{};paint();}
     const fresh=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
     if(fresh.length)roster.splice(0,roster.length,...fresh);},5000);
   submit.onclick=async()=>{
