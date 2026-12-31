@@ -31,9 +31,15 @@
     <div class="qr" id="qr-follower"></div></section>
 </div>
 <footer><button id="prev">&larr; Round</button><div class="n" id="round-n"></div><button id="next">Round &rarr;</button><a href="admin.html" style="font-size:16px">Admin dashboard</a></footer>
+<div id="register" style="display:none;text-align:center;padding:10px 4vw 30px">
+ <div class="qr" id="qr-register" style="display:inline-block"></div>
+ <div id="register-counts" style="font-size:clamp(20px,2.8vw,36px);font-weight:800;margin-top:18px"></div>
+ <div style="font-size:clamp(16px,2vw,24px);color:#444;margin-top:8px">No phone? See the operator — paper registration and score cards at the table.</div>
+</div>
 <div id="pairings" style="display:none"></div>
 <div id="results" style="display:none"></div>
 <style>
+ #register .qr img{width:min(56vw,58vh)}
  #pairings{padding:10px 4vw 30px}
  #pairings .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px 28px}
  #pairings .pair{display:flex;align-items:center;gap:12px;font-size:clamp(24px,3.2vw,44px);font-weight:800}
@@ -126,10 +132,27 @@ else {
       if(rows[0]){ round=Math.max(1,rows[0].current_round); draw();
         const p=rows[0].pairings&&rows[0].pairings[rows[0].current_round];
         const showPairs=!!p&&(!rows[0].round_open||QP.get('pairings')==='1')&&rows[0].current_round>0;
-        document.querySelector('.cols').style.display=showPairs?'none':'flex';
+        const showReg=!showPairs&&rows[0].current_round===0&&
+          (rows[0].phase==='setup'||rows[0].phase==='checkin'||!rows[0].phase);
+        document.querySelector('.cols').style.display=(showPairs||showReg)?'none':'flex';
         const pb=document.getElementById('pairings');
         pb.style.display=showPairs?'block':'none';
-        document.querySelector('header h1').textContent=showPairs?'Find your partner':'Scan to score your partner';
+        const rb=document.getElementById('register');
+        rb.style.display=showReg?'block':'none';
+        document.querySelector('header h1').textContent=showPairs?'Find your partner':
+          showReg?'Scan to register':'Scan to score your partner';
+        if(showReg){
+          const url=BASE+'?c='+COMP+'&register=1';
+          const q=qrcode(0,'M');q.addData(url);q.make();
+          document.getElementById('qr-register').innerHTML=q.createImgTag(14,0,url);
+          try{
+            const cr=await fetch(APIROOT+'competitors?select=role&competition_id=eq.'+COMP+'&active=eq.true&checked_in=eq.true',{headers:H});
+            if(cr.ok){const cs=await cr.json();
+              document.getElementById('register-counts').textContent=
+                cs.filter(x=>x.role==='leader').length+' leaders · '+
+                cs.filter(x=>x.role==='follower').length+' followers registered';}
+          }catch(e){}
+        }
         if(showPairs){
           const chip=(role,n)=>'<span class="chip '+role+'">'+(role==='leader'?'Leader ':'Follower ')+n+'</span>';
           pb.innerHTML='<div class="grid">'+p.pairs.map(([l,f])=>
@@ -138,7 +161,7 @@ else {
               p.sit.map(([role,n])=>(role==='leader'?'Leader ':'Follower ')+n).join(' · ')+'</div>':'');
         }
         document.getElementById('round-label').textContent =
-          rows[0].current_round===0 ? 'Waiting to start' :
+          rows[0].current_round===0 ? 'Tap Leader or Follower, then grab your name tag' :
           'Round '+rows[0].current_round+' of '+rows[0].dances+
           (rows[0].round_open?' — scoring open':' — dancing');
       } }catch(e){} finally{pollBusy=false;} };
