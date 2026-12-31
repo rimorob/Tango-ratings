@@ -147,7 +147,7 @@ function validate(){
 validate();
 submit.onclick=async()=>{
   if(COMP_MODE){msg.className='err';
-    msg.textContent='Scan your credential card to score — this link alone cannot submit.';return;}
+    msg.textContent='Register via the QR code at check-in to score — this link alone cannot submit.';return;}
   if(busy)return;
   const pairKey=role+':'+num(own)+'->'+num(partner);
   if(scoredThisSession.has(pairKey)&&!confirm('You already scored '+(role==='leader'?'Follower':'Leader')+' '+num(partner)+' in this session. A repeat dance is fine — submit again only if you really danced together again.'))return; busy=true; validate();
@@ -216,7 +216,7 @@ async function loadOp(){
   }catch(e){st.textContent='Could not load ('+e.message+') — retrying in 5s';}
 }
 
-// ---- v2: personal credential card mode (?c=<competition>&t=<token>) ----
+// ---- identity mode (?c=<competition>&t=<token>; token from self-registration or operator identity link) ----
 (async()=>{
   const cId=params.get('c');
   let tok=params.get('t');
@@ -232,7 +232,7 @@ async function loadOp(){
     const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
     const rows=await get(`competitors?select=*&competition_id=eq.${cId}&token_hash=eq.${hash}&active=eq.true`);
     me=rows[0]||null;
-    if(!me){msg.className='err';msg.textContent='Card not recognised (revoked or wrong competition). See the operator.';
+    if(!me){msg.className='err';msg.textContent='Identity not recognised (revoked or wrong competition). See the operator.';
       submit.disabled=true;return;}
     try{localStorage.setItem('jj-token-'+cId,tok);}catch(e){}
     window.__jjIdentified=true; setRole(me.role); own.value=me.number; store.set('jj-own',String(me.number));
@@ -314,7 +314,7 @@ async function loadOp(){
     return;
   }
   if(!me){msg.className='err';
-    msg.textContent='Scan your credential card to score. If you already scanned it on this phone, see the operator.';
+    msg.textContent='Register via the QR code at check-in, or see the operator if you already registered on this phone.';
     submit.disabled=true;
     const compRows0=await get(`competitions?select=*&id=eq.${cId}`);
     if(compRows0[0]){const b=document.createElement('div');
