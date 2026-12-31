@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scan to score</title>
+<title>Jack &amp; Jill projector</title>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#111}
   header{text-align:center;padding:18px 10px 4px}
@@ -23,14 +23,13 @@
  .qr img{width:min(62vw,40vh)}footer{flex-wrap:wrap}
  #results .cols2{flex-direction:column}#results .rcol{padding:16px;min-height:0}}
 </style></head><body>
-<header><h1>Scan to score your partner</h1><div class="round" id="round-label"></div></header>
-<div class="cols">
-  <section class="col leader"><div class="you">YOU ARE</div><div class="role">a Leader scoring a Follower</div>
-    <div class="qr" id="qr-leader"></div></section>
-  <section class="col follower"><div class="you">YOU ARE</div><div class="role">a Follower scoring a Leader</div>
-    <div class="qr" id="qr-follower"></div></section>
+<header><h1>Find your partner</h1><div class="round" id="round-label"></div></header>
+<div id="scoring-note" style="display:none;text-align:center;padding:24px 4vw">
+ <div style="font-size:clamp(26px,4vw,52px);font-weight:900">Scoring open</div>
+ <div style="font-size:clamp(20px,3vw,38px);margin-top:12px">Enter your partner's number on your phone — or mark your paper card and hand it in.</div>
+ <div style="font-size:clamp(16px,2.2vw,26px);color:#444;margin-top:14px">Late arrival or dead phone? See the operator.</div>
 </div>
-<footer><button id="prev">&larr; Round</button><div class="n" id="round-n"></div><button id="next">Round &rarr;</button><a href="admin.html" style="font-size:16px">Admin dashboard</a></footer>
+<footer><a href="admin.html" style="font-size:16px">Admin dashboard</a></footer>
 <div id="register" style="display:none;text-align:center;padding:10px 4vw 30px">
  <div class="qr" id="qr-register" style="display:inline-block"></div>
  <div id="register-counts" style="font-size:clamp(20px,2.8vw,36px);font-weight:800;margin-top:18px"></div>
@@ -79,22 +78,9 @@ const H={apikey:KEY,Authorization:'Bearer '+KEY};
 const APIROOT='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
 function draw(){
   document.getElementById('round-label').textContent = 'Round ' + round;
-  document.getElementById('round-n').textContent = 'Round ' + round;
-  for (const role of ['leader','follower']) {
-    const url = BASE + '?' + (COMP ? 'c=' + COMP + '&' : '') + 'role=' + role + '&round=' + round;
-    const q = qrcode(0, 'M'); q.addData(url); q.make();
-    document.getElementById('qr-' + role).innerHTML = q.createImgTag(12, 0, url);
-  }
 }
-if (COMP) { // admin is the round controller; footer buttons would fight the poll
-  document.getElementById('prev').style.display='none';
-  document.getElementById('next').style.display='none';
-  document.getElementById('round-n').style.display='none';
-}
-document.getElementById('prev').onclick = () => { if (round > 1) { round--; draw(); } };
-document.getElementById('next').onclick = () => { if(round<30)round++; draw(); };
 async function showResults(){
-  document.querySelector('.cols').style.display='none';
+  document.getElementById('scoring-note').style.display='none';
   document.querySelector('footer').style.display='none';
   document.querySelector('header h1').textContent='Results';
   const box=document.getElementById('results');box.style.display='block';
@@ -131,16 +117,17 @@ else {
       if(!rows[0]){document.getElementById('round-label').textContent='Competition not found — check the projector link.';return;}
       if(rows[0]){ round=Math.max(1,rows[0].current_round); draw();
         const p=rows[0].pairings&&rows[0].pairings[rows[0].current_round];
-        const showPairs=!!p&&(!rows[0].round_open||QP.get('pairings')==='1')&&rows[0].current_round>0;
+        const showPairs=!!p&&rows[0].current_round>0;
         const showReg=!showPairs&&rows[0].current_round===0&&
           (rows[0].phase==='setup'||rows[0].phase==='checkin'||!rows[0].phase);
-        document.querySelector('.cols').style.display=(showPairs||showReg)?'none':'flex';
+        document.getElementById('scoring-note').style.display=
+          (!showReg&&rows[0].current_round>0&&rows[0].round_open)?'block':'none';
         const pb=document.getElementById('pairings');
         pb.style.display=showPairs?'block':'none';
         const rb=document.getElementById('register');
         rb.style.display=showReg?'block':'none';
-        document.querySelector('header h1').textContent=showPairs?'Find your partner':
-          showReg?'Scan to register':'Scan to score your partner';
+        document.querySelector('header h1').textContent=showReg?'Scan to register':
+          rows[0].round_open?'Scoring open — score your partner':'Find your partner';
         if(showReg){
           const url=BASE+'?c='+COMP+'&register=1';
           const q=qrcode(0,'M');q.addData(url);q.make();
