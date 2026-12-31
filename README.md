@@ -150,26 +150,6 @@ Competition mode (built 2026-12-23):
 - tables: competitions, competitors, scores_v2 (append-only),
   voids, rankings
 
-Originally planned (v2):
-- `competitions` and `competitors` tables; create/archive/delete
-  competitions, add/drop/edit competitors, check-in
-- open/close scoring per competition; per-competition QR/link
-- per-round QR codes (Boris, 2026-12-23): admin displays a QR per
-  round, with leader/follower variants, encoding competition + round
-  + role. Scanning locks role and round on the scoring page. A unique
-  constraint on (competition, round, scorer role, scorer number)
-  makes duplicate submission in a round impossible, and submissions
-  are accepted only while that round is open. One admin suffices if
-  the codes are projected or shown on signs per side of the floor;
-  two admins only if the floor is split.
-- identity tokens: self-registration generates a unique secret token
-  on the dancer's phone (only its hash is stored), locking identity
-  (role + number); typed own-number goes away. The operator can issue
-  a replacement identity link (old token revoked) for a lost/dead
-  phone. Combined with the per-round projector QR (presence in the
-  room, round open), this is the two-factor design. Paper score
-  cards remain the no-phone fallback, entered by the operator under
-  the dancer's identity.
 - roster validation (partner must exist, opposite role)
 - operator login (Supabase Auth); operator-only read so scores stay
   sealed; void/edit a submission with audit trail
