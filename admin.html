@@ -145,9 +145,7 @@
  <button class="primary" type="submit" style="font-size:17px;padding:13px 26px">Log in</button></div>
  <div class="row"><span id="gate-msg" style="color:var(--err);font-weight:700"></span></div>
  <p class="muted">Use your operator email + password. This is the login that can write.</p>
- <details class="exc"><summary>Fallback: local password only</summary>
- <p class="muted">Unlocks the screens but operator writes will fail. Only if email login is broken.</p>
- <button id="gate-local" type="button" class="quiet">Unlock with local password</button></details></form>
+</form>
 
 <div id="app" style="display:none">
 <div class="panel" id="comp-bar" style="padding:12px 16px;margin:10px 0">
@@ -335,7 +333,6 @@ const API='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
 const KEY='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
 const H={apikey:KEY,'Content-Type':'application/json'};
 const AUTH='https://lugzltdwctjppgmrlrkr.supabase.co/auth/v1/';
-const OP_HASH='ad5b2feea53cab6d51d69626355af13db7dbc6b4ce4f093467e63a7605c1daf4';
 const $=id=>document.getElementById(id);
 const cap=r=>r==='leader'?'Leader':'Follower';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -453,24 +450,18 @@ async function patchComp(patch){ // graceful pre-schema_v3
   noteState();return comp;}}
 function unlockApp(){$('gate').style.display='none';$('app').style.display='block';
  $('statusbar').style.display='flex';updateAuthUI();loadComps().catch(showErr);}
-async function localUnlock(){const ok=await sha($('pw').value)===OP_HASH;$('pw').value='';
- if(ok)unlockApp();else $('gate-msg').textContent='Wrong local password.';}
-$('gate-local').onclick=()=>localUnlock().catch(showErr);
 let gateBusy=false;
 $('gate').onsubmit=async e=>{e.preventDefault();if(gateBusy)return;gateBusy=true;
  const gateBtn=e.target.querySelector('button[type=submit]');gateBtn.disabled=true;
  try{await gateSubmit();}finally{gateBusy=false;gateBtn.disabled=false;}};
 async function gateSubmit(){
  const email=$('gate-email').value.trim(),password=$('pw').value;$('pw').value='';
- if(!email){ // no email: treat as local-password unlock (pre-v4 path)
-  if(await sha(password)===OP_HASH)unlockApp();
-  else $('gate-msg').textContent='Wrong local password. For operator login, enter your email too.';
-  return;}
+ if(!email){ $('gate-msg').textContent='Enter your operator email and password.'; return;}
  $('gate-msg').textContent='Logging in…';
  try{const data=await authPost('token?grant_type=password',{email,password});
   saveSession(data,email);$('gate-msg').textContent='';unlockApp();}
  catch(err){$('gate-msg').textContent='Operator login failed: '+err.message+
-  ' If the operator account does not exist yet, create it in Supabase Dashboard → Authentication → Users (auto-confirm), or unlock with the local password.';}};
+  ' If the operator account does not exist yet, create it in Supabase Dashboard → Authentication → Users (auto-confirm),.';}};
 $('logout').onclick=async()=>{const token=session&&session.access_token;clearSession();
  if(token)try{await authPost('logout',null,token);}catch(e){}
  location.reload();};
