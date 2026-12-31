@@ -367,6 +367,9 @@ async function loadOp(){
       'Dancing round '+curRound+' — scoring opens when the song ends.';
     if(open&&lastOpenRound!==curRound){const first=lastOpenRound===null&&paint.seenOpen!==true;
       lastOpenRound=curRound;resetScores();
+      const pp=pairings&&pairings[curRound];
+      if(pp&&Array.isArray(pp.pairs)){const mine=pp.pairs.find(([l,f])=>me.role==='leader'?l===me.number:f===me.number);
+        if(mine){partner.value=me.role==='leader'?mine[1]:mine[0];validate();}}
       document.getElementById('submitted-card').style.display='none';
       if(paint.initialized){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
         roundBanner.style.background='#e9f6ec';roundBanner.style.padding='10px';roundBanner.style.borderRadius='10px';
