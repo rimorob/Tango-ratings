@@ -866,6 +866,8 @@ async function walkOn(prefix){if(guardMutable('Adding a paper dancer'))return;
  if(!first||!last){alert('Enter first and last name for the paper dancer.');
   $(prefix+(!first?'-first':'-last')).focus();return;}
  const name=first+(middle?' '+middle+'.':'')+' '+last;
+ const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
+ if(existing.length&&Math.max(...existing)>=99){alert('Numbering full for this role (99).');return;}
  const c=await addCompetitor(role,name,'paper');await loadRoster();
  alert(`Added ${cap(c.role)} ${c.number} — ${name}. Hand them ${c.number<=50?'name tag '+(c.role==='leader'?'L':'F')+c.number:'a handwritten tag '+(c.role==='leader'?'L':'F')+c.number+' (printed tags stop at 50)'} + paper score cards + pencil.`);
  if(confirm('Show an identity QR so they can score by phone instead?'))showIdentityLink(c);
