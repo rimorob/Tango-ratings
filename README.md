@@ -30,9 +30,25 @@ dancer on the podium ≈ 91% of the time, vs 0.76 / 73% for a plain
 average. Full method, simulations and deck: see the project notes
 (competitor-judged Jack & Jill scoring system).
 
-Paper score cards are the zero-infrastructure fallback and mirror the
-app: navy LEADER'S CARD / light-green FOLLOWER'S CARD, role pre-printed,
-digit boxes, "write legibly — if we can't read it, it doesn't count."
+Paper score cards are the no-phone fallback: one universal
+mark-the-line business card (Avery 28371/8371) — circle Leader or
+Follower, write your number and your partner's, mark each axis.
+
+## Distributables in this repo
+
+- `deck/` — presentation (36 slides, native PPTX; competitor section
+  slides 14-21)
+- `whitepaper/` — finalized white paper (PDF + LaTeX source + BibTeX);
+  adopted method, median polish (Tukey 1977) as foundation
+- `print/name-tags/` — 100 number-only name tags (L1-L50 navy,
+  F1-F50 green) for 2x4in labels + generator script
+- `print/score-cards/` — universal mark-the-line business cards,
+  print PDF + generator + preview
+- `print/score-cards-8387/`, `print/score-cards-6up/` — earlier
+  digit-box card formats (superseded, kept for reference)
+- `promo/` — Beam promo images (Facebook cover/post, website hero)
+- App at repo root: `index.html` (scoring), `display.html`
+  (projector), `admin.html` (operator); `estimator.R`; `schema*.sql`
 
 ## Architecture
 
@@ -156,9 +172,5 @@ Originally planned (v2):
 
 - Never commit the Supabase secret/service-role key or database
   password. Only the publishable key belongs in `index.html`.
-- The current `anon select` policy lets anyone with the link read
-  scores through the API. The Operator tab is gated by a simple
-  password prompt (hash in page source), which deters casual clicking.
-  Boris accepted the read-only exposure on 2026-12-23: a hacker who
-  can only read does not need fixing for this event. Revisit with
-  Supabase Auth + operator-only read if that changes.
+- Operator writes require Supabase Auth (schema_v4). Dancer-facing
+  inserts are constrained by row-level security; see schema files.
