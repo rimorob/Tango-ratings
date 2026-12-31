@@ -76,6 +76,7 @@
     <div id="axes"></div>
     <button id="submit" disabled>Submit scores</button>
     </div>
+    <div id="submitted-card" style="display:none;margin:16px 0;padding:14px;border:2px solid var(--ok);border-radius:12px;background:#e9f6ec;font-size:17px"></div>
     <div id="msg"></div>
   </section>
 
@@ -104,13 +105,22 @@ let scores={}, submitted=0, busy=false; const scoredThisSession=new Set();
 const axesEl=document.getElementById('axes');
 for(const [key,name,def] of AXES){
   const d=document.createElement('div');d.className='axis';
-  d.innerHTML=`<div class="head"><span class="name">${name}</span><span class="val unset" id="val-${key}">drag to score</span></div><div class="def">${def}</div>
+  d.innerHTML=`<div class="head"><span class="name">${name}</span><span class="val unset" id="val-${key}">drag or type</span>
+  <input type="number" id="num-${key}" min="0" max="10" step="0.1" inputmode="decimal" placeholder="0–10" style="width:76px;font-size:17px;padding:6px;text-align:center"></div><div class="def">${def}</div>
   <input type="range" class="unset" id="rng-${key}" min="0" max="10" step="0.1" value="5">
   <div class="anchors"><span>0 beginner</span><span>5 average</span><span>10 pro</span></div>`;
   axesEl.appendChild(d);
-  const rng=d.querySelector('input'), val=d.querySelector('.val');
-  const set=()=>{scores[key]=parseFloat(rng.value);val.textContent=scores[key].toFixed(1);val.classList.remove('unset');rng.classList.remove('unset');validate();};
-  rng.addEventListener('input',set); rng.addEventListener('change',set);
+  const rng=d.querySelector('input[type=range]'), val=d.querySelector('.val'), numIn=d.querySelector('input[type=number]');
+  const set=v=>{v=Math.max(0,Math.min(10,Math.round(v*10)/10));scores[key]=v;
+    val.textContent=v.toFixed(1);val.classList.remove('unset');rng.classList.remove('unset');
+    rng.value=v;if(document.activeElement!==numIn)numIn.value=v.toFixed(1);validate();};
+  rng.addEventListener('input',()=>set(parseFloat(rng.value)));
+  rng.addEventListener('change',()=>set(parseFloat(rng.value)));
+  numIn.addEventListener('input',()=>{const v=parseFloat(numIn.value);
+    if(isNaN(v)){delete scores[key];val.textContent='drag or type';val.classList.add('unset');validate();return;}
+    if(v>=0&&v<=10)set(v);});
+  numIn.addEventListener('change',()=>{const v=parseFloat(numIn.value);
+    if(!isNaN(v))set(v);});
 }
 const own=document.getElementById('own'), partner=document.getElementById('partner'),
       submit=document.getElementById('submit'), msg=document.getElementById('msg');
@@ -170,7 +180,7 @@ submit.onclick=async()=>{
         msg.className='ok';
         msg.textContent=`Saved ✓ ${role==='leader'?'Leader':'Follower'} ${body.scorer_number} → ${role==='leader'?'Follower':'Leader'} ${body.partner_number}, mean ${mean}. Your submissions so far: ${submitted}`;
         partner.value=''; scores={};
-        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');}
+        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag or type';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');document.getElementById('num-'+k).value='';}
         busy=false; document.querySelectorAll('#view-score input').forEach(i=>i.disabled=false); validate(); return;
       }
       lastErr='server '+r.status;
@@ -335,7 +345,8 @@ async function loadOp(){
   let curRound=comp.current_round, roundOpen=comp.round_open, phase=comp.phase, lastOpenRound=null;
   const resetScores=()=>{partner.value='';scores={};
     document.querySelectorAll('#axes input[type=range]').forEach(r=>{r.value=5;r.classList.add('unset');});
-    document.querySelectorAll('#axes .val').forEach(v=>{v.textContent='drag to score';v.classList.add('unset');});
+    document.querySelectorAll('#axes .val').forEach(v=>{v.textContent='drag or type';v.classList.add('unset');});
+    document.querySelectorAll('#axes input[type=number]').forEach(n=>n.value='');
     msg.textContent='';validate();};
   const paint=()=>{
     const open=phase==='live'&&roundOpen&&curRound>0;
@@ -346,9 +357,20 @@ async function loadOp(){
     w.textContent=phase==='closed'||phase==='published'?'Scoring is closed. Thank you!':
       curRound===0?'Registered ✓ — scoring opens after round 1. Find your partner on the projector.':
       'Dancing round '+curRound+' — scoring opens when the song ends.';
-    if(open&&lastOpenRound!==curRound){lastOpenRound=curRound;resetScores();}
+    if(open&&lastOpenRound!==curRound){const first=lastOpenRound===null&&paint.seenOpen!==true;
+      lastOpenRound=curRound;resetScores();
+      document.getElementById('submitted-card').style.display='none';
+      if(paint.initialized){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+        roundBanner.style.background='#e9f6ec';roundBanner.style.padding='10px';roundBanner.style.borderRadius='10px';
+        roundBanner.textContent='🔔 Round '+curRound+' — scoring is open!';
+        if('Notification' in window&&Notification.permission==='granted'){
+          try{new Notification('Jack & Jill — scoring open',{body:'Round '+curRound+': score your partner now.'});}catch(e){}}}
+      paint.seenOpen=true;}
+    paint.initialized=true;
     if(!open)lastOpenRound=null;};
   paint();
+  document.addEventListener('click',()=>{if('Notification' in window&&Notification.permission==='default')
+    Notification.requestPermission().catch(()=>{});},{once:true});
   setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open,phase&id=eq.${cId}`);
     if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;phase=r[0].phase;paint();}
     const fresh=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
@@ -383,9 +405,15 @@ async function loadOp(){
     try{
       const r=await fetch(API2+'scores_v2',{method:'POST',headers:{...H2,Prefer:'return=minimal'},body:JSON.stringify(body)});
       if(r.ok){submitted++;msg.className='ok';
+        const mean=((body.musicality+body.technique+body.teamwork)/3).toFixed(2);
         msg.textContent=`Saved ✓ Round ${curRound}: you scored ${opp} ${pn}. Submissions so far: ${submitted}`;
+        const card=document.getElementById('submitted-card');card.style.display='';
+        card.innerHTML='<b>✓ Submitted — round '+curRound+'</b><br>'+
+          'You scored <b>'+(opp==='leader'?'Leader':'Follower')+' '+pn+'</b><br>'+
+          'Musicality <b>'+body.musicality.toFixed(1)+'</b> · Technique <b>'+body.technique.toFixed(1)+
+          '</b> · Teamwork <b>'+body.teamwork.toFixed(1)+'</b><br>Mean <b>'+mean+'</b>';
         partner.value='';scores={};
-        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag to score';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');}
+        for(const [k] of AXES){const v=document.getElementById('val-'+k);v.textContent='drag or type';v.classList.add('unset');const r=document.getElementById('rng-'+k);r.value=5;r.classList.add('unset');document.getElementById('num-'+k).value='';}
       }else if(r.status===409){msg.className='err';
         msg.textContent=`Already scored in round ${curRound} — one submission per round. See operator if this is wrong.`;
       }else{msg.className='err';msg.textContent='Server error '+r.status+' — scores kept, try again.';}
