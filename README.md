@@ -97,18 +97,18 @@ Flowchart redesign (built 2026-12-23):
 - admin.html is phase-driven: setup -> checkin -> live -> closed ->
   published -> archived, one primary panel per phase, phase stepper,
   back-a-phase with confirm. Check-in panel with counts, no-show
-  drop, walk-on single add with name + card. Live round lifecycle:
+  drop, individual paper-dancer add. Live round lifecycle:
   start round (dance) -> open scoring -> end & start next; reopen
   round; elapsed/projected-finish clock. Exceptions in Live: manual
-  score entry (dead phone/paper/late/correction), walk-on,
-  drop/reissue. Void sets scores_v2.voided and frees the slot for a
+  score entry (dead phone/paper/late/correction), paper dancer,
+  drop/identity-link. Void sets scores_v2.voided and frees the slot for a
   corrected score. Publish only from closed (override confirm),
   supersede confirm, then export/archive prompts. Scores list is
   filterable, all rows. Rankings sanity flags + rankings CSV.
 - index.html competition mode (?c=): identity restored from stored
-  credential token; without a token submission is blocked ("scan
-  your credential card"); Operator tab and role/own-number entry
-  hidden.
+  token (from self-registration); without a token submission is
+  blocked ("register via the QR code at check-in"); Operator tab and
+  role/own-number entry hidden.
 - registration routes (2026-12-31): phone
   self-registration — projector shows a registration QR during
   setup/check-in (display.html?c=<id>), dancer scans
@@ -116,11 +116,13 @@ Flowchart redesign (built 2026-12-23):
   register_dancer RPC assigns the next number in that role (cap 50
   active per role, setup/checkin phase only) and the phone keeps the
   token; re-scanning on the same phone shows the existing identity.
-  No-phone dancers: operator registers them as a paper walk-on in
-  admin (next number, same pool), hands over the matching name tag
-  and paper score cards; scores entered manually. Bulk-add +
-  credential cards remain as the pre-printed route. Roster shows
-  phone/paper/operator per dancer (competitors.registration).
+  No-phone dancers: operator adds them individually as a paper
+  dancer in admin (first/last name + optional middle initial, next
+  number, same pool), hands over the matching name tag and paper
+  score cards; scores entered manually. No pre-generated roster:
+  every dancer is added individually, by QR self-registration or by
+  the operator. Roster shows phone/paper per dancer
+  (competitors.registration).
 - display.html?c=<id>: footer round buttons hidden (admin controls
   rounds); display.html?c=<id>&results=1: projector results view,
   latest published batch, navy/green columns.
@@ -134,11 +136,11 @@ Flowchart redesign (built 2026-12-23):
 
 Competition mode (built 2026-12-23):
 - admin.html: password-gated competition admin — create/archive/
-  delete-empty competitions, bulk-add competitors with printable
-  personal credential cards, drop/restore, reissue lost cards,
+  delete-empty competitions, individual paper-dancer adds,
+  drop/restore, identity-link recovery,
   round open/end/next, live scores, void (originals immutable),
   estimator rankings + publish to rankings table, CSV export
-- index.html?c=<id>&t=<token>: personal-card mode, identity locked,
+- index.html?c=<id>&t=<token>: identity-link mode, identity locked,
   roster validation, one submission per round enforced by unique
   constraint; display.html?c=<id> projector follows admin round state
 - tables: competitions, competitors, scores_v2 (append-only),
@@ -146,7 +148,7 @@ Competition mode (built 2026-12-23):
 
 Originally planned (v2):
 - `competitions` and `competitors` tables; create/archive/delete
-  competitions, add/drop/edit competitors, check-in, bulk add
+  competitions, add/drop/edit competitors, check-in
 - open/close scoring per competition; per-competition QR/link
 - per-round QR codes (Boris, 2026-12-23): admin displays a QR per
   round, with leader/follower variants, encoding competition + round
@@ -156,15 +158,14 @@ Originally planned (v2):
   are accepted only while that round is open. One admin suffices if
   the codes are projected or shown on signs per side of the floor;
   two admins only if the floor is split.
-- personal credential cards (Boris, 2026-12-23, approved): each
-  dancer gets a pre-printed card with their number and a QR encoding
-  a unique secret token tied to that competitor. Scanning it once at
-  check-in locks identity (role + number) on their phone; typed
-  own-number goes away. Only a token hash is stored; a lost card is
-  revoked and reissued. Combined with the per-round projector QR
-  (presence in the room, round open), this is the two-factor design.
-  Paper score cards remain the no-phone fallback, entered by the
-  operator under the dancer's identity.
+- identity tokens: self-registration generates a unique secret token
+  on the dancer's phone (only its hash is stored), locking identity
+  (role + number); typed own-number goes away. The operator can issue
+  a replacement identity link (old token revoked) for a lost/dead
+  phone. Combined with the per-round projector QR (presence in the
+  room, round open), this is the two-factor design. Paper score
+  cards remain the no-phone fallback, entered by the operator under
+  the dancer's identity.
 - roster validation (partner must exist, opposite role)
 - operator login (Supabase Auth); operator-only read so scores stay
   sealed; void/edit a submission with audit trail
