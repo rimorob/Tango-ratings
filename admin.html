@@ -192,7 +192,7 @@
 <details class="panel" id="panel-checkin">
  <summary>2 · Check-in — registration, paper dancers, roster</summary>
  <div id="checkin-counts" style="font-weight:700"></div>
- <p class="muted">Phone registration: dancers scan the projector QR (display page shows it during setup/check-in), tap Leader/Follower, and get their number. Registration link: <span id="reg-link"></span>. No phone: register them below as a walk-on (paper) and hand them the matching name tag + score cards.</p>
+ <p class="muted">Phone registration: dancers scan the projector QR (display page shows it during setup/check-in), tap Leader/Follower, and get their number. Registration link: <span id="reg-link"></span>. No phone: register them below as a paper dancer and hand them the matching name tag + score cards + pencil. Late arrivals after check-in closes: phone registration is closed — add them here (or Exceptions → paper dancer), then optionally show an identity link so they can score by phone.</p>
  <div id="not-checked" class="muted"></div>
  <div class="row" style="margin:10px 0">
   <button id="drop-noshows">Drop all no-shows</button>
@@ -253,6 +253,7 @@
  <details class="exc" id="exceptions">
   <summary>Exceptions — manual entry, paper dancer, drop / identity link</summary>
   <h3>Manual score entry (dead phone, paper, late, correction)</h3>
+  <p class="muted">Collect paper cards every round into the envelope before opening the next round; enter them here (blank score = error, never 0; pairing mismatch asks to confirm).</p>
   <div class="row">
    <button type="button" id="man-role-leader" class="chip leader" style="border:2px solid var(--navy);cursor:pointer">Leader</button>
    <button type="button" id="man-role-follower" class="chip follower" style="border:2px solid transparent;cursor:pointer">Follower</button>
@@ -603,7 +604,7 @@ function renderPairings(){const box=$('pairings');if(!box||!comp)return;
   p.pairs.map(([l,f])=>`<span>${chip('leader',l)} + ${chip('follower',f)}${seenBefore.has(l+'-'+f)?' <span class="muted">↻ repeat</span>':''}</span>`).join('')+'</div>'+
   `<div class="muted" style="margin-top:6px">${p.pairs.length} pairs · ${p.sit?p.sit.length:0} sit out · ${p.repeats||0} repeats · `+
   (pairingsLocalOnly?'⚠ NOT on projector (schema_v6 not run)':
-   comp.round_open?'projector showing scoring QRs':'projecting on display ✓')+
+   comp.round_open?'projector showing pairings + scoring-open note':'projecting on display ✓')+
   (p.at?' · generated '+new Date(p.at).toLocaleTimeString():'')+'</div>';
  renderNextPairings();}
 function renderByes(){const sel=$('bye-comp');if(!sel||!comp)return;
@@ -866,7 +867,8 @@ async function walkOn(prefix){if(guardMutable('Adding a paper dancer'))return;
   $(prefix+(!first?'-first':'-last')).focus();return;}
  const name=first+(middle?' '+middle+'.':'')+' '+last;
  const c=await addCompetitor(role,name,'paper');await loadRoster();
- alert(`Added ${cap(c.role)} ${c.number} — ${name}. Hand them name tag ${c.role==='leader'?'L':'F'}${c.number} + paper score cards.`);
+ alert(`Added ${cap(c.role)} ${c.number} — ${name}. Hand them ${c.number<=50?'name tag '+(c.role==='leader'?'L':'F')+c.number:'a handwritten tag '+(c.role==='leader'?'L':'F')+c.number+' (printed tags stop at 50)'} + paper score cards + pencil.`);
+ if(confirm('Show an identity QR so they can score by phone instead?'))showIdentityLink(c);
  for(const f of ['first','middle','last'])$(prefix+'-'+f).value='';}
 $('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk'));
 $('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2'));
