@@ -136,6 +136,7 @@ document.getElementById('role-follower').onclick=()=>setRole('follower');
 const params=new URLSearchParams(location.search);
 const COMP_MODE=!!params.get('c');
 if(COMP_MODE){
+  document.getElementById('score-controls').style.display='none';
   document.querySelector('.tabs').style.display='none';
   document.querySelector('.roles').style.display='none';
   document.getElementById('lbl-own').style.display='none';
@@ -353,6 +354,8 @@ async function loadOp(){
     roundBanner.textContent=curRound===0?'Waiting for round 1':
       `Round ${curRound} of ${comp.dances} — ${open?'scoring open':'dancing / scoring closed'}`;
     document.getElementById('score-controls').style.display=open?'':'none';
+    document.querySelectorAll('#score-controls input').forEach(i=>i.disabled=!open||busy);
+    if(!open)submit.disabled=true;
     const w=document.getElementById('score-waiting');w.style.display=open?'none':'';
     w.textContent=phase==='closed'||phase==='published'?'Scoring is closed. Thank you!':
       curRound===0?'Registered ✓ — scoring opens after round 1. Find your partner on the projector.':
