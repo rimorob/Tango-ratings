@@ -245,6 +245,56 @@ async function loadOp(){
     validate();
     fetch(API2+'competitors?id=eq.'+me.id,{method:'PATCH',headers:H2,body:JSON.stringify({checked_in:true})});
   }
+  if(!me&&params.get('register')==='1'&&!params.get('t')){
+    // QR self-registration: tap a role, get the next number in it.
+    // Identity token is generated on this phone; only its hash is sent.
+    submit.disabled=true;
+    const box=document.createElement('div');
+    box.innerHTML='<div style="text-align:center;font-weight:800;font-size:22px;margin:10px 0">Register</div>'+
+      '<p style="text-align:center" class="note">Tap your role. You get your number, then grab the matching name tag.</p>'+
+      '<div class="roles"><div class="role leader" id="reg-leader"><div class="big">LEADER</div><div class="small">I will lead</div></div>'+
+      '<div class="role follower" id="reg-follower"><div class="big">FOLLOWER</div><div class="small">I will follow</div></div></div>'+
+      '<label for="reg-name">Name (optional)</label>'+
+      '<input id="reg-name" type="text" autocomplete="name" maxlength="60" style="width:100%;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px">';
+    document.getElementById('view-score').prepend(box);
+    msg.className='';msg.textContent='';
+    let regBusy=false;
+    const register=async r=>{
+      if(regBusy)return;regBusy=true;
+      box.querySelectorAll('.role').forEach(b=>b.style.opacity='.5');
+      msg.className='';msg.textContent='Registering…';
+      try{
+        const t=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+        const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));
+        const hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+        const name=document.getElementById('reg-name').value.trim();
+        const resp=await fetch(API2+'rpc/register_dancer',{method:'POST',headers:H2,
+          body:JSON.stringify({p_competition:+cId,p_role:r,p_name:name||null,p_token_hash:hash})});
+        const data=await resp.json().catch(()=>null);
+        if(!resp.ok){
+          const m=(data&&data.message)||'';
+          throw new Error(/registration closed/.test(m)?'Registration is closed — see the operator.':
+            /registration full/.test(m)?'Registration is full for this role — see the operator.':
+            'Registration is not open yet — see the operator.');
+        }
+        const row=Array.isArray(data)?data[0]:data;
+        try{localStorage.setItem('jj-token-'+cId,t);}catch(e){}
+        box.innerHTML='<div style="text-align:center;margin:18px 0">'+
+          '<div style="letter-spacing:.14em;font-weight:700;color:var(--mut)">YOU ARE</div>'+
+          '<div style="font-size:34px;font-weight:900">a '+(r==='leader'?'Leader':'Follower')+' — number '+row.number+'</div>'+
+          '<p style="font-size:19px">Grab name tag <b>'+(r==='leader'?'L':'F')+row.number+'</b>, then keep this page open.</p></div>';
+        msg.className='ok';msg.textContent='Registered ✓';
+        setTimeout(()=>{location.href=location.pathname+'?c='+cId;},2500);
+      }catch(e){
+        regBusy=false;
+        box.querySelectorAll('.role').forEach(b=>b.style.opacity='');
+        msg.className='err';msg.textContent=e.message;
+      }
+    };
+    document.getElementById('reg-leader').onclick=()=>register('leader');
+    document.getElementById('reg-follower').onclick=()=>register('follower');
+    return;
+  }
   if(!me){msg.className='err';
     msg.textContent='Scan your credential card to score. If you already scanned it on this phone, see the operator.';
     submit.disabled=true;
