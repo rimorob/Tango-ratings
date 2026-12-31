@@ -535,16 +535,20 @@ function renderPhase(){const ph=phase(),idx=PHASES.indexOf(ph);
  if(ph!==renderPhase.lastPhase||(comp&&comp.id!==renderPhase.lastCompId))renderPhase.touched=false;
  renderPhase.lastPhase=ph;renderPhase.lastCompId=comp?comp.id:null;
  $('phasebar').innerHTML=PHASES.map((p,i)=>
-  `<span class="${p===ph?'on':i<idx?'done':''}">${PHASE_LABEL[p]}</span>`).join('');
+  `<button type="button" class="quiet" style="margin-right:6px;${p===ph?'font-weight:900;border-color:var(--navy)':''}" onclick="openPanel('${p}')">${PHASE_LABEL[p]}</button>`).join('');
  $('sb-phase').textContent=comp?PHASE_LABEL[ph]:'';
  const panelFor={setup:'panel-setup',checkin:'panel-checkin',live:'panel-live',
   closed:'panel-results',published:'panel-results',archived:'panel-results'};
- for(const id of ['panel-setup','panel-checkin','panel-live','panel-results']){
+ window.openPanel=p=>{const map={setup:'panel-setup',checkin:'panel-checkin',live:'panel-live',closed:'panel-results',published:'panel-results',archived:'panel-results'};
+ const el=$(map[p]);if(el){renderPhase.touched=true;el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}};
+for(const id of ['panel-setup','panel-checkin','panel-live','panel-results']){
   const el=$(id);el.classList.toggle('primary',panelFor[ph]===id);
   if(!renderPhase.touched||phaseChanged)el.open=(panelFor[ph]===id);}
  if(phaseChanged){const el=$(panelFor[ph]);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
  $('phase-back').disabled=!comp||idx===0;
  $('after-publish').style.display=(ph==='published')?'block':'none';}
+window.openPanel=p=>{const map={setup:'panel-setup',checkin:'panel-checkin',live:'panel-live',closed:'panel-results',published:'panel-results',archived:'panel-results'};
+ const el=$(map[p]);if(el){renderPhase.touched=true;el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}};
 for(const id of ['panel-setup','panel-checkin','panel-live','panel-results'])
  document.addEventListener('DOMContentLoaded',()=>{const el=$(id);
   if(el)el.addEventListener('toggle',()=>{renderPhase.touched=true;});});
