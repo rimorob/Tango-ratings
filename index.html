@@ -343,7 +343,7 @@ async function loadOp(){
   const roundBanner=document.createElement('div');
   roundBanner.style.cssText='text-align:center;font-weight:700;margin:4px 0';
   document.getElementById('view-score').prepend(roundBanner);
-  let curRound=comp.current_round, roundOpen=comp.round_open, phase=comp.phase, lastOpenRound=null, pairings=comp.pairings||{};
+  let curRound=comp.current_round, roundOpen=comp.round_open, phase=comp.phase, lastOpenRound=null, pairings=comp.pairings||{}, submittedRound=null;
   const resetScores=()=>{partner.value='';scores={};
     document.querySelectorAll('#axes input[type=range]').forEach(r=>{r.value=5;r.classList.add('unset');});
     document.querySelectorAll('#axes .val').forEach(v=>{v.textContent='drag or type';v.classList.add('unset');});
@@ -352,14 +352,16 @@ async function loadOp(){
   const paint=()=>{
     const p=pairings&&pairings[curRound];
     const bye=!!(p&&Array.isArray(p.sit)&&p.sit.some(([r,n])=>r===me.role&&n===me.number));
-    const open=phase==='live'&&roundOpen&&curRound>0&&!bye;
+    const done=submittedRound===curRound&&curRound>0;
+    const open=phase==='live'&&roundOpen&&curRound>0&&!bye&&!done;
     roundBanner.textContent=curRound===0?'Waiting for round 1':
       `Round ${curRound} of ${comp.dances} — ${open?'scoring open':'dancing / scoring closed'}`;
     document.getElementById('score-controls').style.display=open?'':'none';
     document.querySelectorAll('#score-controls input').forEach(i=>i.disabled=!open||busy);
     if(!open)submit.disabled=true;
     const w=document.getElementById('score-waiting');w.style.display=open?'none':'';
-    w.textContent=bye&&curRound>0?'You have a bye this round — sit out round '+curRound+', no scoring. Enjoy the song!':
+    w.textContent=done?'✓ Done for round '+curRound+' — score submitted.':
+      bye&&curRound>0?'You have a bye this round — sit out round '+curRound+', no scoring. Enjoy the song!':
       phase==='closed'||phase==='published'?'Scoring is closed. Thank you!':
       curRound===0?'Registered ✓ — scoring opens after round 1. Find your partner on the projector.':
       'Dancing round '+curRound+' — scoring opens when the song ends.';
@@ -410,7 +412,7 @@ async function loadOp(){
       client_uuid:(crypto.randomUUID?crypto.randomUUID():'u'+Date.now())};
     try{
       const r=await fetch(API2+'scores_v2',{method:'POST',headers:{...H2,Prefer:'return=minimal'},body:JSON.stringify(body)});
-      if(r.ok){submitted++;msg.className='ok';
+      if(r.ok){submitted++;submittedRound=curRound;msg.className='ok';
         const mean=((body.musicality+body.technique+body.teamwork)/3).toFixed(2);
         msg.textContent=`Saved ✓ Round ${curRound}: you scored ${opp} ${pn}. Submissions so far: ${submitted}`;
         const card=document.getElementById('submitted-card');card.style.display='';
@@ -424,7 +426,7 @@ async function loadOp(){
         msg.textContent=`Already scored in round ${curRound} — one submission per round. See operator if this is wrong.`;
       }else{msg.className='err';msg.textContent='Server error '+r.status+' — scores kept, try again.';}
     }catch(e){msg.className='err';msg.textContent='Network error — scores kept, try again.';}
-    busy=false;document.querySelectorAll('#view-score input:not(#own)').forEach(i=>i.disabled=false);validate();
+    busy=false;document.querySelectorAll('#view-score input:not(#own)').forEach(i=>i.disabled=false);validate();paint();
   };
 })();
 </script>
