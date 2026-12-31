@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <title>Tango Ratings — Admin</title>
 <style>
- :root{--navy:#1b2a6b;--green-bg:#dff0e2;--green-ink:#14532d;--cream:#faf7f2;--line:#e5e0d8;--mut:#666;--err:#b3261e;--amber:#fff4d6;--amber-line:#e0a800}
+ :root{--navy:#1b2a6b;--green-bg:#dff0e2;--navy-bg:#e3e7f5;--green-ink:#14532d;--cream:#faf7f2;--line:#e5e0d8;--mut:#666;--err:#b3261e;--amber:#fff4d6;--amber-line:#e0a800}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
  :root{--sbh:52px}
  body{font-family:-apple-system,system-ui,sans-serif;margin:0;background:var(--cream);color:#111}
@@ -60,7 +60,7 @@
  .card .qrbox{background:#fff;border-radius:10px;padding:8px;display:inline-block;line-height:0}
  .card img{width:1.7in;height:1.7in}
  .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700}
- .chip.leader{background:var(--navy);color:#fff}.chip.follower{background:var(--green-bg);color:var(--green-ink)}
+ .chip.leader{background:var(--navy-bg);color:var(--navy);border:1.5px solid var(--navy)}.chip.follower{background:var(--green-bg);color:var(--green-ink);border:1.5px solid var(--green-ink)}
  #counts{font-size:19px} #missing{font-size:16px;color:#222;margin-top:4px}
  #round-clock{font-size:14px;color:#444}
  .sitrow{background:var(--amber);border:1.5px solid var(--amber-line);border-radius:9px;padding:8px 12px;font-weight:700;margin-bottom:8px}
@@ -921,7 +921,8 @@ function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  <td>${c.registration==='phone'?'📱 phone':c.registration==='paper'?'✏️ paper':'operator'}</td>
  <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
  <td class="col-active">${c.active?'yes':'dropped'}</td>
- <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
+ <td><button class="small quiet" onclick="editC(${c.id})">Edit</button>
+ <button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
  <button class="small quiet col-reissue" onclick="reissue(${c.id})">Identity link</button></td></tr>`).join('')+
  '</tbody></table></div>';}
 $('roster-filter').oninput=()=>renderRoster();
@@ -929,6 +930,30 @@ window.toggleCheckin=async id=>{if(inlineBusy)return;inlineBusy=true;
  try{if(guardMutable('Check-in toggle'))return;const c=competitors.find(x=>x.id===id);if(!c)return;
   await api('competitors?id=eq.'+id,'PATCH',{checked_in:!c.checked_in});
   await loadRoster();}catch(e){showErr(e);}finally{inlineBusy=false;}};
+window.editC=async id=>{if(inlineBusy)return;inlineBusy=true;
+ try{if(guardMutable('Editing a dancer'))return;const c=competitors.find(x=>x.id===id);if(!c)return;
+  const name=prompt('Name (First M. Last):',c.name||'');if(name===null)return;
+  if(name.trim().length<3){alert('Name too short.');return;}
+  const roleIn=prompt('Role — leader or follower:',c.role);if(roleIn===null)return;
+  const role=roleIn.trim().toLowerCase();
+  if(role!=='leader'&&role!=='follower'){alert('Role must be leader or follower.');return;}
+  let number=c.number;
+  if(role!==c.role){
+   const taken=new Set(competitors.filter(x=>x.role===role&&x.id!==id).map(x=>x.number));
+   if(taken.has(number)){number=1;while(taken.has(number))number++;}
+   if(!confirm(`Change ${c.name||''} to ${cap(role)} ${number}? Name tag becomes ${role==='leader'?'L':'F'}${number}.`))return;}
+  const numIn=prompt('Number:',String(number));if(numIn===null)return;
+  number=parseInt(numIn,10);
+  if(!number||number<1||number>99){alert('Number must be 1-99.');return;}
+  if(competitors.some(x=>x.role===role&&x.number===number&&x.id!==id)){
+   alert(cap(role)+' '+number+' is already taken.');return;}
+  const viaIn=prompt('Registered via — phone or paper:',c.registration==='phone'?'phone':'paper');
+  if(viaIn===null)return;const via=viaIn.trim().toLowerCase();
+  if(via!=='phone'&&via!=='paper'){alert('Via must be phone or paper.');return;}
+  await api('competitors?id=eq.'+id,'PATCH',{name:name.trim(),role,number,registration:via});
+  await loadRoster();
+  alert(`Saved: ${cap(role)} ${number} — ${name.trim()} (${via}). Tag ${role==='leader'?'L':'F'}${number}.`);
+ }catch(e){showErr(e);}finally{inlineBusy=false;}};
 window.dropC=async id=>{if(inlineBusy)return;inlineBusy=true;try{await dropC_(id);}finally{inlineBusy=false;}};
 async function dropC_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
  if(guardMutable('Drop / restore'))return;
