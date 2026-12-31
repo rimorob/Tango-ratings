@@ -239,8 +239,12 @@ async function loadOp(){
     document.querySelectorAll('#role-leader,#role-follower').forEach(b=>b.disabled=true);
     own.disabled=true;
     const b=document.createElement('div');
-    b.style.cssText='text-align:center;font-weight:800;font-size:19px;margin:8px 0';
-    b.textContent=`You are a ${me.role==='leader'?'Leader':'Follower'} scoring a ${me.role==='leader'?'Follower':'Leader'} — your number ${me.number}`;
+    const tag=(me.role==='leader'?'L':'F')+me.number;
+    b.style.cssText='text-align:center;margin:8px 0;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0';
+    b.innerHTML='<span style="display:inline-block;font-weight:900;font-size:30px;padding:2px 18px;border:3px solid '+
+      (me.role==='leader'?'#1b2a6b':'#2e7d32')+';border-radius:12px;color:'+(me.role==='leader'?'#1b2a6b':'#2e7d32')+'">'+tag+'</span>'+
+      '<div style="font-weight:700;font-size:16px;margin-top:4px">You are a '+(me.role==='leader'?'Leader':'Follower')+
+      ' scoring a '+(me.role==='leader'?'Follower':'Leader')+' — your number is '+me.number+'</div>';
     document.getElementById('view-score').prepend(b);
     validate();
     fetch(API2+'competitors?id=eq.'+me.id,{method:'PATCH',headers:H2,body:JSON.stringify({checked_in:true})});
