@@ -22,7 +22,7 @@ def draw_card(d, x0, y0):
     d.text((X(2.55), Y(0.12)), '(circle one)', fill='black', font=font(8))
     d.text((X(0.12), Y(0.50)), 'My number', fill='black', font=font(9))
     boxes(0.95, 0.46, 2)
-    d.text((X(1.85), Y(0.50)), 'Scoring #', fill='black', font=font(9))
+    d.text((X(1.80), Y(0.50)), 'Scoring for', fill='black', font=font(9))
     boxes(2.62, 0.46, 2)
     axes = [('Musicality', 'timing, phrasing, pauses'),
             ('Technique', 'balance, walk, embrace, clarity'),
