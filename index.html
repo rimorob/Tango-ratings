@@ -69,10 +69,13 @@
     </div>
     <label id="lbl-own" for="own">Your number</label>
     <input id="own" type="number" inputmode="numeric" min="1" max="99" placeholder="–">
+    <div id="score-waiting" style="display:none;text-align:center;font-size:20px;font-weight:800;margin:28px 0"></div>
+    <div id="score-controls">
     <label id="lbl-partner" for="partner">Partner you scored — number</label>
     <input id="partner" type="number" inputmode="numeric" min="1" max="99" placeholder="–">
     <div id="axes"></div>
     <button id="submit" disabled>Submit scores</button>
+    </div>
     <div id="msg"></div>
   </section>
 
@@ -329,19 +332,32 @@ async function loadOp(){
   const roundBanner=document.createElement('div');
   roundBanner.style.cssText='text-align:center;font-weight:700;margin:4px 0';
   document.getElementById('view-score').prepend(roundBanner);
-  let curRound=comp.current_round, roundOpen=comp.round_open;
-  const paint=()=>{roundBanner.textContent=curRound===0?'Waiting for round 1':
-    `Round ${curRound} of ${comp.dances} — ${roundOpen?'scoring open':'dancing / scoring closed'}`;};
+  let curRound=comp.current_round, roundOpen=comp.round_open, phase=comp.phase, lastOpenRound=null;
+  const resetScores=()=>{partner.value='';scores={};
+    document.querySelectorAll('#axes input[type=range]').forEach(r=>{r.value=5;r.classList.add('unset');});
+    document.querySelectorAll('#axes .val').forEach(v=>{v.textContent='drag to score';v.classList.add('unset');});
+    msg.textContent='';validate();};
+  const paint=()=>{
+    const open=phase==='live'&&roundOpen&&curRound>0;
+    roundBanner.textContent=curRound===0?'Waiting for round 1':
+      `Round ${curRound} of ${comp.dances} — ${open?'scoring open':'dancing / scoring closed'}`;
+    document.getElementById('score-controls').style.display=open?'':'none';
+    const w=document.getElementById('score-waiting');w.style.display=open?'none':'';
+    w.textContent=phase==='closed'||phase==='published'?'Scoring is closed. Thank you!':
+      curRound===0?'Registered ✓ — scoring opens after round 1. Find your partner on the projector.':
+      'Dancing round '+curRound+' — scoring opens when the song ends.';
+    if(open&&lastOpenRound!==curRound){lastOpenRound=curRound;resetScores();}
+    if(!open)lastOpenRound=null;};
   paint();
-  setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open&id=eq.${cId}`);
-    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;paint();}
+  setInterval(async()=>{const r=await get(`competitions?select=current_round,round_open,phase&id=eq.${cId}`);
+    if(r[0]){curRound=r[0].current_round;roundOpen=r[0].round_open;phase=r[0].phase;paint();}
     const fresh=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
     if(fresh.length)roster.splice(0,roster.length,...fresh);},5000);
   submit.onclick=async()=>{
     if(busy)return;busy=true;validate();
-    try{const r=await get(`competitions?select=current_round,round_open&id=eq.${cId}`);
+    try{const r=await get(`competitions?select=current_round,round_open,phase&id=eq.${cId}`);
      if(r[0]){const changed=r[0].current_round!==curRound;
-      curRound=r[0].current_round;roundOpen=r[0].round_open;paint();
+      curRound=r[0].current_round;roundOpen=r[0].round_open;phase=r[0].phase;paint();
       if(changed){msg.className='err';msg.textContent='Round changed to '+curRound+' — check this is the partner you just danced with, then submit again.';
        busy=false;validate();return;}}}catch(e){}
     busy=false;
