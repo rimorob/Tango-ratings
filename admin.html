@@ -127,7 +127,7 @@
    #errbar button{min-height:36px}
  }
  @media print{#statusbar,.wrap h1,#gate,#phasebar,#phase-back,#panel-setup,#panel-checkin,#panel-live,#panel-results,#errbar{display:none!important}
-   #cards-overlay{display:block!important;position:static;background:none;padding:0} #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#print-cards,#cards-done{display:none!important}
+   #cards-overlay{display:block!important;position:static;background:none;padding:0} #cards-panel{border:0} #cards-panel h2,#cards-panel .warn,#cards-done{display:none!important}
    .card{width:3.4in;page-break-inside:avoid}}
 </style></head><body>
 <div id="statusbar" style="display:none">
@@ -159,18 +159,18 @@
 <button id="phase-back" class="quiet">← Back a phase</button></div>
 
 <details class="panel" id="panel-setup">
- <summary>1 · Setup — competition, roster, cards</summary>
+ <summary>1 · Setup — competition &amp; registration</summary>
  <h3>Current competition</h3>
  <div class="row"><select id="comp-sel"></select>
   <button id="comp-rename" class="quiet">Rename</button><span id="comp-links"></span></div>
  <p class="muted">One name per competition; duplicate names are blocked. Create new competitions with “+ New competition” in the bar above.</p>
- <h3>Competitors (bulk add)</h3>
- <div class="row">
-  <label>Leaders <input id="n-leader" type="number" value="20" min="0" max="99" style="width:64px"></label>
-  <label>Followers <input id="n-follower" type="number" value="20" min="0" max="99" style="width:64px"></label>
-  <button id="bulk-add">Add competitors + generate cards</button>
-  <span class="muted" id="roster-size"></span>
- </div>
+ <h3>Registration</h3>
+ <p class="muted">No pre-generated roster: every dancer is added individually.
+ Phone: scan the projector registration QR during setup/check-in
+ (link: <span id="reg-link-setup"></span>), enter first/last name
+ (+ optional middle initial), tap Leader/Follower, get their number.
+ No phone: add them individually as a paper dancer in Check-in below.
+ <span class="muted" id="roster-size"></span></p>
  <details class="exc"><summary>How many rounds? (simulation, pre-event)</summary>
  <div class="row">
   <label>Leaders <input id="sim-leader" type="number" value="20" min="4" max="99" style="width:64px"></label>
@@ -190,7 +190,7 @@
 </details>
 
 <details class="panel" id="panel-checkin">
- <summary>2 · Check-in — hand out cards, drop no-shows, walk-ons</summary>
+ <summary>2 · Check-in — registration, paper dancers, roster</summary>
  <div id="checkin-counts" style="font-weight:700"></div>
  <p class="muted">Phone registration: dancers scan the projector QR (display page shows it during setup/check-in), tap Leader/Follower, and get their number. Registration link: <span id="reg-link"></span>. No phone: register them below as a walk-on (paper) and hand them the matching name tag + score cards.</p>
  <div id="not-checked" class="muted"></div>
@@ -200,8 +200,10 @@
  <h3>Walk-on / paper registration (single add)</h3>
  <div class="row">
   <select id="walk-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
-  <input id="walk-name" placeholder="Name (optional)" size="20">
-  <button id="walk-add">Add paper dancer + show card</button>
+  <input id="walk-first" placeholder="First name" size="14" autocomplete="off">
+  <input id="walk-middle" placeholder="M.I." size="3" maxlength="1" autocomplete="off">
+  <input id="walk-last" placeholder="Last name" size="14" autocomplete="off">
+  <button id="walk-add">Add paper dancer</button>
  </div>
  <h3>Roster</h3>
  <div class="row"><input id="roster-filter" placeholder="Filter roster (name or number)" size="28"></div>
@@ -249,7 +251,7 @@
  </div>
 
  <details class="exc" id="exceptions">
-  <summary>Exceptions — manual entry, walk-on, drop / reissue</summary>
+  <summary>Exceptions — manual entry, paper dancer, drop / identity link</summary>
   <h3>Manual score entry (dead phone, paper, late, correction)</h3>
   <div class="row">
    <button type="button" id="man-role-leader" class="chip leader" style="border:2px solid var(--navy);cursor:pointer">Leader</button>
@@ -269,15 +271,17 @@
   <h3>Walk-on</h3>
   <div class="row">
    <select id="walk2-role"><option value="leader">Leader</option><option value="follower">Follower</option></select>
-   <input id="walk2-name" placeholder="Name (optional)" size="20">
-   <button id="walk2-add">Add walk-on + show card</button>
+   <input id="walk2-first" placeholder="First name" size="14" autocomplete="off">
+   <input id="walk2-middle" placeholder="M.I." size="3" maxlength="1" autocomplete="off">
+   <input id="walk2-last" placeholder="Last name" size="14" autocomplete="off">
+   <button id="walk2-add">Add paper dancer</button>
    <span class="muted">Joins from the next round.</span>
   </div>
-  <h3>Drop / reissue</h3>
+  <h3>Drop / identity link</h3>
   <div class="row">
    <select id="exc-comp"></select>
    <button id="exc-drop" class="quiet">Drop / restore</button>
-   <button id="exc-reissue" class="quiet">Reissue card</button>
+   <button id="exc-reissue" class="quiet">New identity link</button>
   </div>
  </details>
 
@@ -291,11 +295,11 @@
 </details>
 
 <div id="cards-overlay"><div class="sheet" id="cards-panel">
- <h2>Credential cards</h2>
- <div class="warn">Shown once — only token hashes are stored. Print or save these now.
-  Lost cards must be reissued one by one.</div>
- <div class="row"><button class="primary" id="print-cards">Print cards</button>
- <button id="cards-done">Done — back to controls</button></div>
+ <h2>Identity link</h2>
+ <div class="warn">Shown once — only the token hash is stored. The dancer scans
+  this QR (or opens the link) to put their identity on their phone.
+  Any previous identity link for this dancer stops working.</div>
+ <div class="row"><button class="primary" id="cards-done">Done — back to controls</button></div>
  <div id="cards"></div>
 </div></div>
 
@@ -483,7 +487,7 @@ async function loadComps(){comps=await api('competitions?select=*&order=id.desc'
   $('cards-overlay').style.display='none';$('cards').innerHTML='';$('sim-out').innerHTML='';
   $('checkin-counts').textContent='';$('not-checked').textContent='';
   invalidateRankings();renderPhase();
-  ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=true);
+  ['comp-archive','comp-delete','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=true);
   return;}
  $('comp-sel').value=(comp&&comps.some(c=>c.id===comp.id))?comp.id:comps.find(c=>!c.archived)?.id??comps[0].id;
  $('comp-sel2').value=$('comp-sel').value;
@@ -492,7 +496,7 @@ let selectGen=0;
 async function selectComp(){const gen=++selectGen;
  comp=comps.find(c=>c.id==$('comp-sel').value);invalidateRankings();renderPhase.touched=false;
  if(comp)$('comp-sel2').value=comp.id;
- ['comp-archive','comp-delete','bulk-add','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=false);
+ ['comp-archive','comp-delete','dances-set','rank-compute','csv','csv-rank','to-checkin','close-checkin','drop-noshows'].forEach(id=>$(id).disabled=false);
  $('dances-live').value=comp.dances;
  $('comp-archive').textContent=comp.archived?'Unarchive':'Archive';
  $('comp-links').innerHTML=[['Scoring page','index.html'],['Projector page','display.html'],
@@ -684,10 +688,9 @@ function renderLive(){if(!comp)return;
  $('not-checked').textContent=notChk.length?
   'Not checked in: '+notChk.map(c=>cap(c.role)+' '+c.number+(c.name?' ('+c.name+')':'')).join(', '):
   'Everyone active has checked in.';
- {const rl=$('reg-link');if(rl&&comp){const u=location.origin+location.pathname.replace('admin.html','index.html')+'?c='+comp.id+'&register=1';
-   rl.innerHTML='<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>';}}
+ {const u=comp?location.origin+location.pathname.replace('admin.html','index.html')+'?c='+comp.id+'&register=1':'';
+   for(const id of ['reg-link','reg-link-setup']){const rl=$(id);if(rl&&comp)rl.innerHTML='<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>';}}
  $('drop-noshows').disabled=ro||!notChk.length;
- $('bulk-add').disabled=['live','closed'].includes(ph); // published/archived: guardMutable explains on click
  $('rank-compute').disabled=ph==='archived';
  $('to-checkin').disabled=ro||ph!=='setup';
  $('close-checkin').disabled=ro||ph!=='checkin';
@@ -701,7 +704,6 @@ function renderLive(){if(!comp)return;
  // exception/manual selects
  const opts=act.map(c=>`<option value="${c.id}">${cap(c.role)} ${c.number}${c.name?' — '+esc(c.name):''}</option>`).join('');
  {const el=$('exc-comp'),v=el.value;el.innerHTML=opts;if(v)el.value=v;}
- $('bulk-add').textContent=`Add competitors + generate cards (roster now ${competitors.length})`;
  if(!$('man-round').dataset.dirty)$('man-round').value=Math.max(1,comp.current_round);
  renderPairings();renderClock();}
 function renderClock(){if(!comp||!comp.current_round){$('round-clock').textContent='';return;}
@@ -848,7 +850,7 @@ function token(){return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b
 async function addCompetitor(role,name,registration){const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
  const next=existing.length?Math.max(...existing)+1:1;const t=token();
  const body={competition_id:comp.id,role,number:next,
-  name:name||null,token_hash:await sha(t),registration:registration||'operator'};
+  name:name||null,token_hash:await sha(t),registration:registration||'paper',checked_in:true};
  let c;
  try{[c]=await api('competitors','POST',body);}
  catch(e){if(!/ 400(\s|$)/.test(e.message))throw e;
@@ -856,37 +858,27 @@ async function addCompetitor(role,name,registration){const existing=competitors.
   [c]=await api('competitors','POST',body);}
  competitors.push(c);
  return {...c,token:t};}
-$('bulk-add').onclick=e=>busy(e.target,async()=>{
- if(guardMutable('Bulk-adding competitors'))return;
- const nL=parseInt($('n-leader').value,10),nF=parseInt($('n-follower').value,10);
- if(!(nL>=0&&nL<=99&&nF>=0&&nF<=99))return alert('Bulk add: leaders/followers must each be 0–99.');
- if(competitors.length+nL+nF>198)return alert('Roster cap 198 total.');
- if(comp.round_open&&!confirm('A round is open. Adding competitors changes the expected-score denominator. Continue?'))return;
- if(competitors.length&&!confirm(`Roster already has ${competitors.length} competitors. Add ${nL} more leaders and ${nF} more followers?`))return;
- const cards=[];
- try{for(const [role,n] of [['leader',nL],['follower',nF]])
-  for(let i=0;i<n;i++)cards.push(await addCompetitor(role,null));
- }catch(err){if(cards.length)showCards(cards);await loadRoster();throw err;}
- showCards(cards);await loadRoster();});
-async function walkOn(roleId,nameId){if(guardMutable('Adding a walk-on'))return;
- const role=$(roleId).value,name=$(nameId).value.trim();
- const card=await addCompetitor(role,name,'paper');showCards([card]);await loadRoster();
- $(nameId).value='';}
-$('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk-role','walk-name'));
-$('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2-role','walk2-name'));
-function showCards(cards){$('cards-overlay').style.display='block';
- $('print-cards').textContent=`Print ${cards.length} card${cards.length===1?'':'s'}`;
- $('cards').innerHTML=cards.map(c=>{
-  const url=location.origin+location.pathname.replace('admin.html','index.html')+`?c=${comp.id}&t=${c.token}`;
-  const q=qrcode(0,'M');q.addData(url);q.make();
-  return `<div class="card ${c.role}"><div>You are</div>
-   <div><b>a ${cap(c.role)} scoring a ${cap(c.role==='leader'?'follower':'leader')}</b></div>
-   <div class="num">${c.number}</div><div><b>${cap(c.role)} ${c.number}</b></div>
-   <div class="qrbox">${q.createImgTag(6,0,url)}</div>
-   <div>Scan once at check-in. Keep this card.</div></div>`;}).join('');}
-$('print-cards').onclick=()=>window.print();
-$('cards-done').onclick=()=>{if(!confirm('Done with these cards? Unprinted cards are lost forever (only hashes are stored) and must be reissued.'))return;
- $('cards-overlay').style.display='none';$('cards').innerHTML='';};
+async function walkOn(prefix){if(guardMutable('Adding a paper dancer'))return;
+ const role=$(prefix+'-role').value;
+ const first=$(prefix+'-first').value.trim(),last=$(prefix+'-last').value.trim();
+ const middle=$(prefix+'-middle').value.trim().replace(/[^\p{L}]/gu,'').toUpperCase();
+ if(!first||!last){alert('Enter first and last name for the paper dancer.');
+  $(prefix+(!first?'-first':'-last')).focus();return;}
+ const name=first+(middle?' '+middle+'.':'')+' '+last;
+ const c=await addCompetitor(role,name,'paper');await loadRoster();
+ alert(`Added ${cap(c.role)} ${c.number} — ${name}. Hand them name tag ${c.role==='leader'?'L':'F'}${c.number} + paper score cards.`);
+ for(const f of ['first','middle','last'])$(prefix+'-'+f).value='';}
+$('walk-add').onclick=e=>busy(e.target,()=>walkOn('walk'));
+$('walk2-add').onclick=e=>busy(e.target,()=>walkOn('walk2'));
+function showIdentityLink(c){$('cards-overlay').style.display='block';
+ const url=location.origin+location.pathname.replace('admin.html','index.html')+`?c=${comp.id}&t=${c.token}`;
+ const q=qrcode(0,'M');q.addData(url);q.make();
+ $('cards').innerHTML=`<div class="card ${c.role}"><div>You are</div>
+  <div><b>a ${cap(c.role)} scoring a ${cap(c.role==='leader'?'follower':'leader')}</b></div>
+  <div class="num">${c.number}</div><div><b>${cap(c.role)} ${c.number}</b></div>
+  <div class="qrbox">${q.createImgTag(6,0,url)}</div>
+  <div>Scan to put this identity on your phone.</div></div>`;}
+$('cards-done').onclick=()=>{$('cards-overlay').style.display='none';$('cards').innerHTML='';};
 async function loadRoster(){competitors=await api('competitors?select=*&competition_id=eq.'+comp.id+'&order=role,number');
  renderRoster();renderAll();}
 function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
@@ -897,7 +889,7 @@ function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  <td><button onclick="toggleCheckin(${c.id})" style="min-height:44px;${c.checked_in?'background:#2e9e4f;color:#fff;border-color:#2e9e4f':''}">${c.checked_in?'✓ Checked in':'Check in'}</button></td>
  <td class="col-active">${c.active?'yes':'dropped'}</td>
  <td><button class="small quiet" onclick="dropC(${c.id})">${c.active?'Drop':'Restore'}</button>
- <button class="small quiet col-reissue" onclick="reissue(${c.id})">Reissue</button></td></tr>`).join('')+
+ <button class="small quiet col-reissue" onclick="reissue(${c.id})">Identity link</button></td></tr>`).join('')+
  '</tbody></table></div>';}
 $('roster-filter').oninput=()=>renderRoster();
 window.toggleCheckin=async id=>{if(inlineBusy)return;inlineBusy=true;
@@ -913,10 +905,10 @@ async function dropC_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
  try{await api('competitors?id=eq.'+id,'PATCH',{active:!c.active});await loadRoster();}catch(e){showErr(e);}}
 window.reissue=async id=>{if(inlineBusy)return;inlineBusy=true;try{await reissue_(id);}finally{inlineBusy=false;}};
 async function reissue_(id){const c=competitors.find(x=>x.id===id);if(!c)return;
- if(guardMutable('Reissuing a card'))return;
- if(!confirm(`Reissue card for ${cap(c.role)} ${c.number}? Their current card stops working immediately.`))return;
+ if(guardMutable('Issuing an identity link'))return;
+ if(!confirm(`New identity link for ${cap(c.role)} ${c.number}? Their current phone identity stops working immediately.`))return;
  try{const t=token();await api('competitors?id=eq.'+id,'PATCH',{token_hash:await sha(t)});
- showCards([{...c,token:t}]);}catch(e){showErr(e);}}
+ showIdentityLink({...c,token:t});}catch(e){showErr(e);}}
 $('exc-drop').onclick=()=>dropC(+$('exc-comp').value);
 $('exc-reissue').onclick=()=>reissue(+$('exc-comp').value);
 let manRole='leader',manEntered=0;
