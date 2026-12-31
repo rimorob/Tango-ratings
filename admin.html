@@ -611,6 +611,11 @@ async function savePairings(round,p){
  catch(e){comp={...comp,pairings:all};pairingsLocalOnly=true;}
  renderLive();
  if(pairingsLocalOnly)$('pair-note').textContent='⚠ Pairings saved on this device only — run schema_v6.sql in Supabase so the projector can see them.';}
+function repeatHardStop(round){const p=makePairings(round);
+ if(p.repeats>0){alert('Hard stop: round '+round+' would require '+p.repeats+
+  ' repeat pairing(s) — no zero-repeat pairing exists for this field. '+
+  'Rounds end here; scoring closes.');return null;}
+ return p;}
 async function ensurePairings(round){if(!round||allPairings()[round])return;
  if(!competitors.some(c=>c.active))return;
  await savePairings(round,makePairings(round));}
@@ -791,9 +796,13 @@ $('round-main').onclick=e=>busy(e.target,async()=>{
  if(comp.round_open){
   if(!incompleteConfirm())return;
   if(comp.current_round>=comp.dances)return patchComp({round_open:false,phase:'closed'}).then(loadScores);
-  const nr=comp.current_round+1;await patchComp({current_round:nr,round_open:false,round_started_at:now});await ensurePairings(nr);return loadScores();}
+  const nr=comp.current_round+1;const p=repeatHardStop(nr);
+  if(!p)return patchComp({round_open:false,phase:'closed'}).then(loadScores);
+  await patchComp({current_round:nr,round_open:false,round_started_at:now});await savePairings(nr,p);return loadScores();}
  if(comp.current_round>=comp.dances)return patchComp({phase:'closed',round_open:false}).then(loadScores);
- const nr=comp.current_round+1;await patchComp({current_round:nr,round_open:false,round_started_at:now});await ensurePairings(nr);return loadScores();});
+ const nr=comp.current_round+1;const p=repeatHardStop(nr);
+ if(!p)return patchComp({round_open:false,phase:'closed'}).then(loadScores);
+ await patchComp({current_round:nr,round_open:false,round_started_at:now});await savePairings(nr,p);return loadScores();});
 $('round-end').onclick=e=>busy(e.target,async()=>{
  if(!incompleteConfirm())return;
  await patchComp({round_open:false});await loadScores();});
@@ -807,11 +816,15 @@ $('pair-randomize').onclick=e=>busy(e.target,async()=>{
  const scored=scoreRows.some(s=>s.round===comp.current_round&&!isVoided(s));
  if(existing&&!confirm('Re-randomize pairings for round '+comp.current_round+'?'+
    (scored?' Scores already exist for this round — pairings on the projector will change.':'')))return;
- await savePairings(comp.current_round,makePairings(comp.current_round));});
+ const p=makePairings(comp.current_round);
+ if(p.repeats>0){alert('Hard stop: no zero-repeat pairing exists for round '+comp.current_round+
+  ' with this field — keeping current pairings. Rounds should end before repeats.');return;}
+ await savePairings(comp.current_round,p);});
 $('pair-next').onclick=e=>busy(e.target,async()=>{
  const nr=comp.current_round+1;if(nr>comp.dances)return;
  if(allPairings()[nr]&&!confirm('Re-generate pairings for round '+nr+'?'))return;
- await savePairings(nr,makePairings(nr));});
+ const p=repeatHardStop(nr);if(!p)return;
+ await savePairings(nr,p);});
 $('bye-round').oninput=e=>{e.target.dataset.dirty='1';renderByes();};
 $('bye-toggle').onclick=e=>busy(e.target,async()=>{
  const [role,num]=$('bye-comp').value.split(':');const n=+num,r=parseInt($('bye-round').value,10);
