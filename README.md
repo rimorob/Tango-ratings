@@ -111,8 +111,20 @@ locally with a visible warning, void still writes the audit row):
   filterable, all rows. Rankings sanity flags + rankings CSV.
 - index.html competition mode (?c=): identity restored from stored
   credential token; without a token submission is blocked ("scan
-  your credential card") and never writes the v1 submissions table;
-  Operator tab and role/own-number entry hidden.
+  your credential card"); Operator tab and role/own-number entry
+  hidden.
+- registration routes (2026-12-31, needs schema_v8.sql): phone
+  self-registration — projector shows a registration QR during
+  setup/check-in (display.html?c=<id>), dancer scans
+  index.html?c=<id>&register=1, taps Leader/Follower, the
+  register_dancer RPC assigns the next number in that role (cap 50
+  active per role, setup/checkin phase only) and the phone keeps the
+  token; re-scanning on the same phone shows the existing identity.
+  No-phone dancers: operator registers them as a paper walk-on in
+  admin (next number, same pool), hands over the matching name tag
+  and paper score cards; scores entered manually. Bulk-add +
+  credential cards remain as the pre-printed route. Roster shows
+  phone/paper/operator per dancer (competitors.registration).
 - display.html?c=<id>: footer round buttons hidden (admin controls
   rounds); display.html?c=<id>&results=1: projector results view,
   latest published batch, navy/green columns.
