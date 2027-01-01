@@ -42,10 +42,27 @@ const Podium = ({ role }) => {
   const all = standings(S.results, role), near = n => S.results.find(r => r.role === role && r.number === n)?.details?.near;
   const top = all.filter(r => r.place <= 3), close = all.filter(r => r.place > 3 && near(r.number));
   const line = (r, place) => html`<tr><td>${place}</td><td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`;
+  // blank rows keep the two columns, and so the two plots, level with each other
+  const shown = x => standings(S.results, x).filter(r => r.place <= 3 || S.results.find(y => y.role === x && y.number === r.number)?.details?.near).length;
+  const blank = Math.max(0, Math.max(...ROLES.map(shown)) - top.length - close.length);
   return html`<table class=${close.length > 2 ? 'podium long' : 'podium'}>${top.map(r => line(r, r.place))}
     ${close.map((r, i) => html`<tr class="runner">
       ${i === 0 && html`<td class="side" rowspan=${close.length}>runners<br />up</td>`}
-      <td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`)}</table>`;
+      <td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`)}
+    ${Array.from({ length: blank }, () => html`<tr class="blank"><td></td><td><b>\u00a0</b></td><td></td></tr>`)}</table>`;
+};
+
+// Everyone, best first. Only the people already named on the first screen have names here.
+const Table = ({ role }) => {
+  const all = standings(S.results, role), near = n => S.results.find(r => r.role === role && r.number === n)?.details?.near;
+  const runners = all.filter(r => r.place > 3 && near(r.number));
+  return html`<table class="everyone">${all.map(r => {
+    const runner = runners.includes(r);
+    return html`<tr class=${r.place <= 3 ? 'top' : runner ? 'runner' : ''}>
+      <td>${r.place <= 3 ? r.place : ''}</td>
+      <td>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}${runner && html` <small>runner up</small>`}</td>
+      <td class="score">${r.score}</td></tr>`;
+  })}</table>`;
 };
 
 // One name when the lead is clear, otherwise the three nearest.
@@ -67,7 +84,7 @@ function Scree({ role }) {
   // both roles share one scale, so the two plots can be compared
   const lo = Math.max(1, Math.floor(Math.min(...all.map(r => r.score - r.half))));
   const hi = Math.min(10, Math.ceil(Math.max(...all.map(r => r.score + r.half))));
-  const W = 600, H = 440, L = 40, B = 44, x = i => L + (i + 0.5) * (W - L) / rows.length;
+  const W = 900, H = 400, L = 40, B = 40, x = i => L + (i + 0.5) * (W - L) / rows.length;
   const y = v => 10 + (hi - Math.min(hi, Math.max(lo, v))) * (H - B - 10) / Math.max(hi - lo, 1);
   const size = Math.min(20, (W - L) / rows.length / 2.1);
   return html`<svg class="scree" viewBox=${`0 0 ${W} ${H}`}>
@@ -76,7 +93,7 @@ function Scree({ role }) {
     <polyline class="trend" points=${rows.map((r, i) => `${x(i)},${y(r.score)}`).join(' ')} />
     ${rows.map((r, i) => html`<g>${r.half > 0 && html`<path class="bar" d=${`M${x(i)} ${y(r.score + r.half)}V${y(r.score - r.half)}M${x(i) - 5} ${y(r.score + r.half)}h10M${x(i) - 5} ${y(r.score - r.half)}h10`} />`}
       <circle class="dot" cx=${x(i)} cy=${y(r.score)} r="6" />
-      <text x=${x(i)} y=${H - 16} text-anchor="middle" style=${`font-size:${size}px`}>${tag(role, r.number)}</text></g>`)}
+      <text x=${x(i)} y=${H - 10} text-anchor="middle" style=${`font-size:${size}px`}>${tag(role, r.number)}</text></g>`)}
   </svg>`;
 }
 
@@ -84,17 +101,20 @@ function Scree({ role }) {
 function pages() {
   const extra = S.results.some(r => r.details);
   // leaders and followers are separate competitions: one column each, never one list
-  return [['Results', () => byRole(role => html`<${Podium} role=${role} /><${Categories} role=${role} />`)],
-    ['All scores', () => byRole(role => html`<${Scree} role=${role} />`), extra ? 'Bars show the 95% range. Where bars overlap, the order is not certain.' : '']];
+  return [['Results', () => byRole(role => html`<${Podium} role=${role} /><${Categories} role=${role} /><${Scree} role=${role} />`),
+      extra ? 'Bars show the 95% range. Where bars overlap, the order is not certain.' : ''],
+    ['All scores', () => byRole(role => html`<${Table} role=${role} />`)]];
 }
 const turn = by => { const n = pages().length; set({ page: Math.min(n - 1, Math.max(0, S.page + by)) }); };
 
 function Results() {
   const all = pages(), [title, Body, note] = all[Math.min(S.page, all.length - 1)];
   // the longest list sets the type size, so that it still fits the screen
-  const rows = Math.max(4, ...ROLES.map(role => standings(S.results, role)
+  const count = role => standings(S.results, role);
+  const rows = Math.max(4, ...ROLES.map(role => count(role)
     .filter(r => r.place <= 3 || S.results.find(x => x.role === role && x.number === r.number)?.details?.near).length));
-  return html`<div class=${'results-screen' + (title === 'Results' ? ` winners${rows > 6 ? ' long' : ''}` : '')} style=${`--rows:${rows}`} onClick=${() => set({ page: (S.page + 1) % all.length })}>
+  const everyone = Math.max(8, ...ROLES.map(role => count(role).length));
+  return html`<div class=${'results-screen ' + (title === 'Results' ? `winners${rows > 6 ? ' long' : ''}` : 'full')} style=${`--rows:${rows};--all:${everyone}`} onClick=${() => set({ page: (S.page + 1) % all.length })}>
     <h1>${title}</h1><${Body} />${note && html`<p>${note}</p>`}</div>`;
 }
 
