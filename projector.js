@@ -91,7 +91,10 @@ const turn = by => { const n = pages().length; set({ page: Math.min(n - 1, Math.
 
 function Results() {
   const all = pages(), [title, Body, note] = all[Math.min(S.page, all.length - 1)];
-  return html`<div class="results-screen" onClick=${() => set({ page: (S.page + 1) % all.length })}>
+  // the longest list sets the type size, so that it still fits the screen
+  const rows = Math.max(4, ...ROLES.map(role => standings(S.results, role)
+    .filter(r => r.place <= 3 || S.results.find(x => x.role === role && x.number === r.number)?.details?.near).length));
+  return html`<div class=${'results-screen' + (title === 'Results' ? ` winners${rows > 6 ? ' long' : ''}` : '')} style=${`--rows:${rows}`} onClick=${() => set({ page: (S.page + 1) % all.length })}>
     <h1>${title}</h1><${Body} />${note && html`<p>${note}</p>`}</div>`;
 }
 

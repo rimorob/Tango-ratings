@@ -23,6 +23,20 @@
  .col table.podium.long{font-size:clamp(15px,1.7vw,24px)}.col h2{margin:0 0 4px}.col td{padding-top:3px;padding-bottom:3px}.podium .runner td{background:rgba(255,255,255,.65)}.podium .runner td.side{font-size:.45em;line-height:1.15;opacity:.75;text-align:center;padding:2px 4px;width:1%}
  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;border-top:2px solid currentColor}.cats h3 small{display:block}
  .col .who span{display:block;margin:.2em 0;white-space:normal;line-height:1.15}
+ .winners{height:calc(100vh - 24px);display:flex;flex-direction:column}
+ .winners h1{margin:0 0 8px;font-size:clamp(28px,min(4vw,6vh),72px)}
+ .winners .cols{flex:1}.winners .col{display:flex;flex-direction:column;padding:1.5vh 1.2vw}
+ .winners .col h2{margin:0;font-size:clamp(22px,min(3.2vw,5.5vh),66px)}
+ .winners .col table,.winners .col table.podium.long{margin:1.5vh 0;font-size:clamp(15px,min(2.7vw,calc(30vh / var(--rows))),64px)}
+ .winners .col td{padding:calc(9vh / var(--rows)) .3em}
+ .winners .col .podium .runner td.side{font-size:.45em;padding:2px 4px}
+ .winners .cats{margin:0;padding-top:1vh;border-top-width:3px;margin-top:auto;min-height:21vh;align-content:center}
+ .winners .col h3{margin:0 0 .3em;font-size:clamp(14px,min(1.7vw,3vh),36px)}
+ .winners .col .who,.winners .col .who.tied{font-size:clamp(16px,min(2.2vw,3.8vh),46px)}
+ .winners .col .who span{margin:.1em 0}
+ .winners.long h1{font-size:5vh;margin-bottom:4px}.winners.long .col{padding-top:4px;padding-bottom:4px}.winners.long .col h2{font-size:4vh}
+ .winners.long .col table{margin:.5vh 0;font-size:clamp(13px,min(2.4vw,calc(27vh / var(--rows))),48px)}.winners.long .col td{padding-top:.05em;padding-bottom:.05em}
+ .winners.long .cats{min-height:19vh;padding-top:0}.winners.long .col h3{font-size:2.4vh;margin-bottom:0}.winners.long .col .who,.winners.long .col .who.tied{font-size:2.7vh}.winners.long .col .who span{margin:0;line-height:1.1}
  .scree{width:100%;max-height:70vh}.scree text{fill:currentColor;font-weight:700}.scree .axis{font-size:16px;font-weight:400}
  .scree .rule{stroke:currentColor;opacity:.15}.scree .trend{fill:none;stroke:currentColor;opacity:.35;stroke-width:2}
  .scree .bar{fill:none;stroke:currentColor;stroke-width:2}.scree .dot{fill:currentColor}
