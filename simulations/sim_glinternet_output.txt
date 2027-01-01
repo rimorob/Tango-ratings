@@ -1,0 +1,116 @@
+
+=== gamma_sd=0.0, rounds=6, R=150 ===
+{
+  "additive": {
+    "spearman": 0.8258897243107769,
+    "rmse_z": 0.5190822198453656,
+    "top5": 3.6066666666666665,
+    "top8": 6.273333333333333
+  },
+  "free_gamma_lam5": {
+    "spearman": 0.8212781954887217,
+    "rmse_z": 0.5273273482199934,
+    "top5": 3.5866666666666664,
+    "top8": 6.24
+  },
+  "glinternet_lasso": {
+    "spearman": 0.8198796992481202,
+    "rmse_z": 0.5314240505495014,
+    "top5": 3.5866666666666664,
+    "top8": 6.25
+  },
+  "_gamma_rmse": {
+    "free": 0.16594121298837844,
+    "lasso": 0.1877804447497754
+  },
+  "_lasso_nnz_mean": 4.8133333333333335,
+  "_lasso_nnz_median": 3.0,
+  "_lasso_lambda_median": 2.0
+}
+
+=== gamma_sd=0.35, rounds=6, R=150 ===
+{
+  "additive": {
+    "spearman": 0.8110626566416039,
+    "rmse_z": 0.5419738456402967,
+    "top5": 3.52,
+    "top8": 6.226666666666667
+  },
+  "free_gamma_lam5": {
+    "spearman": 0.81131328320802,
+    "rmse_z": 0.539706916086319,
+    "top5": 3.51,
+    "top8": 6.236666666666666
+  },
+  "glinternet_lasso": {
+    "spearman": 0.8067769423558896,
+    "rmse_z": 0.5477717376948641,
+    "top5": 3.51,
+    "top8": 6.21
+  },
+  "_gamma_rmse": {
+    "free": 0.3144880658526295,
+    "lasso": 0.385736148861374
+  },
+  "_lasso_nnz_mean": 6.77,
+  "_lasso_nnz_median": 8.0,
+  "_lasso_lambda_median": 1.0
+}
+
+=== gamma_sd=0.6, rounds=6, R=100 ===
+{
+  "additive": {
+    "spearman": 0.8120300751879698,
+    "rmse_z": 0.5452157188057822,
+    "top5": 3.515,
+    "top8": 6.24
+  },
+  "free_gamma_lam5": {
+    "spearman": 0.8146315789473684,
+    "rmse_z": 0.537482796408549,
+    "top5": 3.555,
+    "top8": 6.27
+  },
+  "glinternet_lasso": {
+    "spearman": 0.8082105263157894,
+    "rmse_z": 0.5481361612753239,
+    "top5": 3.49,
+    "top8": 6.3
+  },
+  "_gamma_rmse": {
+    "free": 0.4211688986181397,
+    "lasso": 0.47178904905248353
+  },
+  "_lasso_nnz_mean": 8.06,
+  "_lasso_nnz_median": 9.0,
+  "_lasso_lambda_median": 1.0
+}
+
+=== gamma_sd=0.35, rounds=10, R=100 ===
+{
+  "additive": {
+    "spearman": 0.8784661654135337,
+    "rmse_z": 0.4135172565227967,
+    "top5": 3.84,
+    "top8": 6.68
+  },
+  "free_gamma_lam5": {
+    "spearman": 0.8813684210526316,
+    "rmse_z": 0.4094001145367088,
+    "top5": 3.89,
+    "top8": 6.71
+  },
+  "glinternet_lasso": {
+    "spearman": 0.8789248120300751,
+    "rmse_z": 0.4129525976446955,
+    "top5": 3.91,
+    "top8": 6.695
+  },
+  "_gamma_rmse": {
+    "free": 0.2928942154448596,
+    "lasso": 0.354511100948597
+  },
+  "_lasso_nnz_mean": 8.155,
+  "_lasso_nnz_median": 9.0,
+  "_lasso_lambda_median": 1.0
+}
