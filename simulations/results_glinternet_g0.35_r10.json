@@ -1,0 +1,27 @@
+{
+  "additive": {
+    "spearman": 0.8784661654135337,
+    "rmse_z": 0.4135172565227967,
+    "top5": 3.84,
+    "top8": 6.68
+  },
+  "free_gamma_lam5": {
+    "spearman": 0.8813684210526316,
+    "rmse_z": 0.4094001145367088,
+    "top5": 3.89,
+    "top8": 6.71
+  },
+  "glinternet_lasso": {
+    "spearman": 0.8789248120300751,
+    "rmse_z": 0.4129525976446955,
+    "top5": 3.91,
+    "top8": 6.695
+  },
+  "_gamma_rmse": {
+    "free": 0.2928942154448596,
+    "lasso": 0.354511100948597
+  },
+  "_lasso_nnz_mean": 8.155,
+  "_lasso_nnz_median": 9.0,
+  "_lasso_lambda_median": 1.0
+}
