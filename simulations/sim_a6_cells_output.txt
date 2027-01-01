@@ -1,0 +1,2 @@
+clean {'plain': 0.7522, 'trimmed': 0.7569, 'bias_only': 0.8787, 'polish': 0.8469, 'suggested': 0.8779}
+outliers10 {'plain': 0.6922, 'trimmed': 0.7029, 'bias_only': 0.7812, 'polish': 0.8066, 'suggested': 0.8303}
