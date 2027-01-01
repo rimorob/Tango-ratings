@@ -81,11 +81,11 @@ em_variance_components <- function(M, iters = 60) {
     theta <- u[1:n_t]; s <- u[n_t + 1:n_r]
     resid <- y - mu - theta[ti] - s[ri]
     mu <- mu + mean(resid)
-    tau2_t <- (sum(theta^2) + sum(diag(Sigma)[1:n_t])) / n_t
-    tau2_s <- (sum(s^2) + sum(diag(Sigma)[n_t + 1:n_r])) / n_r
+    tau2_t <- max((sum(theta^2) + sum(diag(Sigma)[1:n_t])) / n_t, 1e-8)
+    tau2_s <- max((sum(s^2) + sum(diag(Sigma)[n_t + 1:n_r])) / n_r, 1e-8)
     tr <- sum(diag(Sigma)[ti]) + sum(diag(Sigma)[n_t + ri]) +
           2 * sum(Sigma[cbind(ti, n_t + ri)])
-    sig2 <- (sum(resid^2) + tr) / N
+    sig2 <- max((sum(resid^2) + tr) / N, 1e-8)   # floor: identical scores
   }
   c(sigma2 = sig2, tau2_skill = tau2_t, tau2_bias = tau2_s)
 }
@@ -106,6 +106,8 @@ est_adaptive <- function(M) {
 ## Repeated pairings are averaged into one cell (paper-card repeats enter
 ## as separate rows in the table; the estimator sees their mean).
 rankings <- function(df) {
+  if (!is.null(df$voided))                       # undone scores stay in the export
+    df <- df[!(tolower(as.character(df$voided)) %in% "true"), ]
   if (is.null(df$overall))
     df$overall <- rowMeans(df[, c("musicality", "technique", "teamwork")])
   out <- list()

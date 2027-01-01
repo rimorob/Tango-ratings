@@ -88,9 +88,9 @@ has three axes, weighted equally (one third each):
   comfort, recovery when something goes sideways.
 \end{itemize}
 
-Each axis is scored from 0 to 10, anchored at \textbf{0 = beginner},
-\textbf{5 = average}, \textbf{10 = pro}. Decimals are fine (7.3 is a
-normal score). On the phone the three sliders start blank, so every
+Each axis is scored from 1 to 10, anchored at \textbf{1 = beginner},
+the \textbf{middle = average}, \textbf{10 = pro}. Decimals are fine (7.3 is a
+normal score). On the phone the three scales start blank, so every
 score is a deliberate placement rather than an untouched default. The
 card's overall score is the mean of the three axes.
 
@@ -269,8 +269,8 @@ plays no role), it handles missing scores natively (empty cells are
 skipped, and shrinkage automatically discounts dancers with fewer
 scores), and it converges in a handful of sweeps. The reference
 implementation is a base-R script (\texttt{estimator.R}); the operator
-app runs the same estimator in JavaScript with the simulation-calibrated
-$\lambda$ values.
+app runs a JavaScript port of it that likewise estimates every
+$\lambda$ from the event's own scores.
 
 
 \subsection{A worked miniature}
@@ -441,9 +441,10 @@ dancers and may be issued an identity link to score by phone.
 mark-the-line business card (Avery 28371/8371 stock, $2 \times 3.5$
 inches, ten per sheet). The dancer circles Leader or Follower, writes
 their own number and the number they are scoring, and marks each axis
-on a dotted line with \emph{beginner}, \emph{average}, and
-\emph{pro} printed on the axis at 0, 5, and 10, ticks through the
-words, and numbers 0--10 under the ticks. Cards are handed in
+with a single upright line on a plain scale running from
+\emph{beginner} to \emph{pro}. No numbers are printed, so that nothing
+invites circling; faint ticks let the operator read each mark to a
+decimal on the 1--10 scale. Cards are handed in
 immediately after each dance. The operator enters them in a batch
 manual-entry screen that mirrors the card; entry checks the card
 against that round's projected pairings and asks for confirmation on
@@ -465,7 +466,7 @@ export of the full score table and standings.
 \section{Summary}
 
 The system is: random partners, partner scoring on Musicality,
-Technique, and Teamwork with equal weights on a 0--10
+Technique, and Teamwork with equal weights on a 1--10
 beginner/average/pro scale, sealed scores, and rankings from a
 modified median polish --- Tukey's sweep decomposition of the
 rater-by-dancer table, with Huber-weighted means in place of medians

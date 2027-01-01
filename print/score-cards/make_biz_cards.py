@@ -3,12 +3,18 @@
 2x3.5in cards, 10 per letter sheet (2 cols x 5 rows), black + grey dotted axis.
 Usage: make_biz_cards.py [--sheets N] [--out path]"""
 import argparse
+import os
 from PIL import Image, ImageDraw, ImageFont
 
 S = 300  # dpi
+SCALE_LEFT, SCALE_RIGHT = 0.68, 3.10   # inches from the card's left edge
 def font(sz, bold=False):
-    p = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if bold else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
-    return ImageFont.truetype(p, int(sz * S / 72))
+    b = '-Bold' if bold else ''
+    for p in (f'/usr/share/fonts/truetype/dejavu/DejaVuSans{b}.ttf',
+              f'/System/Library/Fonts/Supplemental/Arial{" Bold" if bold else ""}.ttf'):
+        if os.path.exists(p):
+            return ImageFont.truetype(p, int(sz * S / 72))
+    raise SystemExit('No usable font found')
 
 def draw_card(d, x0, y0):
     # x0,y0 = card top-left in px; card 3.5 x 2 in. No border, all black.
@@ -27,33 +33,28 @@ def draw_card(d, x0, y0):
     axes = [('Musicality', 'timing, phrasing, pauses'),
             ('Technique', 'balance, walk, embrace, clarity'),
             ('Teamwork', 'listening, comfort, recovery')]
+    # No numbers anywhere on the scale: a printed number gets circled, and circling
+    # cannot say 9.4, or anything past the ends. Scale is 1 to 10.
+    d.text((X(0.12), Y(0.76)), 'Draw one upright line  |  anywhere on each scale. Middle = average.',
+           fill='black', font=font(7.5, True))
     for i, (lab, defn) in enumerate(axes):
-        yy = 0.76 + i * 0.40
+        yy = 0.90 + i * 0.33
         d.text((X(0.12), Y(yy)), lab, fill='black', font=font(9, True))
         d.text((X(1.05), Y(yy + 0.01)), defn, fill='black', font=font(7.5))
-        lx0, lx1, ly = 0.35, 3.35, yy + 0.24
-        # dotted light axis, anchor words printed on the axis itself
-        x = lx0
-        while x < lx1:
-            d.line([X(x), Y(ly), X(min(x + 0.045, lx1)), Y(ly)], fill=(170,170,170), width=3)
-            x += 0.09
-        for t in range(11):
-            tx = lx0 + (lx1 - lx0) * t / 10
-            h = 0.09 if t % 5 == 0 else 0.055
-            d.line([X(tx), Y(ly - h/2), X(tx), Y(ly + h/2)], fill='black', width=3)
-            num = str(t)
-            w = d.textlength(num, font=font(6.5))
-            d.text((X(tx) - w/2, Y(ly + 0.055)), num, fill='black', font=font(6.5))
-        for t, txt in [(0, 'beginner'), (5, 'average'), (10, 'pro')]:
-            tx = lx0 + (lx1 - lx0) * t / 10
-            w = d.textlength(txt, font=font(6.5))
-            d.rectangle([X(tx) - w/2 - 4, Y(ly) - 0.055*S, X(tx) + w/2 + 4, Y(ly) + 0.055*S], fill='white')
-            d.text((X(tx) - w/2, Y(ly - 0.048)), txt, fill=(120,120,120), font=font(6.5))
-        # redraw ticks over the anchor words so 0/5/10 ticks stay visible
-        for t in range(11):
-            tx = lx0 + (lx1 - lx0) * t / 10
-            h = 0.09 if t % 5 == 0 else 0.055
-            d.line([X(tx), Y(ly - h/2), X(tx), Y(ly + h/2)], fill='black', width=3)
+        lx0, lx1, ly = SCALE_LEFT, SCALE_RIGHT, yy + 0.22
+        d.line([X(lx0), Y(ly), X(lx1), Y(ly)], fill=(90, 90, 90), width=4)
+        for t in (0, 1):                      # solid end stops: 1 and 10
+            tx = lx0 + (lx1 - lx0) * t
+            d.line([X(tx), Y(ly - 0.07), X(tx), Y(ly + 0.07)], fill='black', width=6)
+        # faint unnumbered ticks, one per point, so the operator can read a mark
+        for t in range(1, 9):
+            tx = lx0 + (lx1 - lx0) * t / 9
+            d.line([X(tx), Y(ly), X(tx), Y(ly + 0.035)], fill=(165, 165, 165), width=3)
+        mid = (lx0 + lx1) / 2
+        d.line([X(mid), Y(ly - 0.045), X(mid), Y(ly)], fill=(110, 110, 110), width=4)
+        w = d.textlength('beginner', font=font(7))
+        d.text((X(lx0 - 0.07) - w, Y(ly - 0.055)), 'beginner', fill='black', font=font(7))
+        d.text((X(lx1 + 0.07), Y(ly - 0.055)), 'pro', fill='black', font=font(7))
 
 def sheet():
     im = Image.new('RGB', (int(8.5*S), int(11*S)), 'white')

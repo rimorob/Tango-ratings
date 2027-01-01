@@ -9,8 +9,8 @@ dance. Each score is a judgement of the partner on three axes —
 **musicality** (dancing with the music: timing, phrasing, pauses),
 **technique** (balance, walk, embrace, clarity of lead/follow), and
 **teamwork** (adapting to this partner: listening, comfort, recovery)
-— on a 0–10 scale
-(0 beginner, 5 average, 10 pro, decimals allowed). Leaders and followers
+— on a 1–10 scale
+(1 beginner, middle average, 10 pro, decimals allowed). Leaders and followers
 are ranked in separate pools. Scores are sealed until the last dance.
 
 Raw averages would reward dancers who happened to draw lenient partners.
@@ -45,25 +45,24 @@ Follower, write your number and your partner's, mark each axis.
 - `print/score-cards/` — universal mark-the-line business cards,
   print PDF + generator + preview
 - `promo/` — Beam promo images (Facebook cover/post, website hero)
-- App at repo root: `index.html` (scoring), `display.html`
-  (projector), `admin.html` (operator); `estimator.R`; `schema.sql` (final-state database schema)
+- App at repo root: `index.html` (dancer phones), `admin.html`
+  (operator), `display.html` (projector); `estimator.R`;
+  `schema.sql` (final-state database schema)
+- `classic/` — the previous interface, kept as a fallback
+  (`classic/admin.html`, etc.)
 
 ## Architecture
 
-- **Front end:** one self-contained `index.html` (no dependencies),
-  hosted as a static page (GitHub Pages). Opened on competitors' phones
-  via QR code; no install, no login. Identity = role + competitor
-  number, remembered per phone (`localStorage`).
-- **Backend:** Supabase (free tier) Postgres, accessed directly from the
-  page via PostgREST. The embedded publishable key is public by design;
-  row-level security does the guarding: phones may `INSERT` scores,
-  nobody may `UPDATE`/`DELETE` through the API.
-- **Idempotency:** each submission carries a client-generated
-  `client_uuid` with a unique constraint, so a retry after a lost
-  response cannot double-count a dance.
-- **Operator view:** counts by role, submissions table, plain-average
-  ranking preview (test only — the real estimator runs offline on the
-  exported table).
+- **Front end:** static pages on GitHub Pages, no build step. Small
+  Preact + htm app per page: `dancer.js`, `operator.js`,
+  `projector.js`, sharing `common.js` and `app.css`. `pairing.js` draws
+  the partners; `estimator.js` is the JavaScript port of
+  `estimator.R` (keep the two in step). Everything is served from this
+  repo (`vendor/`), no outside script server.
+- **Backend:** Supabase (free tier) Postgres, accessed from the pages
+  via PostgREST. The publishable key is public by design.
+- **Idempotency:** each score carries a client-generated `client_uuid`,
+  kept across retries, so a lost reply cannot double-count a dance.
 
 ## Estimator (R)
 
@@ -81,8 +80,7 @@ lambdas, plain averages alongside for comparison.
 ## Database setup
 
 Run `schema.sql` in the Supabase SQL Editor, then put your project URL
-and publishable key at the top of the `<script>` in `index.html`
-(`API` and `KEY` constants).
+and publishable key in `common.js` (`SUPABASE` and `KEY`).
 
 > Free-tier note: Supabase pauses free projects after ~1 week of
 > inactivity. Ping or resume the project before the event. There are no
@@ -90,80 +88,28 @@ and publishable key at the top of the `<script>` in `index.html`
 
 ## Current state / roadmap
 
-Working: single-competition score entry + operator view, verified
-end-to-end against the live database.
+**Operator** (computer first, also works on a phone): one screen, one
+big button that moves the night along: Start round 1 → Open scoring →
+Start round N → Finish → Publish. There is no preset number of rounds
+(ceiling 30; about 9 gives reliable results). Rare cases are under
+"Fix something": add a dancer without a phone, enter a paper card, undo
+a score, someone left or changed phone, shuffle this round again.
 
-Flowchart redesign (built 2026-12-23):
-- admin.html is phase-driven: setup -> checkin -> live -> closed ->
-  published -> archived, one primary panel per phase, phase stepper,
-  back-a-phase with confirm. Check-in panel with counts, no-show
-  drop, individual paper-dancer add. Live round lifecycle:
-  start round (dance) -> open scoring -> end & start next; reopen
-  round; elapsed/projected-finish clock. Exceptions in Live: manual
-  score entry (dead phone/paper/late/correction), paper dancer,
-  drop/identity-link. Void sets scores_v2.voided and frees the slot for a
-  corrected score. Publish only from closed (override confirm),
-  supersede confirm, then export/archive prompts. Scores list is
-  filterable, all rows. Rankings sanity flags + rankings CSV.
-- index.html competition mode (?c=): identity restored from stored
-  token (from self-registration); without a token submission is
-  blocked ("register via the QR code at check-in"); Operator tab and
-  role/own-number entry hidden.
-- registration routes (2026-12-31): phone
-  self-registration — projector shows a registration QR during
-  setup/check-in (display.html?c=<id>), dancer scans
-  index.html?c=<id>&register=1, taps Leader/Follower, the
-  register_dancer RPC assigns the next number in that role (cap 50
-  active per role, setup/checkin phase only) and the phone keeps the
-  token; re-scanning on the same phone shows the existing identity.
-  No-phone dancers: operator adds them individually as a paper
-  dancer in admin (first/last name + optional middle initial, next
-  number, same pool), hands over the matching name tag and paper
-  score cards; scores entered manually. No pre-generated roster:
-  every dancer is added individually, by QR self-registration or by
-  the operator. Roster shows phone/paper per dancer
-  (competitors.registration).
-- display.html?c=<id>: footer round buttons hidden (admin controls
-  rounds); display.html?c=<id>&results=1: projector results view,
-  latest published batch, navy/green columns.
-- pairings (2026-12-28): admin Live panel
-  randomizes each round's pairings (auto on round start, re-randomize
-  button; avoids repeat partners incl. pairs revealed by scores,
-  rotates sit-outs fairly when roles are unequal). Projector shows
-  the pairings table ("Find your partner", navy/green chips, sit-outs
-  listed) while dancing and stays up when scoring opens, with a
-  "Scoring open — enter your partner's number on your phone / paper
-  card" instruction (identity is already locked on registered
-  phones, so no scoring QRs). Registration QR shows only during
-  setup/check-in; latecomers are added by the operator (paper, with
-  optional identity link). Stored in competitions.pairings jsonb.
+**Dancer:** register once (name, then "I lead" / "I follow"), which
+counts as checking in. Then: your number, your partner, and three
+1–10 score lines (to one decimal) with one Send button.
 
-Competition mode (built 2026-12-23):
-- admin.html: password-gated competition admin — create/archive/
-  delete-empty competitions, individual paper-dancer adds,
-  drop/restore, identity-link recovery,
-  round open/end/next, live scores, void (originals immutable),
-  estimator rankings + publish to rankings table, CSV export
-- index.html?c=<id>&t=<token>: identity-link mode, identity locked,
-  roster validation, one submission per round enforced by unique
-  constraint; display.html?c=<id> projector follows admin round state
-- tables: competitions, competitors, scores_v2 (append-only),
-  voids, rankings
+**Projector** (`display.html?c=<id>`): follows the night by itself —
+registration QR, pairs, "score your partner", results after publishing.
 
-- roster validation (partner must exist, opposite role)
-- operator login (Supabase Auth); operator-only read so scores stay
-  sealed; void/edit a submission with audit trail
-- duplicate-pair flagging; CSV export of scores and rankings
-- raw scores are immutable (Boris, 2026-12-23): submissions are
-  append-only, never edited or overwritten in place. Corrections,
-  voiding and computed rankings live in separate tables that
-  reference the original rows, and a new competition gets its own
-  rows/table rather than replacing the previous event's scores.
-- rankings computed with the full estimator, not plain average
+Pairings avoid repeat partners; when roles are unequal, sit-outs rotate
+fairly and never fall on the same dancer twice running if avoidable.
+
+Raw scores are immutable: corrections void a score and enter a new one.
 
 ## Security notes
 
 - Never commit the Supabase secret/service-role key or database
-  password. Only the publishable key belongs in `index.html`.
+  password. Only the publishable key belongs in `common.js`.
 - Operator writes require Supabase Auth. Dancer-facing inserts are
   constrained by row-level security; see `schema.sql`.

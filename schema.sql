@@ -52,9 +52,9 @@ create table if not exists public.scores_v2 (
   round int not null check (round >= 1),
   scorer_id bigint not null references public.competitors(id),
   partner_number int not null check (partner_number between 1 and 99),
-  musicality numeric not null check (musicality between 0 and 10),
-  technique numeric not null check (technique between 0 and 10),
-  teamwork numeric not null check (teamwork between 0 and 10),
+  musicality numeric not null check (musicality between 1 and 10),
+  technique numeric not null check (technique between 1 and 10),
+  teamwork numeric not null check (teamwork between 1 and 10),
   client_uuid text unique,
   voided boolean not null default false,
   created_at timestamptz not null default now()

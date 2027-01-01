@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tango Ratings — Jack &amp; Jill</title>
+<link rel="manifest" href="../manifest-score.webmanifest">
+<meta name="theme-color" content="#1b2a6b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="J&J Score">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+  :root{--navy:#1b2a6b;--rose:#dff0e2;--burg:#14532d;--ink:#1a1a1a;--mut:#666;--ok:#137333;--err:#b3261e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);background:#faf7f2}
+  main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+  h1{font-size:22px;margin:8px 0 2px}
+  .sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tabs button{flex:1;padding:12px;font-size:16px;border:1px solid #ccc;background:#fff;color:var(--ink);border-radius:10px;-webkit-appearance:none;appearance:none;font-family:inherit}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .role{border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;border:3px solid transparent}
+  .role .big{font-size:20px;font-weight:800;letter-spacing:.5px}
+  .role .small{font-size:13px;margin-top:4px}
+  .role.leader{background:var(--navy);color:#fff}
+  .role.follower{background:var(--rose);color:var(--burg);border-color:#a7d3b2}
+  .role.sel{outline:3px solid #f2b705;outline-offset:2px}
+  label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+  input[type=number]{-webkit-appearance:none;appearance:none;color:var(--ink);background:#fff;width:100%;font-size:24px;padding:12px;border:1px solid #bbb;border-radius:10px;text-align:center}
+  .axis{margin-top:18px}
+  .axis .head{display:flex;justify-content:space-between;align-items:baseline}
+  .axis .name{font-weight:700;font-size:16px}
+  .axis .def{color:var(--mut);font-size:13px;margin-top:2px}
+  .axis .val{font-size:20px;font-weight:800;min-width:64px;text-align:right}
+  .axis .val.unset{color:var(--mut);font-size:14px;font-weight:600}
+  input[type=range]{width:100%;height:44px;accent-color:var(--navy)}
+  input[type=range].unset{opacity:.35;filter:grayscale(1)}
+  .anchors{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:-4px}
+  #submit{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));width:100%;margin-top:24px;padding:18px;font-size:19px;font-weight:800;border:0;border-radius:12px;background:var(--ok);color:#fff}
+  #submit:disabled{background:#bbb}
+  #msg{margin-top:14px;font-size:15px;min-height:22px;text-align:center}
+  #msg.ok{color:var(--ok)} #msg.err{color:var(--err)}
+  .twrap{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+  th,td{border-bottom:1px solid #e5e0d8;padding:6px 4px;text-align:left}
+  .counts{display:flex;gap:10px;margin-bottom:12px}
+  .counts div{flex:1;background:#fff;border:1px solid #e5e0d8;border-radius:10px;padding:10px;text-align:center}
+  .counts b{font-size:22px;display:block}
+  h2{font-size:17px;margin:22px 0 8px}
+  .note{color:var(--mut);font-size:13px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tango Ratings — Jack &amp; Jill</h1>
+  <p class="sub">San Diego Tango Festival · competitor-judged</p>
+  <div id="banner"></div>
+
+  <section id="view-score">
+    <div id="score-waiting" style="display:none;text-align:center;font-size:20px;font-weight:800;margin:28px 0"></div>
+    <div id="score-controls" style="display:none">
+    <label id="lbl-partner" for="partner">Partner you scored — number</label>
+    <input id="partner" type="number" inputmode="numeric" min="1" max="99" placeholder="–">
+    <div id="axes"></div>
+    <button id="submit" disabled>Submit scores</button>
+    </div>
+    <div id="submitted-card" style="display:none;margin:16px 0;padding:14px;border:2px solid var(--ok);border-radius:12px;background:#e9f6ec;font-size:17px"></div>
+    <div id="msg"></div>
+  </section>
+</main>
+<script>
+const API='https://lugzltdwctjppgmrlrkr.supabase.co/rest/v1/';
+const KEY='sb_publishable_-V96f3Ju_-YN0LprSvfrfQ_UthlFntk';
+const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
+const AXES=[['musicality','Musicality','Dancing with the music: timing, phrasing, pauses.'],['technique','Technique','Balance, walk, embrace, clarity of lead/follow.'],['teamwork','Teamwork','Adapting to this partner: listening, comfort, recovery.']];
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const params=new URLSearchParams(location.search), cId=params.get('c')||'';
+const cap=r=>r==='leader'?'Leader':'Follower', other=r=>r==='leader'?'follower':'leader';
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const sha=async t=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+const partner=$('partner'), submit=$('submit'), msg=$('msg'), controls=$('score-controls'), waiting=$('score-waiting');
+let me=null, comp=null, roster=[], scores={}, formRound=null, doneRound=null, busy=false, typedPartner=false, lastOpen=null;
+
+// every request gives up after 8s: venue wifi hangs rather than fails
+async function net(path,opts={}){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+  try{return await fetch(API+path,{...opts,headers:{...H,...opts.headers},signal:ctl.signal});}finally{clearTimeout(t);}}
+async function get(path){const r=await net(path);if(!r.ok)throw new Error('server '+r.status);return r.json();}
+const say=(text,cls='')=>{msg.className=cls;msg.textContent=text;};
+const show=(el,on)=>{el.style.display=on?'':'none';};
+const wait=text=>{show(waiting,!!text);waiting.textContent=text||'';};
+
+// ---- score inputs ----
+for(const [key,name,def] of AXES){
+  const d=document.createElement('div');d.className='axis';
+  d.innerHTML=`<div class="head"><span class="name">${name}</span><span class="val unset" id="val-${key}">drag or type</span>
+  <input type="number" id="num-${key}" min="1" max="10" step="0.1" inputmode="decimal" placeholder="1–10" style="width:76px;font-size:17px;padding:6px;text-align:center"></div><div class="def">${def}</div>
+  <input type="range" class="unset" id="rng-${key}" min="1" max="10" step="0.1" value="5">
+  <div class="anchors"><span>1 beginner</span><span>5 average</span><span>10 pro</span></div>`;
+  $('axes').appendChild(d);
+  const rng=$('rng-'+key), box=$('num-'+key);
+  const fromSlider=()=>{setScore(key,parseFloat(rng.value));box.value=scores[key].toFixed(1);};
+  rng.addEventListener('input',fromSlider);
+  rng.addEventListener('click',fromSlider); // a tap on the untouched middle (5.0) counts
+  // a typed number is taken as typed or not at all: never silently changed
+  box.addEventListener('input',()=>{const v=box.value===''?NaN:Number(box.value);
+    if(v>=1&&v<=10){setScore(key,v);return;}
+    delete scores[key];const val=$('val-'+key);val.textContent=box.value===''?'drag or type':'0 to 10 only';val.classList.add('unset');rng.classList.add('unset');validate();});
+}
+function setScore(key,v){scores[key]=Math.round(v*10)/10;const val=$('val-'+key),rng=$('rng-'+key);
+  val.textContent=scores[key].toFixed(1);val.classList.remove('unset');rng.classList.remove('unset');rng.value=scores[key];validate();}
+function resetForm(){partner.value='';typedPartner=false;scores={};
+  for(const [k] of AXES){$('val-'+k).textContent='drag or type';$('val-'+k).classList.add('unset');$('rng-'+k).value=5;$('rng-'+k).classList.add('unset');$('num-'+k).value='';}}
+const partnerNum=()=>/^\d{1,2}$/.test(partner.value.trim())&&+partner.value>0?+partner.value:null;
+partner.oninput=()=>{typedPartner=true;validate();};
+function validate(){
+  const ready=me&&partnerNum()&&AXES.every(([k])=>k in scores);
+  submit.disabled=!ready||busy;
+  submit.textContent=busy?'Sending…':ready?`Submit scores for ${cap(other(me.role))} ${partnerNum()}`:'Submit scores';
+  if(controls.style.display==='none')return;
+  if(!ready){const miss=[];if(!partnerNum())miss.push("partner's number");
+    const un=AXES.filter(([k])=>!(k in scores)).map(([,n])=>n);if(un.length)miss.push(un.join(', '));
+    if(!msg.classList.contains('err'))say('Still needed: '+miss.join(' · '));}
+  else if(msg.textContent.startsWith('Still needed'))say('');
+}
+
+// ---- what to show, from the competition state ----
+const doneKey=()=>`jj-done-${cId}-${me.id}`, uuidKey=r=>`jj-uuid-${cId}-${me.id}-${r}`;
+function myPair(round){const p=comp.pairings&&comp.pairings[round];
+  if(!p||!Array.isArray(p.pairs))return {known:false};
+  const mine=p.pairs.find(([l,f])=>(me.role==='leader'?l:f)===me.number);
+  return {known:true,bye:(p.sit||[]).some(([r,n])=>r===me.role&&n===me.number),partner:mine?(me.role==='leader'?mine[1]:mine[0]):null};}
+function paint(){
+  const round=comp.current_round, over=['closed','published','archived'].includes(comp.phase);
+  const pair=myPair(round), done=round>0&&doneRound===round;
+  const open=comp.phase==='live'&&comp.round_open&&round>0&&!pair.bye&&!done;
+  if(round!==formRound){
+    // a new round started: say so if the last one was filled in but never sent
+    if(formRound>0&&doneRound!==formRound&&Object.keys(scores).length){
+      const card=$('submitted-card');show(card,true);
+      card.textContent=`Round ${formRound} was NOT sent. Show the operator: ${cap(other(me.role))} ${partnerNum()||'?'} · `+
+        AXES.map(([k,n])=>n+' '+(k in scores?scores[k].toFixed(1):'–')).join(' · ');
+    }else show($('submitted-card'),false);
+    resetForm();formRound=round;say('');}
+  if(open&&!typedPartner&&!partner.value&&pair.partner)partner.value=pair.partner;
+  $('round-banner').textContent=round===0?'Waiting for round 1':`Round ${round} — ${over?'finished':open?'scoring open':done?'sent':'dancing'}`;
+  show(controls,open);
+  wait(over?'Scoring is closed. Thank you!':
+    done?'✓ Your score for round '+round+' is in.':
+    open?'':
+    round===0?'Registered ✓ — find your partner on the projector.':
+    pair.bye?'You sit out round '+round+'. No scoring — enjoy the song!':
+    'Round '+round+': dance now, score when the song ends.');
+  if(done&&comp.round_open&&comp.phase==='live'){const a=document.createElement('button');
+    a.textContent='Operator asked you to send it again?';a.style.cssText='display:block;margin:14px auto;font-size:14px;padding:10px;background:none;border:0;text-decoration:underline';
+    a.onclick=()=>{doneRound=null;store.del(doneKey());store.del(uuidKey(round));formRound=null;paint();};waiting.appendChild(a);}
+  if(open&&lastOpen!==round){
+    if(lastOpen!==null){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+      try{if(window.Notification&&Notification.permission==='granted')new Notification('Jack & Jill — scoring open',{body:'Round '+round+': score your partner now.'});}catch(e){}}
+    lastOpen=round;}
+  else if(lastOpen===null)lastOpen=0;
+  validate();
+}
+async function refresh(){
+  const [rows,people]=await Promise.all([get(`competitions?select=current_round,round_open,phase,pairings&id=eq.${cId}`),
+    get(`competitors?select=role,number,active&competition_id=eq.${cId}`)]);
+  if(rows[0])comp=rows[0];roster=people;}
+let polling=false;
+async function poll(){if(polling||busy)return;polling=true;
+  try{await refresh();paint();if(msg.textContent.startsWith('No signal'))say('');}
+  catch(e){say('No signal — retrying. Keep this page open.','err');}
+  finally{polling=false;}}
+
+// ---- send ----
+submit.onclick=async()=>{
+  if(busy||submit.disabled)return;busy=true;say('');validate();
+  try{
+    const was=formRound;
+    try{await refresh();}catch(e){}
+    paint();
+    if(comp.current_round!==was)return say('The round changed before you sent. See the note above.','err');
+    if(controls.style.display==='none')return say('Scoring is closed for this round. Show the operator your scores.','err');
+    const pn=partnerNum(), opp=other(me.role), pair=myPair(was);
+    if(!pn)return;
+    if(roster.length&&!roster.some(x=>x.role===opp&&x.number===pn&&x.active))return say(`There is no ${cap(opp)} ${pn}. Check their number.`,'err');
+    if(pair.known&&pair.partner!==pn&&!confirm(pair.partner?`The pairing list says you danced with ${cap(opp)} ${pair.partner}, not ${pn}. Send for ${pn} anyway?`
+        :`The pairing list does not have you dancing this round. Send for ${cap(opp)} ${pn} anyway?`))return;
+    // same id on every retry of this round, so a lost reply cannot count twice
+    let uuid=store.get(uuidKey(was));if(!uuid){uuid=random();store.set(uuidKey(was),uuid);}
+    const body={competition_id:+cId,round:was,scorer_id:me.id,partner_number:pn,client_uuid:uuid,...scores};
+    let status=0, lost=false; // lost: we sent it but never heard back
+    for(let attempt=0;attempt<3&&status!==201&&status!==409;attempt++){
+      if(attempt)await new Promise(r=>setTimeout(r,1500));
+      try{status=(await net('scores_v2',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})).status;}catch(e){status=0;lost=true;}}
+    if(status===201||status===409){doneRound=was;store.set(doneKey(),was);
+      const card=$('submitted-card');show(card,true);
+      card.textContent=status===201||lost?`✓ Sent — round ${was}, ${cap(opp)} ${pn}: `+AXES.map(([k,n])=>n+' '+scores[k].toFixed(1)).join(' · ')
+        :`✓ A score for round ${was} is already in. To change it, see the operator.`;
+      say('');return;}
+    say(status?'Not accepted. Check the partner number, or see the operator.':'No signal. Your scores are still here — tap Submit again.','err');
+  }finally{busy=false;paint();}
+};
+
+// ---- who is this phone? ----
+async function lookup(token){const rows=await get(`competitors?select=id,role,number&competition_id=eq.${cId}&token_hash=eq.${await sha(token)}&active=eq.true`);return rows[0]||null;}
+function enter(person,token){
+  me=person;store.set('jj-token-'+cId,token);store.del('jj-pending-'+cId);store.set('jj-last',cId);
+  const colour=me.role==='leader'?'#1b2a6b':'#2e7d32';
+  $('banner').innerHTML=`<div style="text-align:center;margin:8px 0"><span style="display:inline-block;font-weight:900;font-size:30px;padding:2px 18px;border:3px solid ${colour};border-radius:12px;color:${colour}">${me.role==='leader'?'L':'F'}${+me.number}</span>
+    <div style="font-weight:700;font-size:16px;margin-top:4px">You are a ${cap(me.role)} scoring a ${cap(other(me.role))} — your number is ${+me.number}</div></div>
+    <div id="round-banner" style="text-align:center;font-weight:700;margin:4px 0"></div>`;
+  $('lbl-partner').textContent=cap(other(me.role))+' you scored — number';
+  doneRound=+store.get(doneKey())||null;
+  net('competitors?id=eq.'+me.id,{method:'PATCH',body:JSON.stringify({checked_in:true})}).catch(()=>{});
+  paint();setInterval(poll,4000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+  document.addEventListener('click',()=>{if(window.Notification&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});},{once:true});
+}
+function register(){
+  wait('');$('banner').innerHTML=`<div style="text-align:center;font-weight:800;font-size:22px;margin:10px 0">Register</div>
+    <p style="text-align:center" class="note">Enter your name, tap your role. You get your number, then grab the matching name tag.</p>`+
+    [['first','First name','given-name',40],['middle','Middle initial (optional)','additional-name',1],['last','Last name','family-name',40]].map(([id,label,auto,max])=>
+      `<label for="reg-${id}">${label}</label><input id="reg-${id}" type="text" autocomplete="${auto}" maxlength="${max}" style="width:100%;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px">`).join('')+
+    `<div class="roles" style="margin-top:14px"><div class="role leader" id="reg-leader"><div class="big">LEADER</div><div class="small">I will lead</div></div>
+    <div class="role follower" id="reg-follower"><div class="big">FOLLOWER</div><div class="small">I will follow</div></div></div>
+    <div id="reg-msg" style="text-align:center;font-weight:700;margin-top:12px"></div>`;
+  let sending=false;
+  const go=async role=>{
+    if(sending)return;const note=$('reg-msg');
+    const first=$('reg-first').value.trim(),last=$('reg-last').value.trim(),middle=$('reg-middle').value.replace(/[^\p{L}]/gu,'').toUpperCase();
+    if(!first||!last){note.textContent='Enter your first and last name, then tap your role.';$(first?'reg-last':'reg-first').focus();return;}
+    sending=true;note.textContent='Registering…';
+    try{
+      // saved before sending: if the reply is lost, we find that registration instead of making a second one
+      let token=store.get('jj-pending-'+cId)||random();store.set('jj-pending-'+cId,token);
+      let person=await lookup(token);
+      if(!person){
+        const r=await net('rpc/register_dancer',{method:'POST',body:JSON.stringify({p_competition:+cId,p_role:role,p_name:first+(middle?' '+middle+'.':'')+' '+last,p_token_hash:await sha(token)})});
+        if(!r.ok){const m=((await r.json().catch(()=>null))||{}).message||'';
+          note.textContent=/closed/.test(m)?'Registration is closed — see the operator.':/full/.test(m)?'Registration is full for this role — see the operator.':'Could not register — try again, or see the operator.';return;}
+        person=await lookup(token);}
+      if(!person)throw new Error('not found');
+      enter(person,token);
+      const card=$('submitted-card');show(card,true);
+      card.textContent=`Registered ✓ Grab name tag ${person.role==='leader'?'L':'F'}${person.number}`+(person.number>50?' (ask the operator: printed tags stop at 50)':'')+' and keep this page open.';
+    }catch(e){note.textContent='No signal — tap your role again.';}
+    finally{sending=false;}
+  };
+  $('reg-leader').onclick=()=>go('leader');$('reg-follower').onclick=()=>go('follower');
+}
+async function boot(){
+  if(!/^\d+$/.test(cId)){const last=store.get('jj-last');
+    if(last){location.replace(location.pathname+'?c='+last);return;}
+    return wait('Scan the QR code on the projector to join.');}
+  try{
+    const rows=await get(`competitions?select=current_round,round_open,phase,pairings&id=eq.${cId}`);
+    if(!rows[0])return wait('This competition was not found. Scan the QR code on the projector.');
+    comp=rows[0];
+    roster=await get(`competitors?select=role,number,active&competition_id=eq.${cId}`);
+    for(const token of [params.get('t'),store.get('jj-token-'+cId),store.get('jj-pending-'+cId)]){
+      if(!token)continue;const person=await lookup(token);
+      if(person){say('');return enter(person,token);}}
+    say('');
+    if(params.get('register')==='1')return register();
+    wait('This phone is not registered. Scan the registration QR, or see the operator.');
+  }catch(e){wait('Connecting…');say('No signal — retrying. Keep this page open.','err');setTimeout(boot,3000);}
+}
+boot();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
