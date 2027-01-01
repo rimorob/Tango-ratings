@@ -49,19 +49,61 @@ def draw_card(d, x0, y0):
         # faint unnumbered ticks, one per point, so the operator can read a mark
         for t in range(1, 9):
             tx = lx0 + (lx1 - lx0) * t / 9
-            d.line([X(tx), Y(ly), X(tx), Y(ly + 0.035)], fill=(165, 165, 165), width=3)
-        mid = (lx0 + lx1) / 2
+            d.line([X(tx), Y(ly), X(tx), Y(ly + 0.058)], fill=(100, 100, 100), width=4)
+        for t in range(9):                    # shorter, lighter ticks at the halves
+            tx = lx0 + (lx1 - lx0) * (t + 0.5) / 9
+            d.line([X(tx), Y(ly), X(tx), Y(ly + 0.033)], fill=(125, 125, 125), width=3)
+        mid = (lx0 + lx1) / 2                 # the one mark above the line: average
         d.line([X(mid), Y(ly - 0.045), X(mid), Y(ly)], fill=(110, 110, 110), width=4)
         w = d.textlength('beginner', font=font(7))
         d.text((X(lx0 - 0.07) - w, Y(ly - 0.055)), 'beginner', fill='black', font=font(7))
         d.text((X(lx1 + 0.07), Y(ly - 0.055)), 'pro', fill='black', font=font(7))
 
-def sheet():
+def draw_back(d, x0, y0):
+    def X(inch): return x0 + inch * S
+    def Y(inch): return y0 + inch * S
+    def text(x, y, t, size=8, bold=False):
+        d.text((X(x), Y(y)), t, fill='black', font=font(size, bold))
+    def scale(x, y, w=0.80):
+        d.line([X(x), Y(y), X(x + w), Y(y)], fill=(90, 90, 90), width=4)
+        for tx in (x, x + w):
+            d.line([X(tx), Y(y - 0.07), X(tx), Y(y + 0.07)], fill='black', width=6)
+    def stroke(*p, width=7):
+        d.line([c for x, y in zip(p[::2], p[1::2]) for c in (X(x), Y(y))], fill='black', width=width)
+
+    text(0.14, 0.09, 'How to mark your card', 11, True)
+    text(0.14, 0.32, 'One upright line on each scale, anywhere you like.', 7.5)
+
+    # a large example, with the mark plainly BETWEEN two ticks
+    lx0, lx1, ly = 0.25, 3.25, 0.78
+    scale(lx0, ly, lx1 - lx0)
+    step = (lx1 - lx0) / 9
+    for t in range(1, 18):
+        tx = lx0 + step * t / 2
+        stroke(tx, ly, tx, ly + (0.058 if t % 2 == 0 else 0.033), width=3)
+    mark = lx0 + step * 6.75              # a quarter of the way past a half tick
+    stroke(mark, ly - 0.15, mark, ly + 0.13, width=9)
+    label = 'YES: between ticks is fine'
+    w = d.textlength(label, font=font(8, True)) / S
+    text(mark - w / 2, 0.49, label, 8, True)
+
+    for x, label in ((0.25, 'NO circles'), (1.95, 'NO two lines')):
+        text(x, 1.01, label, 8, True)
+        scale(x + 0.22, 1.28, 0.80)
+    d.ellipse([X(0.25 + 0.68), Y(1.18), X(0.25 + 0.90), Y(1.38)], outline='black', width=6)
+    for x in (1.95 + 0.50, 1.95 + 0.74):
+        stroke(x, 1.18, x, 1.38)
+
+    text(0.14, 1.47, 'Changed your mind? Scribble out the line and draw a new one.', 7.5)
+    text(0.14, 1.63, 'On the front: circle Leader or Follower, write both numbers.', 7.5)
+    text(0.14, 1.79, 'One card per dance. Hand it in right away.', 7.5)
+
+def sheet(draw=None):
     im = Image.new('RGB', (int(8.5*S), int(11*S)), 'white')
     d = ImageDraw.Draw(im)
     for r in range(5):
         for c in range(2):
-            draw_card(d, (0.75 + c*3.5) * S, (0.5 + r*2) * S)
+            (draw or draw_card)(d, (0.75 + c*3.5) * S, (0.5 + r*2) * S)
     return im
 
 if __name__ == '__main__':
@@ -69,7 +111,9 @@ if __name__ == '__main__':
     ap.add_argument('--sheets', type=int, default=20)
     ap.add_argument('--out', default='jj-score-cards-biz-print.pdf')
     a = ap.parse_args()
-    pages = [sheet() for _ in range(a.sheets)]
+    front, back = sheet(), sheet(draw_back)
+    pages = [front, back] * a.sheets          # print two-sided, flip on the long edge
     pages[0].save(a.out, save_all=True, append_images=pages[1:], resolution=S)
-    pages[0].save('preview-biz-sheet.png')
-    print(f'{a.out}: {a.sheets} sheets, {a.sheets*10} cards')
+    front.save('preview-biz-sheet.png')
+    back.save('preview-biz-sheet-back.png')
+    print(f'{a.out}: {a.sheets} two-sided sheets, {a.sheets*10} cards')
