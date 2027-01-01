@@ -1,0 +1,27 @@
+{
+  "6_all": {
+    "spearman": 0.8207067669172932,
+    "rmse_z": 0.534407099003148,
+    "top5": 3.57
+  },
+  "9_all": {
+    "spearman": 0.8731654135338346,
+    "rmse_z": 0.4274736179097782,
+    "top5": 3.785
+  },
+  "two_stage_K10_E3": {
+    "spearman": 0.8522481203007518,
+    "rmse_z": 0.47993961858678036,
+    "top5": 3.815
+  },
+  "two_stage_K8_E3": {
+    "spearman": 0.8402180451127819,
+    "rmse_z": 0.49561363473427084,
+    "top5": 3.775
+  },
+  "true_top5_in_stage1_top10": 0.945,
+  "true_top5_in_stage1_top8": 0.8909999999999999,
+  "extra_dances_per_top_dancer": 3,
+  "total_dances_top": 9,
+  "total_dances_others": 6
+}
