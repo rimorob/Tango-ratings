@@ -1,7 +1,7 @@
 // Operator: one screen, one big button. Rare fixes live under "Fix something".
 import { html, render, AXES, LOW, HIGH, MAX_ROUNDS, cap, other, tag, store, sha, random, net, headers, registerWorker } from './common.js';
 import { estimate } from './estimator.js';
-import { makePairings } from './pairing.js';
+import { makePairings, enough, roundsLeft } from './pairing.js';
 
 const SESSION = 'jj-operator-session';
 const S = {
@@ -127,15 +127,26 @@ const active = role => S.competitors.filter(c => c.active && c.role === role);
 const person = (role, n) => S.competitors.find(c => c.role === role && c.number === n);
 const live = () => S.scores.filter(s => !s.voided);
 const pairingsNow = () => (S.comp && S.comp.pairings) || {};
-function progress() {
-  const p = pairingsNow()[S.comp.current_round];
-  const out = byes(S.comp.current_round).map(String);
+const leavingList = round => (pairingsNow()[round] || {}).leaving || [];
+const isLeaving = (c, round = S.comp.current_round) => leavingList(round).some(([r, n]) => r === c.role && n === c.number);
+function progress(round = S.comp.current_round) {
+  const p = pairingsNow()[round];
+  const out = byes(round).map(String);
   const expected = p && p.pairs
     ? p.pairs.filter(x => !out.includes(String(x))).flatMap(([l, f]) => [person('leader', l), person('follower', f)]).filter(x => x && x.active)
     : S.competitors.filter(c => c.active);
-  const sent = new Set(live().filter(s => s.round === S.comp.current_round).map(s => s.scorer_id));
-  return { total: expected.length, missing: expected.filter(x => !sent.has(x.id)) };
+  const sent = new Set(live().filter(s => s.round === round).map(s => s.scorer_id));
+  // a dancer who is leaving may still send, but nothing waits for it
+  const needed = expected.filter(x => sent.has(x.id) || !isLeaving(x, round));
+  return { total: needed.length, missing: needed.filter(x => !sent.has(x.id)) };
 }
+// One round may be left with cards still to type in; this is it, if any.
+function owed() {
+  const round = S.comp.current_round - 1;
+  const missing = round >= 1 ? progress(round).missing : [];
+  return missing.length ? { round, missing } : null;
+}
+const tags = list => list.map(x => tag(x.role, x.number)).join(', ');
 
 let cache = { key: '', rows: [] };
 function rankings() {
@@ -166,8 +177,8 @@ function excused(s) {
   const c = S.competitors.find(x => x.id === s.scorer_id);
   return !!c && byes(s.round).some(([l, f]) => (c.role === 'leader' ? l : f) === c.number);
 }
-const withByes = couples => {
-  const n = S.comp.current_round, p = pairingsNow()[n];
+const withByes = (couples, n = S.comp.current_round) => {
+  const p = pairingsNow()[n];
   return { ...pairingsNow(), [n]: { ...p, bye: couples } };
 };
 const couple = ([l, f]) => tag('leader', l) + '+' + tag('follower', f);
@@ -176,29 +187,52 @@ const couple = ([l, f]) => tag('leader', l) + '+' + tag('follower', f);
 const finish = () => patchComp({ phase: 'closed', round_open: false });
 async function startRound(round) {
   await load(true); // pair from the current list, not the one on screen a few seconds ago
-  if (!active('leader').length || !active('follower').length) throw new Error('Need at least one leader and one follower.');
-  const next = makePairings(round, S.competitors, pairingsNow(), S.scores);
-  if (next.repeats && round > 1) {
-    if (confirm(`No fresh partners left for round ${round}. Finish the competition?`)) await finish();
+  const leaving = S.competitors.filter(c => c.active && isLeaving(c));
+  const staying = S.competitors.map(c => (leaving.includes(c) ? { ...c, active: false } : c));
+  if (!['leader', 'follower'].every(r => staying.some(c => c.active && c.role === r))) throw new Error('Need at least one leader and one follower.');
+  const next = makePairings(round, staying, pairingsNow(), S.scores);
+  // nobody dances with the same partner twice: when too few new couples are left, it is over
+  if (next.pairs.length < enough(staying)) {
+    if (round === S.comp.current_round) throw new Error('Too few couples could dance without repeating a partner, so these pairs stay as they are.');
+    const last = round - 1;
+    try { await requireAll(); }
+    catch (e) { throw new Error(`Too few new partners are left, so round ${last} is the last. ${e.message} Then press Finish competition.`); }
+    await finish();
+    alert(`Fewer than half the couples could get a new partner. The competition has finished after ${last} round(s).`);
     return;
   }
+  for (const c of leaving) await api('competitors?id=eq.' + c.id, 'PATCH', { active: false });
   await patchComp({ phase: 'live', current_round: round, dances: round, round_open: false,
     round_started_at: new Date().toISOString(), pairings: { ...pairingsNow(), [round]: next } });
 }
 const openScoring = () => patchComp({ round_open: true });
-// A round cannot be left until every score is in, or the missing couples have a bye.
+// Finishing needs every score. The next round may start with cards still to type in,
+// but the round after that may not.
+function requireEarlier() {
+  const o = owed();
+  if (o) throw new Error(`Enter round ${o.round} first: ${tags(o.missing)}.`);
+}
 async function requireAll() {
   await load(true);
+  requireEarlier();
   const { missing } = progress();
-  if (missing.length) throw new Error(`Still waiting for ${missing.map(x => tag(x.role, x.number)).join(', ')}.`);
+  if (missing.length) throw new Error(`Still waiting for ${tags(missing)}.`);
 }
 async function nextRound() {
   await requireAll();
   await startRound(S.comp.current_round + 1);
 }
+async function nextRoundOwing() {
+  await load(true);
+  requireEarlier();
+  const n = S.comp.current_round, { missing } = progress();
+  if (missing.length && !confirm(`Close round ${n} without ${tags(missing)}?\n\nTheir phones can no longer send it: you type it in from paper cards. Round ${n + 2} cannot start until you have.`)) return;
+  await startRound(n + 1);
+}
 async function finishNow() {
   await load(true);
   const n = S.comp.current_round, p = pairingsNow()[n];
+  requireEarlier();
   if (state() === 'dancing') {
     if (confirm(`Finish now? Round ${n} has not been scored, so every couple gets a bye for it.`))
       await patchComp({ phase: 'closed', round_open: false, ...(p && { pairings: withByes(p.pairs) }) });
@@ -207,13 +241,13 @@ async function finishNow() {
   await requireAll();
   if (confirm(`Finish after ${S.comp.current_round} round(s)?` + (n < 9 ? ' (About 9 rounds gives reliable results.)' : ''))) await finish();
 }
-async function byeMissing() {
+async function byeMissing(n) {
   await load(true);
-  const n = S.comp.current_round, p = pairingsNow()[n], ids = new Set(progress().missing.map(x => x.id));
+  const p = pairingsNow()[n], ids = new Set(progress(n).missing.map(x => x.id));
   const couples = ((p && p.pairs) || []).filter(([l, f]) => ids.has(person('leader', l)?.id) || ids.has(person('follower', f)?.id));
   if (!couples.length) return;
   if (!confirm(`Give a bye for round ${n} to ${couples.map(couple).join(', ')}?\n\nNeither dancer's score for this round will count, even if one of them already sent it.`)) return;
-  await patchComp({ round_open: true, pairings: withByes([...byes(n), ...couples]) });
+  await patchComp({ round_open: S.comp.round_open, pairings: withByes([...byes(n), ...couples], n) });
 }
 const takeBackByes = () => patchComp({ round_open: S.comp.round_open, pairings: withByes([]) });
 
@@ -234,9 +268,23 @@ async function addDancer() {
   if (!first.trim() || !last.trim()) throw new Error('Enter first and last name.');
   await load(true);
   const number = Math.max(0, ...S.competitors.filter(c => c.role === role).map(c => c.number)) + 1;
+  const n = S.comp.current_round;
+  if (n) {
+    // a late dancer needs enough dances for a fair score
+    const withThem = [...S.competitors.map(c => (isLeaving(c) ? { ...c, active: false } : c)), { id: -1, role, number, active: true }];
+    const left = roundsLeft(n + 1, withThem, pairingsNow(), S.scores);
+    if (left < 3) throw new Error(`Not added: only ${left} more round(s) would have new partners for at least half the couples, and a late dancer needs 3.`);
+  }
   const token = random();
   await api('competitors', 'POST', { competition_id: S.comp.id, role, number, name: `${first.trim()} ${last.trim()}`, token_hash: await sha(token), registration: 'paper', checked_in: true });
-  set({ add: { role, first: '', last: '' }, done: `Added ${cap(role)} ${number}. Hand them tag ${tag(role, number)}${number > 50 ? ' (handwritten: printed tags stop at 50)' : ''} and score cards.` });
+  const joins = S.comp.current_round ? ` They dance from round ${S.comp.current_round + 1}.` : '';
+  set({ add: { role, first: '', last: '' }, link: phoneLink(role, number, token),
+    done: `Added ${cap(role)} ${number}. Hand them tag ${tag(role, number)}${number > 50 ? ' (handwritten: printed tags stop at 50)' : ''}.${joins} Phone: scan the code below. No phone: give them score cards.` });
+}
+function phoneLink(role, number, token) {
+  const url = new URL('index.html', location.href) + `?c=${S.comp.id}&t=${token}`;
+  const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+  return { who: tag(role, number), img: q.createDataURL(6, 8) };
 }
 // ---- score sheet ----
 const FIELDS = ['partner', ...AXES.map(a => a[0])];
@@ -297,16 +345,26 @@ async function saveSheet() {
   set({ done: `Saved ${count} change(s).` });
 }
 async function toggleLeft(c) {
-  if (c.active && !confirm(`${cap(c.role)} ${c.number} has left? They drop out of the next pairings.`)) return;
-  await api('competitors?id=eq.' + c.id, 'PATCH', { active: !c.active });
+  await load(true);
+  const st = state(), n = S.comp.current_round;
+  const now = S.competitors.find(x => x.id === c.id);
+  const inRound = st === 'dancing' || st === 'scoring';
+  if (inRound && now.active) {
+    // applied when the next pairs are drawn
+    const staying = leavingList(n).filter(([r, m]) => !(r === now.role && m === now.number));
+    const leaving = isLeaving(now) ? staying : [...staying, [now.role, now.number]];
+    if (!isLeaving(now) && !confirm(`Drop ${tag(now.role, now.number)} from round ${n + 1} on?`)) return;
+    await patchComp({ round_open: S.comp.round_open, pairings: { ...pairingsNow(), [n]: { ...pairingsNow()[n], leaving } } });
+    return;
+  }
+  if (now.active && !confirm(`${tag(now.role, now.number)} has left?`)) return;
+  await api('competitors?id=eq.' + now.id, 'PATCH', { active: !now.active });
 }
 async function newPhone(c) {
   if (!confirm(`Make a new code for ${cap(c.role)} ${c.number}? Their old phone stops working.`)) return;
   const token = random();
   await api('competitors?id=eq.' + c.id, 'PATCH', { token_hash: await sha(token) });
-  const url = new URL('index.html', location.href) + `?c=${S.comp.id}&t=${token}`;
-  const q = window.qrcode(0, 'M'); q.addData(url); q.make();
-  set({ link: { who: tag(c.role, c.number), img: q.createDataURL(6, 8) } });
+  set({ link: phoneLink(c.role, c.number, token) });
 }
 async function newCompetition() {
   const name = (prompt('Name of the new competition:', 'Jack & Jill') || '').trim();
@@ -350,6 +408,14 @@ function Results() {
       ${rows.filter(r => r.role === role).map((r, i) => html`<tr><td>${i + 1}</td><td>${tag(r.role, r.number)} ${names(r)}</td><td><b>${r.score.toFixed(2)}</b></td></tr>`)}</table>`)}`;
 }
 
+function Owed() {
+  const o = owed();
+  return o && html`<div class="warn"><b>Round ${o.round} cards to enter: ${tags(o.missing)}</b>
+    <p class="small">Round ${S.comp.current_round + 1} cannot start until these are in.</p>
+    <button class="wide" onClick=${() => set({ sheet: true, sheetRound: o.round, done: '', error: '' })}>Enter round ${o.round} cards</button>
+    <button class="link" disabled=${S.busy} onClick=${() => act(() => byeMissing(o.round))}>Card lost? Give a bye instead</button></div>`;
+}
+
 function Main() {
   const c = S.comp, st = state(), nl = active('leader').length, nf = active('follower').length;
   if (st === 'registering') return html`
@@ -361,12 +427,13 @@ function Main() {
     return html`<p class="mut">Round ${c.current_round} · dancing</p><h1>${p ? p.pairs.length : 0} ${p && p.pairs.length === 1 ? 'pair' : 'pairs'} on the floor</h1>
       ${p && p.sit.length > 0 && html`<p>Sitting out: ${p.sit.map(([r, n]) => tag(r, n)).join(', ')}</p>`}
       <p class="mut">Press when the song ends.</p>
+      <${Owed} />
       <${Big} label="Open scoring" run=${openScoring} />
       <${Small} label="Finish competition" run=${finishNow} />
       ${p && html`<div class="chips">${p.pairs.map(([l, f]) => html`<span>${tag('leader', l)} + ${tag('follower', f)}</span>`)}</div>`}`;
   }
   if (st === 'scoring') {
-    const { total, missing } = progress();
+    const { total, missing } = progress(), late = !!owed();
     const p = pairingsNow()[c.current_round], out = new Set(missing.map(x => x.id));
     const everyone = p ? p.pairs.flatMap(([l, f]) => [person('leader', l), person('follower', f)]).filter(x => x && x.active) : S.competitors.filter(x => x.active);
     return html`<p class="mut">Round ${c.current_round} · scoring open</p>
@@ -374,9 +441,11 @@ function Main() {
       <p>${missing.length ? 'Waiting for ' + missing.map(x => tag(x.role, x.number)).join(', ') : 'Everyone has scored.'}</p>
       ${byes(c.current_round).length > 0 && html`<p>Bye: ${byes(c.current_round).map(couple).join(', ')}
         <button class="link" disabled=${S.busy} onClick=${() => act(takeBackByes)}>Take back</button></p>`}
-      ${c.current_round < MAX_ROUNDS && html`<${Big} label=${'Start round ' + (c.current_round + 1)} run=${nextRound} off=${missing.length > 0} />`}
-      <${Small} label="Finish competition" run=${finishNow} off=${missing.length > 0} />
-      ${missing.length > 0 && html`<p class="mut small">These unlock when every score is in.</p><${Small} label="Give a bye to the couples still missing" run=${byeMissing} />`}
+      ${c.current_round < MAX_ROUNDS && html`<${Big} label=${'Start round ' + (c.current_round + 1)} run=${nextRound} off=${missing.length > 0 || late} />`}
+      <${Owed} />
+      ${missing.length > 0 && !late && c.current_round < MAX_ROUNDS && html`<${Small} label=${`Start round ${c.current_round + 1}, type the missing cards while they dance`} run=${nextRoundOwing} />`}
+      <${Small} label="Finish competition" run=${finishNow} off=${missing.length > 0 || late} />
+      ${missing.length > 0 && html`<p class="mut small">Finishing needs every score.</p><${Small} label="Give a bye to the couples still missing" run=${() => byeMissing(c.current_round)} />`}
       <div class="chips">${everyone.map(x => html`<span class=${out.has(x.id) ? 'waiting' : 'in'}>${tag(x.role, x.number)}${out.has(x.id) ? '' : ' ✓'}</span>`)}</div>`;
   }
   if (st === 'closed') return html`<p class="mut">Finished after ${c.current_round} round(s)</p><h1>Check, then publish</h1>
@@ -397,21 +466,21 @@ function Fix() {
   const who = S.competitors.find(c => c.id === +S.who) || S.competitors[0];
   const byId = Object.fromEntries(S.competitors.map(c => [c.id, c]));
   return html`<h2>Fix something</h2>
-    ${open && html`<details><summary>Add a dancer without a phone</summary>
+    ${S.link && html`<div class="card center"><p>Scan with ${S.link.who}'s phone. Shown once.</p><img alt="QR code" src=${S.link.img} style="max-width:100%" />
+      <button class="wide" onClick=${() => set({ link: null })}>Done</button></div>`}
+    ${open && html`<details><summary>Add a late dancer</summary>
       <div class="two">${['leader', 'follower'].map(r => html`<button class=${r + (S.add.role === r ? ' on' : '')} onClick=${() => set({ add: { ...S.add, role: r } })}>${cap(r)}</button>`)}</div>
       <form onSubmit=${e => { e.preventDefault(); act(addDancer); }}><${Field} obj="add" k="first" label="First name" /><${Field} obj="add" k="last" label="Last name" />
       <button class="wide" type="submit" disabled=${S.busy}>Add</button></form></details>`}
     ${editable && S.comp.current_round > 0 && html`<button class="wide" onClick=${() => set({ sheet: true, sheetRound: S.comp.current_round, done: '', error: '' })}>
       Score sheet: paper cards and corrections</button>`}
-    ${editable && who && html`<details><summary>Someone left, or changed phone</summary>
+    ${editable && who && html`<details><summary>Drop a dancer, or change their phone</summary>
       <select value=${who.id} onChange=${e => set({ who: e.target.value, link: null })}>
-        ${S.competitors.map(c => html`<option value=${c.id}>${tag(c.role, c.number)} ${c.name || ''}${c.active ? '' : ' (left)'}</option>`)}</select>
-      <${Small} label=${who.active ? 'They left' : 'They are back'} run=${() => toggleLeft(who)} />
-      <${Small} label="New code for their phone" run=${() => newPhone(who)} />
-      ${S.link && html`<div class="card center"><p>Scan with ${S.link.who}'s phone. Shown once.</p><img alt="QR code" src=${S.link.img} style="max-width:100%" />
-        <button class="wide" onClick=${() => set({ link: null })}>Done</button></div>`}</details>`}
+        ${S.competitors.map(c => html`<option value=${c.id}>${tag(c.role, c.number)} ${c.name || ''}${!c.active ? ' (left)' : open && isLeaving(c) ? ' (leaving)' : ''}</option>`)}</select>
+      <${Small} label=${!who.active ? 'They are back' : open && isLeaving(who) ? 'Keep them in after all' : 'Drop this dancer'} run=${() => toggleLeft(who)} />
+      <${Small} label="New code for their phone" run=${() => newPhone(who)} /></details>`}
     ${st === 'dancing' && html`<details><summary>Shuffle this round's pairs again</summary>
-      <${Small} label="Shuffle again" run=${() => startRound(S.comp.current_round)} /></details>`}`;
+      <p class="mut small">Also takes out anyone you just dropped, and adds late arrivals.</p><${Small} label="Shuffle again" run=${() => startRound(S.comp.current_round)} /></details>`}`;
 }
 
 function Sheet() {

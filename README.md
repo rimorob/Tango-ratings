@@ -109,8 +109,19 @@ shows the full standings with their own row highlighted.
 Pairings avoid repeat partners; when roles are unequal, sit-outs rotate
 fairly and never fall on the same dancer twice running if avoidable.
 
-A round cannot be left until every score is in, unless the missing couples are
-given a bye (their scores for that round then do not count). Dancers can change a
+Finishing needs every score, unless the missing couples are given a bye (their
+scores for that round then do not count). The next round may start with cards
+still to type in; the round after that cannot start until they are entered.
+
+Dancers can be added or dropped between rounds. A drop takes effect when the
+next pairs are drawn, so the dance just finished can still be scored.
+
+Nobody dances with the same partner twice. A round is drawn only if at least half
+of the possible couples get a new partner (the rest sit out); otherwise the
+competition finishes. A late dancer is accepted only if at least three such
+rounds would remain with them included.
+
+Dancers can change a
 score until the round closes. Paper cards and corrections go in the score sheet.
 
 Raw scores are immutable: a change voids the old row and adds a new one. This

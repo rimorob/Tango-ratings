@@ -294,6 +294,10 @@ function Now() {
     return html`<div class="center"><h1>Thank you for dancing!</h1><p>Scoring is closed. Results will appear here.</p></div>`;
   if (round === 0)
     return html`<div class="center"><h1>You're in</h1><p>Grab name tag <b>${tag(S.me.role, S.me.number)}</b>${S.me.number > 50 ? ' (ask the operator: printed tags stop at 50)' : ''}.</p><p class="mut">Keep this page open. Your first partner appears here.</p></div>`;
+  if (S.roster.some(x => x.role === S.me.role && x.number === S.me.number && !x.active))
+    return html`<div class="center"><h1>You're marked as gone</h1><p>See the operator to rejoin.</p></div>`;
+  if (pair.known && !pair.partner && !pair.bye)
+    return html`<div class="center"><h1>You're in from the next round</h1><p>Keep this page open.</p></div>`;
   if (pair.bye)
     return html`<div class="center"><h1>Sit this one out</h1><p>Round ${round}. Enjoy the song.</p></div>`;
   if (pair.excused)

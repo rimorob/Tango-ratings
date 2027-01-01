@@ -41,7 +41,7 @@ export function makePairings(round, competitors, pairings, scores) {
     const isNew = n => round > 1 && !(sit[role + n] || danced[role + n]);
     const order = shuffle(nums).sort((x, y) => (satLast.has(role + x) - satLast.has(role + y)) || (isNew(x) - isNew(y)) ||
       (load(x) - load(y)) || ((danced[role + y] || 0) - (danced[role + x] || 0)));
-    return { sitOut: order.slice(0, k), dance: order.slice(k) };
+    return { sitOut: order.slice(0, k), dance: order.slice(k), order };
   };
   const l = pick(L, 'leader', Math.max(0, L.length - F.length));
   const f = pick(F, 'follower', Math.max(0, F.length - L.length));
@@ -55,13 +55,50 @@ export function makePairings(round, competitors, pairings, scores) {
     }
     return false;
   };
-  let pairs, repeats = 0;
-  if (shuffle(l.dance).every(a => assign(a, new Set()))) pairs = Object.entries(match).map(([b, a]) => [a, +b]);
+  let pairs, sitting = [l.sitOut, f.sitOut];
+  const found = () => Object.entries(match).map(([b, a]) => [a, +b]);
+  if (shuffle(l.dance).every(a => assign(a, new Set()))) pairs = found();
   else {
-    const fs = shuffle(f.dance);
-    pairs = l.dance.map((a, i) => [a, fs[i]]);
-    repeats = pairs.filter(([a, b]) => seen.has(a + '-' + b)).length;
+    // The preferred sit-outs may be what blocks a full round. Take as many couples as can dance
+    // without a repeat, trying those who should dance first; everyone else sits out.
+    const bigL = L.length >= F.length, big = (bigL ? l : f).order.slice().reverse(), small = (bigL ? f : l).order.slice().reverse();
+    const taken = {};
+    const seek = (x, visited) => {
+      for (const y of small) {
+        if (seen.has(bigL ? x + '-' + y : y + '-' + x) || visited.has(y)) continue;
+        visited.add(y);
+        if (taken[y] === undefined || seek(taken[y], visited)) { taken[y] = x; return true; }
+      }
+      return false;
+    };
+    for (const x of big) seek(x, new Set());
+    pairs = Object.entries(taken).map(([y, x]) => (bigL ? [x, +y] : [+y, x]));
+    sitting = [L.filter(n => !pairs.some(p => p[0] === n)), F.filter(n => !pairs.some(p => p[1] === n))];
   }
   pairs.sort((x, y) => x[0] - y[0]);
-  return { pairs, repeats, sit: [...l.sitOut.map(n => ['leader', n]), ...f.sitOut.map(n => ['follower', n])], at: new Date().toISOString() };
+  return { pairs, sit: [...sitting[0].map(n => ['leader', n]), ...sitting[1].map(n => ['follower', n])], at: new Date().toISOString() };
+}
+
+// A round is worth dancing only if at least half of the possible couples get a new partner.
+export function enough(competitors) {
+  const n = role => competitors.filter(c => c.active && c.role === role).length;
+  return Math.max(1, Math.ceil(Math.min(n('leader'), n('follower')) / 2));
+}
+// How many worthwhile rounds can still be drawn from `round` on, counting up to `want`.
+// Draws are random, so look at several possible futures and take the best.
+export function roundsLeft(round, competitors, pairings, scores, want = 3, tries = 30) {
+  const need = enough(competitors);
+  let best = 0;
+  for (let t = 0; t < tries && best < want; t++) {
+    const future = { ...pairings };
+    let count = 0;
+    while (count < want) {
+      const next = makePairings(round + count, competitors, future, scores);
+      if (next.pairs.length < need) break;
+      future[round + count] = next;
+      count++;
+    }
+    best = Math.max(best, count);
+  }
+  return best;
 }
