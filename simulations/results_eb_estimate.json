@@ -1,0 +1,24 @@
+{
+  "harsh_9d": {
+    "spearman": {
+      "adaptive": 0.8737,
+      "fixed_EB": 0.8738,
+      "single_0.25": 0.8726
+    },
+    "lam_skill_mean": 1.62,
+    "lam_skill_sd": 0.7,
+    "lam_bias_mean": 0.36,
+    "lam_bias_sd": 0.19
+  },
+  "fair_9d": {
+    "spearman": {
+      "adaptive": 0.8776,
+      "fixed_EB": 0.877,
+      "single_0.25": 0.8763
+    },
+    "lam_skill_mean": 1.68,
+    "lam_skill_sd": 0.93,
+    "lam_bias_mean": 2.62,
+    "lam_bias_sd": 1.54
+  }
+}
