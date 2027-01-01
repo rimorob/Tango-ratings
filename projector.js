@@ -41,11 +41,11 @@ const nameOf = (role, number) => S.results.find(r => r.role === role && r.number
 const Podium = ({ role }) => {
   const all = standings(S.results, role), near = n => S.results.find(r => r.role === role && r.number === n)?.details?.near;
   const top = all.filter(r => r.place <= 3), close = all.filter(r => r.place > 3 && near(r.number));
-  const line = (r, place) => html`<tr><td>${place}</td><td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b>${nameOf(role, r.number) && html` <small>${tag(role, r.number)}</small>`}</td><td class="score">${r.score}</td></tr>`;
+  const line = (r, place) => html`<tr><td>${place}</td><td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`;
   return html`<table class=${close.length > 2 ? 'podium long' : 'podium'}>${top.map(r => line(r, r.place))}
     ${close.map((r, i) => html`<tr class="runner">
       ${i === 0 && html`<td class="side" rowspan=${close.length}>runners<br />up</td>`}
-      <td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b>${nameOf(role, r.number) && html` <small>${tag(role, r.number)}</small>`}</td><td class="score">${r.score}</td></tr>`)}</table>`;
+      <td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`)}</table>`;
 };
 
 // One name when the lead is clear, otherwise the three nearest.
@@ -55,7 +55,7 @@ const Categories = ({ role }) => html`<div class="cats">${AXES.map(([axis, label
   if (!rows.length) return null;
   const winner = rows[0].solo;
   return html`<div><h3>${label}${!winner && html` <small>too close to call</small>`}</h3>
-    <p class=${winner ? 'who' : 'who tied'}>${rows.slice(0, winner ? 1 : 3).map(r => html`<span><b>${nameOf(role, r.number)}</b> <small>${tag(role, r.number)}</small></span>`)}</p></div>`;
+    <p class=${winner ? 'who' : 'who tied'}>${rows.slice(0, winner ? 1 : 3).map(r => html`<span><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></span>`)}</p></div>`;
 })}</div>`;
 
 // Every overall score, best first, with its 95% range.
