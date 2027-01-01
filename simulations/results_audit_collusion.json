@@ -1,0 +1,74 @@
+{
+  "clean": {
+    "als": {
+      "spearman": 0.8318496240601505,
+      "top5": 3.64
+    },
+    "huber": {
+      "spearman": 0.8190676691729323,
+      "top5": 3.5825
+    },
+    "als_pairdrop": {
+      "spearman": 0.8142744360902254,
+      "top5": 3.5475
+    },
+    "huber_pairdrop": {
+      "spearman": 0.8007105263157893,
+      "top5": 3.4825
+    }
+  },
+  "mutual20": {
+    "als": {
+      "spearman": 0.7269210526315788,
+      "top5": 3.2375
+    },
+    "huber": {
+      "spearman": 0.714796992481203,
+      "top5": 3.185
+    },
+    "als_pairdrop": {
+      "spearman": 0.7108721804511278,
+      "top5": 3.145
+    },
+    "huber_pairdrop": {
+      "spearman": 0.6940338345864662,
+      "top5": 3.105
+    }
+  },
+  "couples": {
+    "als": {
+      "spearman": 0.8265751879699248,
+      "top5": 3.5375
+    },
+    "huber": {
+      "spearman": 0.8109511278195488,
+      "top5": 3.435
+    },
+    "als_pairdrop": {
+      "spearman": 0.8059060150375938,
+      "top5": 3.445
+    },
+    "huber_pairdrop": {
+      "spearman": 0.791266917293233,
+      "top5": 3.3625
+    }
+  },
+  "halo": {
+    "als": {
+      "spearman": 0.8460827067669173,
+      "top5": 3.855
+    },
+    "huber": {
+      "spearman": 0.8314210526315788,
+      "top5": 3.8025
+    },
+    "als_pairdrop": {
+      "spearman": 0.8325300751879697,
+      "top5": 3.79
+    },
+    "huber_pairdrop": {
+      "spearman": 0.8171240601503759,
+      "top5": 3.755
+    }
+  }
+}
