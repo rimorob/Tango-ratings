@@ -35,7 +35,7 @@ def draw_card(d, x0, y0):
             ('Teamwork', 'listening, comfort, recovery')]
     # No numbers anywhere on the scale: a printed number gets circled, and circling
     # cannot say 9.4, or anything past the ends. Scale is 1 to 10.
-    d.text((X(0.12), Y(0.76)), 'Draw one upright line  |  anywhere on each scale. Middle = average.',
+    d.text((X(0.12), Y(0.76)), 'One upright line on each scale. Middle = average milonga dancer.',
            fill='black', font=font(7.5, True))
     for i, (lab, defn) in enumerate(axes):
         yy = 0.90 + i * 0.33

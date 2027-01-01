@@ -254,7 +254,7 @@ function ScoreLine({ axis: [key, name, help] }) {
       </div>
       <button aria-label=${name + ' up 0.1'} onClick=${() => put((v === undefined ? MIDDLE : v) + 0.1)}>+</button>
     </div>
-    <div class="anchors"><span>1 beginner</span><span>average</span><span>10 pro</span></div>
+    <div class="anchors"><span>1 beginner</span><span>average milonga dancer</span><span>10 pro</span></div>
   </div>`;
 }
 
