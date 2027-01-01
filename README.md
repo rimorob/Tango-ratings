@@ -5,7 +5,7 @@ First use: San Diego Tango Festival, 2 January 2027.
 
 Instead of a small panel of judges, every competitor scores every partner
 they dance with. Partners are drawn randomly on the floor, one song per
-dance. Each score is a judgement of the partner on three axes —
+dance. Each score is a judgment of the partner on three axes —
 **musicality** (dancing with the music: timing, phrasing, pauses),
 **technique** (balance, walk, embrace, clarity of lead/follow), and
 **teamwork** (adapting to this partner: listening, comfort, recovery)

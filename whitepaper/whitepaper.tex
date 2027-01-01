@@ -144,7 +144,7 @@ or below the group average dancer $j$ dances; this is the quantity
 ranked), $b_i$ is rater $i$'s bias (positive for a generous scorer,
 negative for a harsh one), and $\varepsilon_{ij}$ is everything else:
 moment-to-moment noise plus the chemistry of that particular pairing.
-The biases are centred at zero, and the skill estimates are held near
+The biases are centered at zero, and the skill estimates are held near
 zero by the shrinkage of Section~\ref{sec:shrink}. This is what makes
 the decomposition identifiable: adding a constant to every $\theta_j$
 and subtracting it from $\mu$ would describe the same table, so these
@@ -262,7 +262,7 @@ sweep(w):
             / (sum_i w[i][j] + lambda_skill)
     nb[i] = sum_j w[i][j] (y[i][j] - mu - nt[j])
             / (sum_j w[i][j] + lambda_bias)
-    centre nb to mean zero
+    center nb to mean zero
     move theta and b halfway to nt and nb
 
 run sweep 50 times with every weight 1
@@ -416,7 +416,7 @@ and earn their keep when raters are extreme.
 partner-scored formats: 10\% of the field has a partner also in the
 field, who scores them 3.5 points too high when the random pairing
 draws that couple together. In the harsh world at nine dances, under
-the adopted method this moves the favoured dancer 1.1 places in the
+the adopted method this moves the favored dancer 1.1 places in the
 ranking on average and wins them an unearned podium place 4.2\% of the
 time. Under the plain average the same boost moves them 2.4 places and
 wins an unearned podium place 11.3\% of the time. Both bias correction

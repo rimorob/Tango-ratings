@@ -30,8 +30,8 @@ function huberFit(obs,nR,nT,lamT,lamS){const c=1.345,damp=0.5,base=meanOf(obs.ma
    for(let t=0;t<nT;t++)nt[t]/=dt[t];
    obs.forEach((o,i)=>{ns[o.r]+=W[i]*(o.y-base-nt[o.t]);ds[o.r]+=W[i];});
    for(let r=0;r<nR;r++)ns[r]/=ds[r];
-   const centre=meanOf(ns);
-   skill=skill.map((v,t)=>damp*nt[t]+(1-damp)*v);bias=bias.map((v,r)=>damp*(ns[r]-centre)+(1-damp)*v);}};
+   const center=meanOf(ns);
+   skill=skill.map((v,t)=>damp*nt[t]+(1-damp)*v);bias=bias.map((v,r)=>damp*(ns[r]-center)+(1-damp)*v);}};
  sweep(obs.map(()=>1),50);
  for(let k=0;k<8;k++){const resid=obs.map(o=>o.y-base-bias[o.r]-skill[o.t]);
   const med=medianOf(resid),s=1.4826*medianOf(resid.map(v=>Math.abs(v-med)))+1e-9;
