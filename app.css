@@ -65,3 +65,6 @@ main.operator .wholerow{grid-column:1/-1;min-width:0}
 .sheet .tabs button.on{background:var(--ink);color:#fff}
 .sheet .bar{position:sticky;bottom:0;background:var(--bg);display:flex;gap:12px;align-items:center;padding:8px 0}
 .sheet .bar button.big{margin:0;max-width:360px;min-height:56px}
+.you{font-size:20px}.you b{font-size:34px}
+table.results{font-size:16px;font-variant-numeric:tabular-nums}table.results td{padding:6px 10px;border-bottom:1px solid var(--line)}
+table.results td:last-child{text-align:right}table.results tr.me{background:var(--amber);color:#161616;font-weight:800}

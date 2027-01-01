@@ -1,5 +1,5 @@
 // Projector: follows the competition by itself. One thing on screen at a time.
-import { html, render, cap, tag, anonGet, registerWorker } from './common.js';
+import { html, render, cap, tag, anonGet, published, standings, registerWorker } from './common.js';
 
 const cId = new URLSearchParams(location.search).get('c') || '';
 const S = { comp: null, people: [], results: [], qr: '', note: '' };
@@ -15,10 +15,7 @@ async function poll() {
     const patch = { comp, note: '' };
     if (comp.phase === 'setup' || comp.phase === 'checkin')
       patch.people = await anonGet(`competitors?select=role&competition_id=eq.${cId}&active=eq.true`);
-    if (comp.phase === 'published') {
-      const rows = await anonGet(`rankings?select=*&competition_id=eq.${cId}&order=published_at.desc&limit=400`);
-      patch.results = rows.filter(r => r.batch_uuid === rows[0].batch_uuid);
-    }
+    if (comp.phase === 'published') patch.results = await published(cId);
     set(patch);
   } catch (e) { /* keep the last good picture; try again shortly */ }
   finally { polling = false; }
@@ -36,15 +33,9 @@ function fit(n) {
 }
 
 function Results() {
-  return html`<h1>Results</h1><div class="cols">${['leader', 'follower'].map(role => {
-    let place = 0, prev = null;
-    const rows = S.results.filter(r => r.role === role).slice().sort((a, b) => b.score - a.score);
-    return html`<div class=${'col ' + role}><h2>${cap(role)}s</h2><table>${rows.slice(0, 10).map((r, i) => {
-      const s = Number(r.score).toFixed(2);
-      if (s !== prev) { place = i + 1; prev = s; } // equal at two decimals share a place
-      return html`<tr><td>${place}</td><td>${cap(role)} ${r.number}</td><td class="score">${s}</td></tr>`;
-    })}</table></div>`;
-  })}</div>`;
+  return html`<h1>Results</h1><div class="cols">${['leader', 'follower'].map(role =>
+    html`<div class=${'col ' + role}><h2>${cap(role)}s</h2><table>${standings(S.results, role).slice(0, 10).map(r =>
+      html`<tr><td>${r.place}</td><td>${cap(role)} ${r.number}</td><td class="score">${r.score}</td></tr>`)}</table></div>`)}</div>`;
 }
 
 function App() {

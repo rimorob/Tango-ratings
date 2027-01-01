@@ -1,15 +1,18 @@
 // Dancer phone: register once, then one screen per moment.
-import { html, render, AXES, LOW, HIGH, MIDDLE, cap, other, tag, store, sha, random, net, headers, anonGet, registerWorker } from './common.js';
+import { html, render, AXES, LOW, HIGH, MIDDLE, cap, other, tag, store, sha, random, net, headers, anonGet, published, standings, registerWorker } from './common.js';
 
 const params = new URLSearchParams(location.search), cId = params.get('c') || '';
+const COMP = `competitions?select=current_round,round_open,phase,pairings,published_at&id=eq.${cId}`;
 const S = {
   view: 'loading',            // loading | noqr | missing | unregistered | register | app
   me: null, comp: null, roster: [], offline: false,
   scores: {}, partner: '', editPartner: false, formRound: null, doneRound: null,
   unsent: '', note: '', busy: false, revising: false, reg: { first: '', middle: '', last: '' }, hello: false,
+  results: null, resultsAt: null,
 };
 const set = patch => { Object.assign(S, patch); render(html`<${App} />`, document.getElementById('root')); };
 
+const isOut = c => c.phase === 'published' || (c.phase === 'archived' && !!c.published_at);
 const doneKey = () => `jj-done-${cId}-${S.me.id}`;
 const uuidKey = r => `jj-uuid-${cId}-${S.me.id}-${r}`;
 const draftKey = () => `jj-draft-${cId}-${S.me.id}`;
@@ -66,13 +69,26 @@ async function poll() {
   polling = true;
   try {
     const [rows, roster] = await Promise.all([
-      anonGet(`competitions?select=current_round,round_open,phase,pairings&id=eq.${cId}`),
+      anonGet(COMP),
       anonGet(`competitors?select=role,number,active&competition_id=eq.${cId}`),
     ]);
     S.roster = roster; S.offline = false;
     if (rows[0]) applyCompetition(rows[0]); else set({});
+    await loadResults();
   } catch (e) { set({ offline: true }); }
   finally { polling = false; }
+}
+
+// Fetched once per publish, not on every poll.
+async function loadResults() {
+  const at = S.comp.published_at;
+  if (!isOut(S.comp) || (S.results && S.resultsAt === at)) return;
+  try {
+    const results = await published(cId);
+    if (!results.length) return;
+    set({ results, resultsAt: at });
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  } catch (e) {} // the next poll tries again
 }
 
 async function send() {
@@ -81,7 +97,7 @@ async function send() {
   set({ busy: true, note: '' });
   try {
     try {
-      const rows = await anonGet(`competitions?select=current_round,round_open,phase,pairings&id=eq.${cId}`);
+      const rows = await anonGet(COMP);
       if (rows[0]) applyCompetition(rows[0]);
     } catch (e) {}
     if (S.comp.current_round !== round) return set({ note: 'The round changed before you sent. See the yellow note.' });
@@ -135,8 +151,8 @@ function change() {
 }
 
 // ---- who is this phone? ----
-async function lookup(token) {
-  const rows = await anonGet(`competitors?select=id,role,number&competition_id=eq.${cId}&token_hash=eq.${await sha(token)}&active=eq.true`);
+async function lookup(token, evenIfLeft) {
+  const rows = await anonGet(`competitors?select=id,role,number&competition_id=eq.${cId}&token_hash=eq.${await sha(token)}${evenIfLeft ? '' : '&active=eq.true'}`);
   return rows[0] || null;
 }
 function enter(me, token, hello) {
@@ -146,6 +162,7 @@ function enter(me, token, hello) {
   set({ view: 'app', offline: false, hello: !!hello });
   if (hello) S.formRound = S.comp.current_round;
   applyCompetition(S.comp);
+  loadResults();
   net('/rest/v1/competitors?id=eq.' + me.id, { method: 'PATCH', headers: headers(), body: JSON.stringify({ checked_in: true }) }).catch(() => {});
   setInterval(poll, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
@@ -185,13 +202,14 @@ async function boot() {
     return set({ view: 'noqr' });
   }
   try {
-    const rows = await anonGet(`competitions?select=current_round,round_open,phase,pairings&id=eq.${cId}`);
+    const rows = await anonGet(COMP);
     if (!rows[0]) return set({ view: 'missing', offline: false });
     S.comp = rows[0];
     S.roster = await anonGet(`competitors?select=role,number,active&competition_id=eq.${cId}`);
     for (const token of [params.get('t'), store.get('jj-token-' + cId), store.get('jj-pending-' + cId)]) {
       if (!token) continue;
-      const me = await lookup(token);
+      // someone marked as gone can still see the results
+      const me = await lookup(token, isOut(S.comp));
       if (me) return enter(me, token);
     }
     set({ view: params.get('register') === '1' ? 'register' : 'unregistered', offline: false });
@@ -256,10 +274,24 @@ function ScoreForm() {
     ${(missing.length > 0 || !partner) && html`<p class="center mut small">Still needed: ${[!partner && `${cap(opp)} number`, ...missing].filter(Boolean).join(', ')}</p>`}`;
 }
 
+function Results() {
+  const mine = S.me.role, me = standings(S.results, mine).find(r => r.number === S.me.number);
+  const count = S.results.filter(r => r.role === mine).length;
+  return html`
+    <div class="center"><h1>Results</h1>
+      ${me ? html`<p class="you">You placed <b>${me.place}</b> of ${count} ${mine}s · ${me.score}</p>`
+        : html`<p>You are not ranked: no scores were recorded for you.</p>`}</div>
+    ${[mine, other(mine)].map(role => html`<h2>${cap(role)}s</h2><table class="results">
+      ${standings(S.results, role).map(r => html`<tr class=${role === mine && r.number === S.me.number ? 'me' : ''}>
+        <td>${r.place}</td><td>${cap(role)} ${r.number}${role === mine && r.number === S.me.number ? ' (you)' : ''}</td><td>${r.score}</td></tr>`)}
+    </table>`)}`;
+}
+
 function Now() {
   const c = S.comp, round = c.current_round, pair = myPair(c), opp = other(S.me.role);
+  if (isOut(c) && S.results) return html`<${Results} />`;
   if (['closed', 'published', 'archived'].includes(c.phase))
-    return html`<div class="center"><h1>Thank you for dancing!</h1><p>Scoring is closed.</p></div>`;
+    return html`<div class="center"><h1>Thank you for dancing!</h1><p>Scoring is closed. Results will appear here.</p></div>`;
   if (round === 0)
     return html`<div class="center"><h1>You're in</h1><p>Grab name tag <b>${tag(S.me.role, S.me.number)}</b>${S.me.number > 50 ? ' (ask the operator: printed tags stop at 50)' : ''}.</p><p class="mut">Keep this page open. Your first partner appears here.</p></div>`;
   if (pair.bye)

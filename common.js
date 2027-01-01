@@ -16,6 +16,20 @@ export const cap = r => (r === 'leader' ? 'Leader' : 'Follower');
 export const other = r => (r === 'leader' ? 'follower' : 'leader');
 export const tag = (role, n) => (role === 'leader' ? 'L' : 'F') + n;
 
+// The latest published set, and places within a role. Equal at two decimals share a place.
+export async function published(cId) {
+  const rows = await anonGet(`rankings?select=*&competition_id=eq.${cId}&order=published_at.desc&limit=400`);
+  return rows.filter(r => r.batch_uuid === rows[0].batch_uuid);
+}
+export function standings(results, role) {
+  let place = 0, prev = null;
+  return results.filter(r => r.role === role).sort((a, b) => b.score - a.score).map((r, i) => {
+    const score = Number(r.score).toFixed(2);
+    if (score !== prev) { place = i + 1; prev = score; }
+    return { place, number: r.number, score };
+  });
+}
+
 export const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },

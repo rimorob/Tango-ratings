@@ -221,7 +221,7 @@ async function publish() {
   await load(true);
   const rows = rankings();
   if (!rows.length) throw new Error('There are no scores to publish.');
-  if (!confirm('Publish the results? They appear on the projector.')) return;
+  if (!confirm('Publish the results? They appear on the projector and on every dancer’s phone.')) return;
   const batch = crypto.randomUUID ? crypto.randomUUID() : random();
   generation++;
   await api('rankings', 'POST', rows.map(r => ({ competition_id: S.comp.id, role: r.role, number: r.number, score: r.score, scores_received: r.scores_received, batch_uuid: batch })));

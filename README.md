@@ -102,6 +102,10 @@ counts as checking in. Then: your number, your partner, and three
 **Projector** (`display.html?c=<id>`): follows the night by itself —
 registration QR, pairs, "score your partner", results after publishing.
 
+**Publishing:** the operator's browser runs the estimator and stores the
+adjusted scores. The projector shows the top 10 per role; every dancer's phone
+shows the full standings with their own row highlighted.
+
 Pairings avoid repeat partners; when roles are unequal, sit-outs rotate
 fairly and never fall on the same dancer twice running if avoidable.
 
