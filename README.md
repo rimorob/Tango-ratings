@@ -105,7 +105,12 @@ registration QR, pairs, "score your partner", results after publishing.
 Pairings avoid repeat partners; when roles are unequal, sit-outs rotate
 fairly and never fall on the same dancer twice running if avoidable.
 
-Raw scores are immutable: corrections void a score and enter a new one.
+A round cannot be left until every score is in, unless the missing couples are
+given a bye (their scores for that round then do not count). Dancers can change a
+score until the round closes. Paper cards and corrections go in the score sheet.
+
+Raw scores are immutable: a change voids the old row and adds a new one. This
+needs `migrate_score_changes.sql` on the database.
 
 ## Security notes
 

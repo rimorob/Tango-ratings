@@ -8,8 +8,7 @@ const S = {
   session: null, comps: null, comp: null, competitors: [], scores: [],
   busy: false, armed: true, error: '', stale: false, link: null, login: { email: '', password: '' },
   add: { role: 'leader', first: '', last: '' },
-  paper: { role: 'leader', number: '', partner: '', round: '', musicality: '', technique: '', teamwork: '' },
-  done: '', who: '',
+  done: '', who: '', sheet: false, sheetRound: 0, edits: {},
 };
 try { S.session = JSON.parse(store.get(SESSION)); } catch (e) {}
 const set = patch => { Object.assign(S, patch); render(html`<${App} />`, document.getElementById('root')); };
@@ -52,7 +51,10 @@ async function api(path, method = 'GET', body, retried) {
     r = await net('/rest/v1/' + path, { method, headers: headers(S.session.access_token, { Prefer: 'return=representation' }), body: body ? JSON.stringify(body) : undefined }, 15000);
   } catch (e) { throw new Error('No connection. Check the wifi, then check the screen before pressing again.'); }
   if (r.status === 401 && !retried) { await refreshSession(); return api(path, method, body, true); }
-  if (!r.ok) throw Object.assign(new Error(`The database refused that (${r.status}).`), { status: r.status });
+  if (!r.ok) {
+    const detail = ((await r.json().catch(() => null)) || {}).message || '';
+    throw Object.assign(new Error(`The database refused that (${r.status}).`), { status: r.status, detail });
+  }
   return r.status === 204 ? null : r.json();
 }
 async function all(path) { // the database returns at most 1000 rows at a time
@@ -127,8 +129,9 @@ const live = () => S.scores.filter(s => !s.voided);
 const pairingsNow = () => (S.comp && S.comp.pairings) || {};
 function progress() {
   const p = pairingsNow()[S.comp.current_round];
+  const out = byes(S.comp.current_round).map(String);
   const expected = p && p.pairs
-    ? p.pairs.flatMap(([l, f]) => [person('leader', l), person('follower', f)]).filter(x => x && x.active)
+    ? p.pairs.filter(x => !out.includes(String(x))).flatMap(([l, f]) => [person('leader', l), person('follower', f)]).filter(x => x && x.active)
     : S.competitors.filter(c => c.active);
   const sent = new Set(live().filter(s => s.round === S.comp.current_round).map(s => s.scorer_id));
   return { total: expected.length, missing: expected.filter(x => !sent.has(x.id)) };
@@ -136,7 +139,7 @@ function progress() {
 
 let cache = { key: '', rows: [] };
 function rankings() {
-  const rows = live(), key = S.comp.id + ':' + rows.map(s => s.id).join();
+  const rows = live().filter(s => !excused(s)), key = S.comp.id + ':' + rows.map(s => s.id).join();
   if (cache.key !== key) {
     const roleOf = Object.fromEntries(S.competitors.map(c => [c.id, c.role]));
     cache = { key, rows: ['leader', 'follower'].flatMap(role => estimate(rows.filter(s => roleOf[s.scorer_id] === role), role)) };
@@ -157,6 +160,18 @@ function warnings() {
   return out;
 }
 
+// A bye is kept with the pairings. Its scores stay on file but do not count.
+const byes = round => (pairingsNow()[round] || {}).bye || [];
+function excused(s) {
+  const c = S.competitors.find(x => x.id === s.scorer_id);
+  return !!c && byes(s.round).some(([l, f]) => (c.role === 'leader' ? l : f) === c.number);
+}
+const withByes = couples => {
+  const n = S.comp.current_round, p = pairingsNow()[n];
+  return { ...pairingsNow(), [n]: { ...p, bye: couples } };
+};
+const couple = ([l, f]) => tag('leader', l) + '+' + tag('follower', f);
+
 // ---- the big button ----
 const finish = () => patchComp({ phase: 'closed', round_open: false });
 async function startRound(round) {
@@ -171,19 +186,37 @@ async function startRound(round) {
     round_started_at: new Date().toISOString(), pairings: { ...pairingsNow(), [round]: next } });
 }
 const openScoring = () => patchComp({ round_open: true });
-async function nextRound() {
+// A round cannot be left until every score is in, or the missing couples have a bye.
+async function requireAll() {
   await load(true);
-  const { total, missing } = progress();
-  if (missing.length && !confirm(`${missing.length} of ${total} have not scored: ${missing.map(x => tag(x.role, x.number)).join(', ')}. Move on anyway?`)) return;
+  const { missing } = progress();
+  if (missing.length) throw new Error(`Still waiting for ${missing.map(x => tag(x.role, x.number)).join(', ')}.`);
+}
+async function nextRound() {
+  await requireAll();
   await startRound(S.comp.current_round + 1);
 }
 async function finishNow() {
   await load(true);
-  const n = S.comp.current_round, { missing } = progress();
-  const text = state() === 'dancing' ? `Finish now? Round ${n} has not been scored and nobody will be able to score it.`
-    : `Finish after ${n} round(s)?` + (missing.length ? ` ${missing.length} have not scored this round.` : '') + (n < 9 ? ' (About 9 rounds gives reliable results.)' : '');
-  if (confirm(text)) await finish();
+  const n = S.comp.current_round, p = pairingsNow()[n];
+  if (state() === 'dancing') {
+    if (confirm(`Finish now? Round ${n} has not been scored, so every couple gets a bye for it.`))
+      await patchComp({ phase: 'closed', round_open: false, ...(p && { pairings: withByes(p.pairs) }) });
+    return;
+  }
+  await requireAll();
+  if (confirm(`Finish after ${S.comp.current_round} round(s)?` + (n < 9 ? ' (About 9 rounds gives reliable results.)' : ''))) await finish();
 }
+async function byeMissing() {
+  await load(true);
+  const n = S.comp.current_round, p = pairingsNow()[n], ids = new Set(progress().missing.map(x => x.id));
+  const couples = ((p && p.pairs) || []).filter(([l, f]) => ids.has(person('leader', l)?.id) || ids.has(person('follower', f)?.id));
+  if (!couples.length) return;
+  if (!confirm(`Give a bye for round ${n} to ${couples.map(couple).join(', ')}?\n\nNeither dancer's score for this round will count, even if one of them already sent it.`)) return;
+  await patchComp({ round_open: true, pairings: withByes([...byes(n), ...couples]) });
+}
+const takeBackByes = () => patchComp({ round_open: S.comp.round_open, pairings: withByes([]) });
+
 async function publish() {
   await load(true);
   const rows = rankings();
@@ -205,36 +238,63 @@ async function addDancer() {
   await api('competitors', 'POST', { competition_id: S.comp.id, role, number, name: `${first.trim()} ${last.trim()}`, token_hash: await sha(token), registration: 'paper', checked_in: true });
   set({ add: { role, first: '', last: '' }, done: `Added ${cap(role)} ${number}. Hand them tag ${tag(role, number)}${number > 50 ? ' (handwritten: printed tags stop at 50)' : ''} and score cards.` });
 }
-async function paperScore() {
-  const p = S.paper, round = +p.round || S.comp.current_round;
-  const scorer = person(p.role, +p.number), mate = person(other(p.role), +p.partner);
-  if (!S.comp.current_round) throw new Error('No round has started yet.');
-  if (!scorer) throw new Error(`There is no ${cap(p.role)} ${p.number}.`);
-  if (!mate) throw new Error(`There is no ${cap(other(p.role))} ${p.partner}. Check the card.`);
-  if (!(Number.isInteger(round) && round >= 1 && round <= S.comp.current_round)) throw new Error(`Round must be 1 to ${S.comp.current_round}.`);
-  const scores = {};
-  for (const [k, name] of AXES) {
-    const v = String(p[k]).trim().replace(',', '.');
-    if (v === '' || !(+v >= LOW && +v <= HIGH)) throw new Error(`${name} must be a number from ${LOW} to ${HIGH}.`);
-    scores[k] = +v;
-  }
-  const pair = ((pairingsNow()[round] || {}).pairs || []).find(([l, f]) => (p.role === 'leader' ? l : f) === scorer.number);
-  if (pair && pair[p.role === 'leader' ? 1 : 0] !== mate.number &&
-    !confirm(`Round ${round} pairings do not put ${tag(scorer.role, scorer.number)} with ${tag(mate.role, mate.number)}. Enter it anyway?`)) return;
-  try {
-    await api('scores_v2', 'POST', { competition_id: S.comp.id, round, scorer_id: scorer.id, partner_number: mate.number, ...scores, client_uuid: 'manual-' + random() });
-  } catch (e) {
-    if (e.status === 409) throw new Error(`${tag(scorer.role, scorer.number)} already has a score in round ${round}. Undo it first.`);
-    throw e;
-  }
-  set({ paper: { ...p, number: '', partner: '', musicality: '', technique: '', teamwork: '' }, done: `Entered ${tag(scorer.role, scorer.number)} → ${tag(mate.role, mate.number)}, round ${round}.` });
+// ---- score sheet ----
+const FIELDS = ['partner', ...AXES.map(a => a[0])];
+const cells = s => Object.fromEntries(FIELDS.map(k => [k, s ? String(k === 'partner' ? s.partner_number : s[k]) : '']));
+function sheetRows(round) {
+  const p = pairingsNow()[round] || {}, scores = new Map(live().filter(s => s.round === round).map(s => [s.scorer_id, s]));
+  const rows = new Map();
+  const add = (c, paired) => c && !rows.has(c.id) && rows.set(c.id, { c, paired, score: scores.get(c.id) });
+  for (const [l, f] of p.pairs || []) { add(person('leader', l), f); add(person('follower', f), l); }
+  for (const id of scores.keys()) add(S.competitors.find(c => c.id === id));
+  return [...rows.values()].sort((a, b) => a.c.role.localeCompare(b.c.role) * -1 || a.c.number - b.c.number)
+    .map(r => ({ ...r, key: round + ':' + r.c.id, original: { ...cells(r.score), partner: String(r.score ? r.score.partner_number : r.paired || '') } }));
 }
-async function undoScore(s) {
-  const sc = S.competitors.find(c => c.id === s.scorer_id);
-  if (!confirm(`Undo ${sc ? tag(sc.role, sc.number) : '?'}'s score for round ${s.round}? The original is kept on record.`)) return;
-  try { await api('voids', 'POST', { score_id: s.id, reason: 'operator' }); }
-  catch (e) { if (e.status !== 409) throw e; }
-  await api('scores_v2?id=eq.' + s.id, 'PATCH', { voided: true });
+function type(row, k, value) {
+  const old = S.edits[row.key] || { ...row.original, base: row.score ? row.score.id : null };
+  const next = { ...old, [k]: value }, edits = { ...S.edits, [row.key]: next };
+  if (FIELDS.every(f => next[f] === row.original[f]) && next.base === (row.score ? row.score.id : null)) delete edits[row.key];
+  set({ edits });
+}
+async function saveSheet() {
+  await load(true);
+  const todo = [], problems = [], odd = [];
+  for (const [key, e] of Object.entries(S.edits)) {
+    const [round, id] = key.split(':').map(Number);
+    const c = S.competitors.find(x => x.id === id);
+    if (!c) continue;
+    const who = `${tag(c.role, c.number)} round ${round}`;
+    const values = AXES.map(([k]) => e[k].trim().replace(',', '.'));
+    if (values.every(v => v === '')) {
+      todo.push({ key, who, body: { p_round: round, p_scorer: id, p_expected: e.base, p_partner: null, p_musicality: null, p_technique: null, p_teamwork: null }, remove: e.base !== null });
+      continue;
+    }
+    const mate = person(other(c.role), +e.partner);
+    if (!mate) problems.push(`${who}: there is no ${cap(other(c.role))} "${e.partner}"`);
+    if (values.some(v => v === '' || !(+v >= LOW && +v <= HIGH))) problems.push(`${who}: all three scores must be ${LOW} to ${HIGH}`);
+    const paired = sheetRows(round).find(r => r.c.id === id)?.paired;
+    if (mate && paired && paired !== mate.number) odd.push(`${who}: with ${tag(mate.role, mate.number)}`);
+    todo.push({ key, who, body: { p_round: round, p_scorer: id, p_expected: e.base, p_partner: +e.partner, p_musicality: +values[0], p_technique: +values[1], p_teamwork: +values[2] } });
+  }
+  if (problems.length) throw new Error('Nothing saved. ' + problems.join('; ') + '.');
+  const removed = todo.filter(t => t.remove).length;
+  if (odd.length && !confirm(`These differ from the pairing list:\n${odd.join('\n')}\n\nSave anyway?`)) return;
+  if (removed && !confirm(`${removed} score(s) you cleared will be removed. Continue?`)) return;
+  let count = 0;
+  const failed = [];
+  for (const t of todo) {
+    try {
+      if (t.body.p_musicality !== null || t.remove) { await api('rpc/operator_score', 'POST', { p_competition: S.comp.id, ...t.body }); count++; }
+      const edits = { ...S.edits }; delete edits[t.key]; set({ edits });
+    } catch (e) {
+      if (e.status === 404) throw new Error('The database needs updating first: run migrate_score_changes.sql in Supabase.');
+      if (!/changed meanwhile/.test(e.detail || '')) throw e;
+      failed.push(t.who);
+    }
+  }
+  generation++;
+  if (failed.length) throw new Error(`Saved ${count}. Not saved, because the score changed while you were typing: ${failed.join(', ')}. Press ↺ on that row to see it.`);
+  set({ done: `Saved ${count} change(s).` });
 }
 async function toggleLeft(c) {
   if (c.active && !confirm(`${cap(c.role)} ${c.number} has left? They drop out of the next pairings.`)) return;
@@ -270,7 +330,7 @@ const fileStem = () => S.comp.name.replace(/\W+/g, '_');
 function exportScores() {
   const who = Object.fromEntries(S.competitors.map(c => [c.id, c]));
   download(fileStem() + '_scores.csv', 'round,scorer_role,scorer_number,partner_number,musicality,technique,teamwork,voided\n' +
-    S.scores.map(s => [s.round, who[s.scorer_id]?.role, who[s.scorer_id]?.number, s.partner_number, s.musicality, s.technique, s.teamwork, s.voided].join(',')).join('\n'));
+    S.scores.map(s => [s.round, who[s.scorer_id]?.role, who[s.scorer_id]?.number, s.partner_number, s.musicality, s.technique, s.teamwork, s.voided || excused(s)].join(',')).join('\n'));
 }
 function exportRankings() {
   const rows = rankings();
@@ -280,8 +340,8 @@ function exportRankings() {
 
 // ---- screens ----
 const Field = ({ obj, k, label, mode }) => html`<label>${label}<input inputmode=${mode} value=${S[obj][k]} onInput=${e => set({ [obj]: { ...S[obj], [k]: e.target.value } })} /></label>`;
-const Big = ({ label, run }) => html`<button class="big" disabled=${S.busy || !S.armed} onClick=${() => act(run)}>${S.busy ? 'Working…' : label}</button>`;
-const Small = ({ label, run }) => html`<button class="wide" disabled=${S.busy} onClick=${() => act(run)}>${label}</button>`;
+const Big = ({ label, run, off }) => html`<button class="big" disabled=${off || S.busy || !S.armed} onClick=${() => act(run)}>${S.busy ? 'Working…' : label}</button>`;
+const Small = ({ label, run, off }) => html`<button class="wide" disabled=${off || S.busy} onClick=${() => act(run)}>${label}</button>`;
 
 function Results() {
   const rows = rankings(), names = c => (person(c.role, c.number) || {}).name || '';
@@ -312,8 +372,11 @@ function Main() {
     return html`<p class="mut">Round ${c.current_round} · scoring open</p>
       <h1>${total - missing.length} of ${total} in</h1>
       <p>${missing.length ? 'Waiting for ' + missing.map(x => tag(x.role, x.number)).join(', ') : 'Everyone has scored.'}</p>
-      ${c.current_round < MAX_ROUNDS && html`<${Big} label=${'Start round ' + (c.current_round + 1)} run=${nextRound} />`}
-      <${Small} label="Finish competition" run=${finishNow} />
+      ${byes(c.current_round).length > 0 && html`<p>Bye: ${byes(c.current_round).map(couple).join(', ')}
+        <button class="link" disabled=${S.busy} onClick=${() => act(takeBackByes)}>Take back</button></p>`}
+      ${c.current_round < MAX_ROUNDS && html`<${Big} label=${'Start round ' + (c.current_round + 1)} run=${nextRound} off=${missing.length > 0} />`}
+      <${Small} label="Finish competition" run=${finishNow} off=${missing.length > 0} />
+      ${missing.length > 0 && html`<p class="mut small">These unlock when every score is in.</p><${Small} label="Give a bye to the couples still missing" run=${byeMissing} />`}
       <div class="chips">${everyone.map(x => html`<span class=${out.has(x.id) ? 'waiting' : 'in'}>${tag(x.role, x.number)}${out.has(x.id) ? '' : ' ✓'}</span>`)}</div>`;
   }
   if (st === 'closed') return html`<p class="mut">Finished after ${c.current_round} round(s)</p><h1>Check, then publish</h1>
@@ -338,19 +401,8 @@ function Fix() {
       <div class="two">${['leader', 'follower'].map(r => html`<button class=${r + (S.add.role === r ? ' on' : '')} onClick=${() => set({ add: { ...S.add, role: r } })}>${cap(r)}</button>`)}</div>
       <form onSubmit=${e => { e.preventDefault(); act(addDancer); }}><${Field} obj="add" k="first" label="First name" /><${Field} obj="add" k="last" label="Last name" />
       <button class="wide" type="submit" disabled=${S.busy}>Add</button></form></details>`}
-    ${editable && S.comp.current_round > 0 && html`<details><summary>Enter a paper score card</summary>
-      <div class="two">${['leader', 'follower'].map(r => html`<button class=${r + (S.paper.role === r ? ' on' : '')} onClick=${() => set({ paper: { ...S.paper, role: r } })}>Card from a ${r}</button>`)}</div>
-      <form onSubmit=${e => { e.preventDefault(); act(paperScore); }}>
-      <label>Round<input inputmode="numeric" value=${S.paper.round} placeholder=${S.comp.current_round} onInput=${e => set({ paper: { ...S.paper, round: e.target.value } })} /></label>
-      <div class="two"><${Field} obj="paper" k="number" label="Their number" mode="numeric" /><${Field} obj="paper" k="partner" label="Partner number" mode="numeric" /></div>
-      ${AXES.map(([k, n]) => html`<${Field} obj="paper" k=${k} label=${n + ' (1 to 10)'} mode="decimal" />`)}
-      <button class="wide" type="submit" disabled=${S.busy}>Enter score</button></form></details>`}
-    ${editable && S.scores.length > 0 && html`<details><summary>Undo a score</summary>
-      <table><tr><th>Rnd</th><th>Who</th><th>Gave</th><th></th></tr>
-      ${S.scores.slice().reverse().map(s => html`<tr class=${s.voided && !s.halfVoided ? 'voided' : ''}><td>${s.round}</td>
-        <td>${byId[s.scorer_id] ? tag(byId[s.scorer_id].role, byId[s.scorer_id].number) : '?'} → ${s.partner_number}</td>
-        <td>${s.musicality} / ${s.technique} / ${s.teamwork}</td>
-        <td>${(!s.voided || s.halfVoided) && html`<button disabled=${S.busy} onClick=${() => act(() => undoScore(s))}>Undo</button>`}</td></tr>`)}</table></details>`}
+    ${editable && S.comp.current_round > 0 && html`<button class="wide" onClick=${() => set({ sheet: true, sheetRound: S.comp.current_round, done: '', error: '' })}>
+      Score sheet: paper cards and corrections</button>`}
     ${editable && who && html`<details><summary>Someone left, or changed phone</summary>
       <select value=${who.id} onChange=${e => set({ who: e.target.value, link: null })}>
         ${S.competitors.map(c => html`<option value=${c.id}>${tag(c.role, c.number)} ${c.name || ''}${c.active ? '' : ' (left)'}</option>`)}</select>
@@ -360,6 +412,28 @@ function Fix() {
         <button class="wide" onClick=${() => set({ link: null })}>Done</button></div>`}</details>`}
     ${st === 'dancing' && html`<details><summary>Shuffle this round's pairs again</summary>
       <${Small} label="Shuffle again" run=${() => startRound(S.comp.current_round)} /></details>`}`;
+}
+
+function Sheet() {
+  const round = Math.min(S.sheetRound || S.comp.current_round, S.comp.current_round);
+  const rows = sheetRows(round), pending = Object.keys(S.edits).length;
+  // Enter goes down the column, as in a spreadsheet
+  const down = (e, k, i) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector(`[data-cell="${k}-${i + 1}"]`)?.focus(); } };
+  return html`<section class="sheet">
+    <div class="tabs"><span>Round</span>${Array.from({ length: S.comp.current_round }, (_, i) => html`
+      <button class=${i + 1 === round ? 'on' : ''} onClick=${() => set({ sheetRound: i + 1 })}>${i + 1}</button>`)}</div>
+    <p class="mut small">Type paper cards into the empty rows, or overwrite a wrong score. Clear all three scores to remove one. Nothing changes until you press Save.</p>
+    <table><tr><th>Dancer</th><th>Partner no.</th>${AXES.map(a => html`<th>${a[1]}</th>`)}<th></th></tr>
+    ${rows.map((row, i) => {
+      const e = S.edits[row.key], bye = byes(round).some(([l, f]) => (row.c.role === 'leader' ? l : f) === row.c.number);
+      return html`<tr key=${row.key}><td><b>${tag(row.c.role, row.c.number)}</b> ${row.c.name || ''}</td>
+        ${FIELDS.map(k => html`<td><input data-cell=${k + '-' + i} aria-label=${`${tag(row.c.role, row.c.number)} ${k}`} inputmode="decimal" disabled=${bye}
+          class=${e && e[k] !== row.original[k] ? 'dirty' : ''} value=${(e || row.original)[k]} onInput=${ev => type(row, k, ev.target.value)} onKeyDown=${ev => down(ev, k, i)} /></td>`)}
+        <td>${bye ? 'bye' : e && html`<button title="Discard my change" onClick=${() => { const edits = { ...S.edits }; delete edits[row.key]; set({ edits }); }}>↺</button>`}</td></tr>`;
+    })}</table>
+    <div class="bar"><button class="big" disabled=${S.busy || !pending} onClick=${() => act(saveSheet)}>${S.busy ? 'Saving…' : pending ? `Save ${pending} change(s)` : 'No changes'}</button>
+    <button onClick=${() => set({ sheet: false })}>Back to the round</button></div>
+  </section>`;
 }
 
 function App() {
@@ -374,9 +448,11 @@ function App() {
     <button class="link" onClick=${() => logout()}>Log out</button></main>`;
   const c = S.comp;
   return html`<main class="operator">
-    <header>${S.comps.length > 0 && html`<select aria-label="Competition" value=${c.id} disabled=${S.busy} onChange=${e => { const id = +e.target.value; generation++; S.comp = S.comps.find(x => x.id === id); store.set('jj-operator-comp', id); act(async () => {}); }}>
+    <header>${S.comps.length > 0 && html`<select aria-label="Competition" value=${c.id} disabled=${S.busy} onChange=${e => { const id = +e.target.value; generation++; S.edits = {}; S.sheet = false; S.comp = S.comps.find(x => x.id === id); store.set('jj-operator-comp', id); act(async () => {}); }}>
       ${S.comps.map(x => html`<option value=${x.id}>${x.name}${x.archived ? ' (archived)' : ''}</option>`)}</select>`}
       ${c && html`<a href=${'display.html?c=' + c.id} target="_blank" rel="noopener">Open the projector screen ↗</a>`}</header>
+    ${S.sheet && c && c.current_round > 0 ? html`<div class="wholerow">
+      ${S.error && html`<div class="err" role="alert">${S.error}</div>`}${S.done && html`<div class="warn" role="status">${S.done}</div>`}<${Sheet} /></div>` : html`
     <section class="night">
     ${S.stale && html`<div class="err">Connection lost. What you see may be out of date.</div>`}
     ${S.error && html`<div class="err" role="alert">${S.error}</div>`}
@@ -391,10 +467,11 @@ function App() {
         <${Small} label="Delete this competition (only if empty)" run=${deleteCompetition} />`}
       <button class="wide" onClick=${() => { auth('logout', null, S.session.access_token).catch(() => {}); logout(); }}>Log out ${S.session.email || ''}</button>
     </details>
-    </aside>
+    </aside>`}
   </main>`;
 }
 
+addEventListener('beforeunload', e => { if (Object.keys(S.edits).length) e.preventDefault(); });
 set({});
 setInterval(() => {
   if (!S.session || S.busy) return;

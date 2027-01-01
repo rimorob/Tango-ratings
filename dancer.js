@@ -6,20 +6,23 @@ const S = {
   view: 'loading',            // loading | noqr | missing | unregistered | register | app
   me: null, comp: null, roster: [], offline: false,
   scores: {}, partner: '', editPartner: false, formRound: null, doneRound: null,
-  unsent: '', note: '', busy: false, reg: { first: '', middle: '', last: '' }, hello: false,
+  unsent: '', note: '', busy: false, revising: false, reg: { first: '', middle: '', last: '' }, hello: false,
 };
 const set = patch => { Object.assign(S, patch); render(html`<${App} />`, document.getElementById('root')); };
 
 const doneKey = () => `jj-done-${cId}-${S.me.id}`;
 const uuidKey = r => `jj-uuid-${cId}-${S.me.id}-${r}`;
 const draftKey = () => `jj-draft-${cId}-${S.me.id}`;
+const sentKey = () => `jj-sent-${cId}-${S.me.id}`;
+const saved = key => { try { return JSON.parse(store.get(key)); } catch (e) { return null; } };
 
 function myPair(comp) {
   const p = comp.pairings && comp.pairings[comp.current_round];
-  if (!p || !Array.isArray(p.pairs)) return { known: false, bye: false, partner: null };
+  if (!p || !Array.isArray(p.pairs)) return { known: false, bye: false, excused: false, partner: null };
   const mine = p.pairs.find(([l, f]) => (S.me.role === 'leader' ? l : f) === S.me.number);
   return {
     known: true,
+    excused: (p.bye || []).some(([l, f]) => (S.me.role === 'leader' ? l : f) === S.me.number),
     bye: (p.sit || []).some(([r, n]) => r === S.me.role && n === S.me.number),
     partner: mine ? (S.me.role === 'leader' ? mine[1] : mine[0]) : null,
   };
@@ -34,18 +37,18 @@ function applyCompetition(comp) {
   const round = comp.current_round;
   const patch = { comp };
   if (S.formRound !== round) {
-    if (S.formRound > 0 && S.doneRound !== S.formRound && Object.keys(S.scores).length) {
-      patch.unsent = `Round ${S.formRound} was NOT sent. Show the operator: ${cap(other(S.me.role))} ${S.unsentPartner || '?'} · ` +
+    if (S.formRound > 0 && (S.doneRound !== S.formRound || S.revising) && Object.keys(S.scores).length) {
+      patch.unsent = `${S.revising ? 'Your change to round ' + S.formRound : 'Round ' + S.formRound} was NOT sent. Show the operator: ${cap(other(S.me.role))} ${S.unsentPartner || '?'} · ` +
         AXES.map(([k, n]) => `${n} ${k in S.scores ? S.scores[k].toFixed(1) : '–'}`).join(' · ');
     }
-    let draft = null;
-    try { draft = JSON.parse(store.get(draftKey())); } catch (e) {}
+    const draft = saved(draftKey());
     const restored = draft && draft.round === round;
     Object.assign(patch, {
       formRound: round, note: '', hello: false,
       scores: restored ? draft.scores : {},
       partner: restored ? draft.partner : '',
       editPartner: restored ? draft.editPartner : false,
+      revising: !!(restored && draft.revising),
     });
     if (S.formRound !== null && comp.round_open && navigator.vibrate) navigator.vibrate([200, 100, 200]);
   } else if (comp.round_open && S.comp && !S.comp.round_open && navigator.vibrate) navigator.vibrate([200, 100, 200]);
@@ -54,7 +57,7 @@ function applyCompetition(comp) {
 function edit(patch) {
   set(patch);
   S.unsentPartner = partnerNumber();
-  store.set(draftKey(), JSON.stringify({ round: S.formRound, scores: S.scores, partner: S.partner, editPartner: S.editPartner }));
+  store.set(draftKey(), JSON.stringify({ round: S.formRound, scores: S.scores, partner: S.partner, editPartner: S.editPartner, revising: S.revising }));
 }
 
 let polling = false;
@@ -88,23 +91,47 @@ async function send() {
     if (S.roster.length && !S.roster.some(x => x.role === opp && x.number === partner && x.active))
       return set({ note: `There is no ${cap(opp)} ${partner}. Check their number.` });
     if (pair.known && pair.partner !== partner && !confirm(`The pairing list does not show you with ${cap(opp)} ${partner}. Send it anyway?`)) return;
-    // the same id on every retry of this round, so a lost reply cannot count twice
-    let uuid = store.get(uuidKey(round));
-    if (!uuid) { uuid = random(); store.set(uuidKey(round), uuid); }
-    const body = { competition_id: +cId, round, scorer_id: S.me.id, partner_number: partner, client_uuid: uuid, ...S.scores };
-    let status = 0;
-    for (let attempt = 0; attempt < 3 && status !== 201 && status !== 409; attempt++) {
+    // the same id for every retry of the same score, so a lost reply cannot count twice
+    const sig = JSON.stringify([partner, AXES.map(([k]) => S.scores[k])]);
+    let uuid = saved(uuidKey(round));
+    if (!uuid || uuid.sig !== sig) { uuid = { sig, id: random() }; store.set(uuidKey(round), JSON.stringify(uuid)); }
+    let status = 0, problem = '';
+    for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt) await new Promise(r => setTimeout(r, 1500));
       try {
-        status = (await net('/rest/v1/scores_v2', { method: 'POST', headers: headers(null, { Prefer: 'return=minimal' }), body: JSON.stringify(body) })).status;
+        ({ status, problem } = await deliver(round, partner, uuid.id));
+        if (status && status < 500) break;
       } catch (e) { status = 0; }
     }
-    if (status === 201 || status === 409) {
-      store.set(doneKey(), round); store.del(draftKey());
-      return set({ doneRound: round, unsent: '' });
+    if (status === 200 || status === 201) {
+      store.set(doneKey(), round); store.set(sentKey(), JSON.stringify({ round, partner, scores: S.scores }));
+      store.del(draftKey()); store.del(uuidKey(round));
+      return set({ doneRound: round, revising: false, unsent: '' });
     }
-    set({ note: status ? 'Not accepted. Check the partner number, or see the operator.' : 'No signal. Your scores are still here. Tap Send again.' });
+    set({ note: !status || status >= 500 ? 'No signal. Your scores are still here. Tap Send again.'
+      : /closed/.test(problem) ? 'Scoring is closed. Show the operator your scores.'
+      : /partner/.test(problem) ? `There is no ${cap(opp)} ${partner}. Check their number.`
+      : /bye/.test(problem) ? 'The operator gave your couple a bye this round. No score needed.'
+      : 'Not accepted. See the operator.' });
   } finally { set({ busy: false }); }
+}
+
+// Saves or replaces this dancer's score for the round.
+async function deliver(round, partner, id) {
+  const token = store.get('jj-token-' + cId);
+  const r = await net('/rest/v1/rpc/dancer_score', { method: 'POST', headers: headers(), body: JSON.stringify({
+    p_competition: +cId, p_round: round, p_token: token, p_partner: partner, p_musicality: S.scores.musicality,
+    p_technique: S.scores.technique, p_teamwork: S.scores.teamwork, p_client_uuid: id }) });
+  if (r.status !== 404) return { status: r.status, problem: r.ok ? '' : ((await r.json().catch(() => null)) || {}).message || '' };
+  // database not updated yet: a first score can still be sent, a change cannot
+  const old = await net('/rest/v1/scores_v2', { method: 'POST', headers: headers(null, { Prefer: 'return=minimal' }),
+    body: JSON.stringify({ competition_id: +cId, round, scorer_id: S.me.id, partner_number: partner, client_uuid: id, ...S.scores }) });
+  return { status: old.status === 409 && !S.revising ? 201 : old.status, problem: '' };
+}
+function change() {
+  const last = saved(sentKey()), mine = last && last.round === S.formRound ? last : null;
+  edit({ revising: true, note: '', scores: mine ? mine.scores : {}, partner: mine ? String(mine.partner) : '',
+    editPartner: !!mine && mine.partner !== myPair(S.comp).partner });
 }
 
 // ---- who is this phone? ----
@@ -224,7 +251,8 @@ function ScoreForm() {
       ? html`<label>${cap(opp)} number<input inputmode="numeric" maxlength="2" value=${S.partner} placeholder="number" onInput=${e => edit({ partner: e.target.value })} /></label>`
       : html`<button class="link" onClick=${() => edit({ editPartner: true })}>Not who you danced with?</button>`}
     ${AXES.map(a => html`<${ScoreLine} key=${a[0]} axis=${a} />`)}
-    <button class="big" disabled=${S.busy || !partner || missing.length > 0} onClick=${send}>${S.busy ? 'Sending…' : 'Send'}</button>
+    <button class="big" disabled=${S.busy || !partner || missing.length > 0} onClick=${send}>${S.busy ? 'Sending…' : S.revising ? 'Send the change' : 'Send'}</button>
+    ${S.revising && html`<button class="link" onClick=${() => { store.del(draftKey()); set({ revising: false, scores: {}, note: '' }); }}>Keep the score I already sent</button>`}
     ${(missing.length > 0 || !partner) && html`<p class="center mut small">Still needed: ${[!partner && `${cap(opp)} number`, ...missing].filter(Boolean).join(', ')}</p>`}`;
 }
 
@@ -236,9 +264,14 @@ function Now() {
     return html`<div class="center"><h1>You're in</h1><p>Grab name tag <b>${tag(S.me.role, S.me.number)}</b>${S.me.number > 50 ? ' (ask the operator: printed tags stop at 50)' : ''}.</p><p class="mut">Keep this page open. Your first partner appears here.</p></div>`;
   if (pair.bye)
     return html`<div class="center"><h1>Sit this one out</h1><p>Round ${round}. Enjoy the song.</p></div>`;
-  if (S.doneRound === round)
-    return html`<div class="center"><div class="huge" style="color:#137333">✓</div><h1>Sent</h1><p>Your score for round ${round} is in.</p>
-      ${c.round_open && html`<button class="link" onClick=${() => { store.del(doneKey()); store.del(uuidKey(round)); set({ doneRound: null }); }}>Operator asked you to send it again?</button>`}</div>`;
+  if (pair.excused)
+    return html`<div class="center"><h1>No score needed</h1><p>The operator gave your couple a bye for round ${round}.</p></div>`;
+  if (S.doneRound === round && !(S.revising && c.round_open)) {
+    const last = saved(sentKey());
+    return html`<div class="center"><div class="huge" style="color:#137333">✓</div><h1>Sent</h1>
+      ${last && last.round === round ? html`<p>${cap(opp)} ${last.partner} · ${AXES.map(([k, n]) => `${n} ${last.scores[k].toFixed(1)}`).join(' · ')}</p>` : html`<p>Your score for round ${round} is in.</p>`}
+      ${c.round_open && html`<button class="wide" onClick=${change}>Change my score</button><p class="mut small">You can change it until scoring closes.</p>`}</div>`;
+  }
   if (c.round_open) return html`<${ScoreForm} />`;
   return html`<div class="center"><p class="mut">Round ${round}${pair.partner ? ' · dance with' : ''}</p>
     ${pair.partner ? html`<div class="huge">${tag(opp, pair.partner)}</div>` : html`<h1>Find your partner on the projector</h1>`}
