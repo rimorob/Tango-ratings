@@ -1,0 +1,4 @@
+doting {'adaptive': 0.8786, 'fixed_EB': 0.8797} disp {'adaptive': 1.27, 'fixed_EB': 1.31}
+evil {'adaptive': 0.8797, 'fixed_EB': 0.8799} disp {'adaptive': -1.73, 'fixed_EB': -1.68}
+outliers10 {'adaptive': 0.8272, 'fixed_EB': 0.831} disp {'adaptive': None, 'fixed_EB': None}
+unequal {'adaptive': 0.8469, 'fixed_EB': 0.8467} disp {'adaptive': None, 'fixed_EB': None}
