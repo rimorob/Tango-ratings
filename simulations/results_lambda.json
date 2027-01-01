@@ -1,0 +1,182 @@
+{
+  "harsh_9d": {
+    "clean": {
+      "0.1": {
+        "spearman": 0.8806,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.25": {
+        "spearman": 0.8804,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.5": {
+        "spearman": 0.8808,
+        "failures": 0,
+        "displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8789,
+        "failures": 0,
+        "displacement": null
+      }
+    },
+    "doting_infield10": {
+      "0.1": {
+        "spearman": 0.8795,
+        "failures": 0,
+        "displacement": 1.43
+      },
+      "0.25": {
+        "spearman": 0.8791,
+        "failures": 0,
+        "displacement": 1.46
+      },
+      "0.5": {
+        "spearman": 0.8796,
+        "failures": 0,
+        "displacement": 1.42
+      },
+      "1.0": {
+        "spearman": 0.8777,
+        "failures": 0,
+        "displacement": 1.38
+      }
+    },
+    "unequal_clean": {
+      "0.1": {
+        "spearman": 0.8494,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.25": {
+        "spearman": 0.8509,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.5": {
+        "spearman": 0.85,
+        "failures": 0,
+        "displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8431,
+        "failures": 0,
+        "displacement": null
+      }
+    },
+    "unequal_doting": {
+      "0.1": {
+        "spearman": 0.8468,
+        "failures": 0,
+        "displacement": 2.31
+      },
+      "0.25": {
+        "spearman": 0.848,
+        "failures": 0,
+        "displacement": 2.24
+      },
+      "0.5": {
+        "spearman": 0.8466,
+        "failures": 0,
+        "displacement": 2.34
+      },
+      "1.0": {
+        "spearman": 0.8397,
+        "failures": 0,
+        "displacement": 2.42
+      }
+    }
+  },
+  "harsh_6d": {
+    "clean": {
+      "0.1": {
+        "spearman": 0.829,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.25": {
+        "spearman": 0.8311,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.5": {
+        "spearman": 0.8285,
+        "failures": 0,
+        "displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8189,
+        "failures": 0,
+        "displacement": null
+      }
+    },
+    "doting_infield10": {
+      "0.1": {
+        "spearman": 0.8264,
+        "failures": 0,
+        "displacement": 1.97
+      },
+      "0.25": {
+        "spearman": 0.8282,
+        "failures": 0,
+        "displacement": 2.11
+      },
+      "0.5": {
+        "spearman": 0.8233,
+        "failures": 0,
+        "displacement": 2.28
+      },
+      "1.0": {
+        "spearman": 0.8142,
+        "failures": 0,
+        "displacement": 2.52
+      }
+    },
+    "unequal_clean": {
+      "0.1": {
+        "spearman": 0.7763,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.25": {
+        "spearman": 0.7766,
+        "failures": 0,
+        "displacement": null
+      },
+      "0.5": {
+        "spearman": 0.7714,
+        "failures": 0,
+        "displacement": null
+      },
+      "1.0": {
+        "spearman": 0.7558,
+        "failures": 0,
+        "displacement": null
+      }
+    },
+    "unequal_doting": {
+      "0.1": {
+        "spearman": 0.7726,
+        "failures": 0,
+        "displacement": 2.43
+      },
+      "0.25": {
+        "spearman": 0.7731,
+        "failures": 0,
+        "displacement": 2.49
+      },
+      "0.5": {
+        "spearman": 0.7682,
+        "failures": 0,
+        "displacement": 2.57
+      },
+      "1.0": {
+        "spearman": 0.7541,
+        "failures": 0,
+        "displacement": 2.75
+      }
+    }
+  }
+}
