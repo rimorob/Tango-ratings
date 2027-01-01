@@ -1,0 +1,320 @@
+{
+  "harsh_9d": {
+    "clean": {
+      "0.8": {
+        "spearman": 0.8476,
+        "abs_displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8575,
+        "abs_displacement": null
+      },
+      "1.345": {
+        "spearman": 0.8649,
+        "abs_displacement": null
+      },
+      "1.8": {
+        "spearman": 0.87,
+        "abs_displacement": null
+      },
+      "2.5": {
+        "spearman": 0.8733,
+        "abs_displacement": null
+      },
+      "inf": {
+        "spearman": 0.874,
+        "abs_displacement": null
+      }
+    },
+    "doting_infield10": {
+      "0.8": {
+        "spearman": 0.8451,
+        "abs_displacement": 2.75
+      },
+      "1.0": {
+        "spearman": 0.8545,
+        "abs_displacement": 2.68
+      },
+      "1.345": {
+        "spearman": 0.8619,
+        "abs_displacement": 2.62
+      },
+      "1.8": {
+        "spearman": 0.8674,
+        "abs_displacement": 2.62
+      },
+      "2.5": {
+        "spearman": 0.8703,
+        "abs_displacement": 2.77
+      },
+      "inf": {
+        "spearman": 0.8673,
+        "abs_displacement": 3.34
+      }
+    },
+    "evil_infield10": {
+      "0.8": {
+        "spearman": 0.844,
+        "abs_displacement": 3.05
+      },
+      "1.0": {
+        "spearman": 0.8536,
+        "abs_displacement": 2.93
+      },
+      "1.345": {
+        "spearman": 0.8607,
+        "abs_displacement": 2.9
+      },
+      "1.8": {
+        "spearman": 0.8659,
+        "abs_displacement": 2.96
+      },
+      "2.5": {
+        "spearman": 0.8679,
+        "abs_displacement": 3.23
+      },
+      "inf": {
+        "spearman": 0.8647,
+        "abs_displacement": 3.83
+      }
+    },
+    "outliers10": {
+      "0.8": {
+        "spearman": 0.8065,
+        "abs_displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8129,
+        "abs_displacement": null
+      },
+      "1.345": {
+        "spearman": 0.8124,
+        "abs_displacement": null
+      },
+      "1.8": {
+        "spearman": 0.8059,
+        "abs_displacement": null
+      },
+      "2.5": {
+        "spearman": 0.7913,
+        "abs_displacement": null
+      },
+      "inf": {
+        "spearman": 0.7817,
+        "abs_displacement": null
+      }
+    }
+  },
+  "fair_9d": {
+    "clean": {
+      "0.8": {
+        "spearman": 0.8728,
+        "abs_displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8759,
+        "abs_displacement": null
+      },
+      "1.345": {
+        "spearman": 0.881,
+        "abs_displacement": null
+      },
+      "1.8": {
+        "spearman": 0.8845,
+        "abs_displacement": null
+      },
+      "2.5": {
+        "spearman": 0.8864,
+        "abs_displacement": null
+      },
+      "inf": {
+        "spearman": 0.8866,
+        "abs_displacement": null
+      }
+    },
+    "doting_infield10": {
+      "0.8": {
+        "spearman": 0.8716,
+        "abs_displacement": 2.62
+      },
+      "1.0": {
+        "spearman": 0.875,
+        "abs_displacement": 2.62
+      },
+      "1.345": {
+        "spearman": 0.8789,
+        "abs_displacement": 2.7
+      },
+      "1.8": {
+        "spearman": 0.8815,
+        "abs_displacement": 2.85
+      },
+      "2.5": {
+        "spearman": 0.8816,
+        "abs_displacement": 3.07
+      },
+      "inf": {
+        "spearman": 0.8781,
+        "abs_displacement": 3.55
+      }
+    },
+    "evil_infield10": {
+      "0.8": {
+        "spearman": 0.8719,
+        "abs_displacement": 2.4
+      },
+      "1.0": {
+        "spearman": 0.8751,
+        "abs_displacement": 2.35
+      },
+      "1.345": {
+        "spearman": 0.8798,
+        "abs_displacement": 2.33
+      },
+      "1.8": {
+        "spearman": 0.8827,
+        "abs_displacement": 2.37
+      },
+      "2.5": {
+        "spearman": 0.8835,
+        "abs_displacement": 2.63
+      },
+      "inf": {
+        "spearman": 0.88,
+        "abs_displacement": 3.33
+      }
+    },
+    "outliers10": {
+      "0.8": {
+        "spearman": 0.8358,
+        "abs_displacement": null
+      },
+      "1.0": {
+        "spearman": 0.8382,
+        "abs_displacement": null
+      },
+      "1.345": {
+        "spearman": 0.8353,
+        "abs_displacement": null
+      },
+      "1.8": {
+        "spearman": 0.8251,
+        "abs_displacement": null
+      },
+      "2.5": {
+        "spearman": 0.8052,
+        "abs_displacement": null
+      },
+      "inf": {
+        "spearman": 0.7876,
+        "abs_displacement": null
+      }
+    }
+  },
+  "harsh_6d": {
+    "clean": {
+      "0.8": {
+        "spearman": 0.7844,
+        "abs_displacement": null
+      },
+      "1.0": {
+        "spearman": 0.798,
+        "abs_displacement": null
+      },
+      "1.345": {
+        "spearman": 0.8127,
+        "abs_displacement": null
+      },
+      "1.8": {
+        "spearman": 0.8247,
+        "abs_displacement": null
+      },
+      "2.5": {
+        "spearman": 0.8304,
+        "abs_displacement": null
+      },
+      "inf": {
+        "spearman": 0.8314,
+        "abs_displacement": null
+      }
+    },
+    "doting_infield10": {
+      "0.8": {
+        "spearman": 0.7812,
+        "abs_displacement": 3.4
+      },
+      "1.0": {
+        "spearman": 0.7946,
+        "abs_displacement": 3.42
+      },
+      "1.345": {
+        "spearman": 0.8095,
+        "abs_displacement": 3.34
+      },
+      "1.8": {
+        "spearman": 0.8199,
+        "abs_displacement": 3.54
+      },
+      "2.5": {
+        "spearman": 0.8231,
+        "abs_displacement": 3.92
+      },
+      "inf": {
+        "spearman": 0.8204,
+        "abs_displacement": 4.56
+      }
+    },
+    "evil_infield10": {
+      "0.8": {
+        "spearman": 0.7819,
+        "abs_displacement": 3.81
+      },
+      "1.0": {
+        "spearman": 0.7956,
+        "abs_displacement": 3.67
+      },
+      "1.345": {
+        "spearman": 0.8094,
+        "abs_displacement": 3.62
+      },
+      "1.8": {
+        "spearman": 0.8212,
+        "abs_displacement": 3.52
+      },
+      "2.5": {
+        "spearman": 0.8255,
+        "abs_displacement": 3.87
+      },
+      "inf": {
+        "spearman": 0.8241,
+        "abs_displacement": 4.52
+      }
+    },
+    "outliers10": {
+      "0.8": {
+        "spearman": 0.7421,
+        "abs_displacement": null
+      },
+      "1.0": {
+        "spearman": 0.7508,
+        "abs_displacement": null
+      },
+      "1.345": {
+        "spearman": 0.7568,
+        "abs_displacement": null
+      },
+      "1.8": {
+        "spearman": 0.751,
+        "abs_displacement": null
+      },
+      "2.5": {
+        "spearman": 0.7381,
+        "abs_displacement": null
+      },
+      "inf": {
+        "spearman": 0.7293,
+        "abs_displacement": null
+      }
+    }
+  }
+}
