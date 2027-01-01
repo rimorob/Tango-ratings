@@ -1,0 +1,93 @@
+
+=== rater skill world: discrim ===
+{
+  "additive": {
+    "spearman": 0.811406015037594,
+    "rmse_z": 0.5468338304364315,
+    "top5": 3.545
+  },
+  "reliability": {
+    "spearman": 0.8041278195488721,
+    "rmse_z": 0.5611562778391754,
+    "top5": 3.56
+  },
+  "free_gamma": {
+    "spearman": 0.8082556390977441,
+    "rmse_z": 0.5507619081778893,
+    "top5": 3.505
+  },
+  "skill_tied_gamma": {
+    "spearman": 0.8115037593984963,
+    "rmse_z": 0.5452637812497125,
+    "top5": 3.52
+  },
+  "prestige_mild": {
+    "spearman": 0.6639999999999999,
+    "rmse_z": 0.7600450069764889,
+    "top5": 2.95
+  },
+  "beta_median": 0.2,
+  "beta_mean": 0.258
+}
+
+=== rater skill world: noise ===
+{
+  "additive": {
+    "spearman": 0.8120375939849623,
+    "rmse_z": 0.5460388904575126,
+    "top5": 3.575
+  },
+  "reliability": {
+    "spearman": 0.8047819548872179,
+    "rmse_z": 0.5556078719258503,
+    "top5": 3.52
+  },
+  "free_gamma": {
+    "spearman": 0.8056165413533835,
+    "rmse_z": 0.5548695527516191,
+    "top5": 3.485
+  },
+  "skill_tied_gamma": {
+    "spearman": 0.8111278195488719,
+    "rmse_z": 0.5494498421926457,
+    "top5": 3.54
+  },
+  "prestige_mild": {
+    "spearman": 0.6470375939849623,
+    "rmse_z": 0.7832772239035759,
+    "top5": 2.92
+  },
+  "beta_median": 0.0,
+  "beta_mean": -0.006000000000000001
+}
+
+=== rater skill world: both ===
+{
+  "additive": {
+    "spearman": 0.806390977443609,
+    "rmse_z": 0.5548492903454181,
+    "top5": 3.525
+  },
+  "reliability": {
+    "spearman": 0.8003007518796992,
+    "rmse_z": 0.5662071593895899,
+    "top5": 3.495
+  },
+  "free_gamma": {
+    "spearman": 0.8046315789473684,
+    "rmse_z": 0.5582422991763827,
+    "top5": 3.49
+  },
+  "skill_tied_gamma": {
+    "spearman": 0.8088045112781953,
+    "rmse_z": 0.550213486694428,
+    "top5": 3.48
+  },
+  "prestige_mild": {
+    "spearman": 0.6635639097744359,
+    "rmse_z": 0.7605318706895215,
+    "top5": 2.99
+  },
+  "beta_median": 0.2,
+  "beta_mean": 0.2365
+}
