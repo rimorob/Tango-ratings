@@ -1,0 +1,491 @@
+{
+  "harsh_9d": {
+    "clean": {
+      "mean_boosted_dancers": 0.0,
+      "plain": {
+        "spearman": 0.767,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "random7": {
+        "spearman": 0.695,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "trimmed": {
+        "spearman": 0.77,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "oracle": {
+        "spearman": 0.698,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "ridge": {
+        "spearman": 0.877,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "recommended": {
+        "spearman": 0.869,
+        "displacement": null,
+        "steal_podium": null
+      }
+    },
+    "doting_infield10": {
+      "mean_boosted_dancers": 1.45,
+      "plain": {
+        "spearman": 0.763,
+        "displacement": 2.73,
+        "steal_podium": 0.093
+      },
+      "random7": {
+        "spearman": 0.698,
+        "displacement": 2.46,
+        "steal_podium": 0.121
+      },
+      "trimmed": {
+        "spearman": 0.768,
+        "displacement": 1.91,
+        "steal_podium": 0.076
+      },
+      "oracle": {
+        "spearman": 0.708,
+        "displacement": 0.07,
+        "steal_podium": 0.042
+      },
+      "ridge": {
+        "spearman": 0.871,
+        "displacement": 3.06,
+        "steal_podium": 0.104
+      },
+      "recommended": {
+        "spearman": 0.867,
+        "displacement": 1.38,
+        "steal_podium": 0.042
+      }
+    },
+    "evil_infield10": {
+      "mean_boosted_dancers": 1.65,
+      "plain": {
+        "spearman": 0.762,
+        "displacement": -2.81,
+        "steal_podium": 0.006
+      },
+      "random7": {
+        "spearman": 0.689,
+        "displacement": -2.43,
+        "steal_podium": 0.012
+      },
+      "trimmed": {
+        "spearman": 0.766,
+        "displacement": -1.92,
+        "steal_podium": 0.015
+      },
+      "oracle": {
+        "spearman": 0.701,
+        "displacement": 0.16,
+        "steal_podium": 0.058
+      },
+      "ridge": {
+        "spearman": 0.869,
+        "displacement": -3.11,
+        "steal_podium": 0.0
+      },
+      "recommended": {
+        "spearman": 0.866,
+        "displacement": -1.41,
+        "steal_podium": 0.003
+      }
+    },
+    "doting_guaranteed10": {
+      "mean_boosted_dancers": 4.0,
+      "plain": {
+        "spearman": 0.756,
+        "displacement": 2.16,
+        "steal_podium": 0.094
+      },
+      "random7": {
+        "spearman": 0.689,
+        "displacement": 1.89,
+        "steal_podium": 0.096
+      },
+      "trimmed": {
+        "spearman": 0.763,
+        "displacement": 1.48,
+        "steal_podium": 0.077
+      },
+      "oracle": {
+        "spearman": 0.703,
+        "displacement": -0.02,
+        "steal_podium": 0.046
+      },
+      "ridge": {
+        "spearman": 0.861,
+        "displacement": 2.49,
+        "steal_podium": 0.086
+      },
+      "recommended": {
+        "spearman": 0.864,
+        "displacement": 1.27,
+        "steal_podium": 0.054
+      }
+    },
+    "evil_guaranteed10": {
+      "mean_boosted_dancers": 4.0,
+      "plain": {
+        "spearman": 0.759,
+        "displacement": -2.27,
+        "steal_podium": 0.011
+      },
+      "random7": {
+        "spearman": 0.685,
+        "displacement": -1.9,
+        "steal_podium": 0.031
+      },
+      "trimmed": {
+        "spearman": 0.764,
+        "displacement": -1.63,
+        "steal_podium": 0.02
+      },
+      "oracle": {
+        "spearman": 0.698,
+        "displacement": 0.17,
+        "steal_podium": 0.048
+      },
+      "ridge": {
+        "spearman": 0.864,
+        "displacement": -2.47,
+        "steal_podium": 0.003
+      },
+      "recommended": {
+        "spearman": 0.865,
+        "displacement": -1.18,
+        "steal_podium": 0.005
+      }
+    },
+    "doting_guaranteed100": {
+      "mean_boosted_dancers": 40.0,
+      "plain": {
+        "spearman": 0.745,
+        "displacement": 0.0,
+        "steal_podium": 0.038
+      },
+      "random7": {
+        "spearman": 0.648,
+        "displacement": 0.0,
+        "steal_podium": 0.049
+      },
+      "trimmed": {
+        "spearman": 0.744,
+        "displacement": 0.0,
+        "steal_podium": 0.038
+      },
+      "oracle": {
+        "spearman": 0.696,
+        "displacement": 0.0,
+        "steal_podium": 0.041
+      },
+      "ridge": {
+        "spearman": 0.838,
+        "displacement": 0.0,
+        "steal_podium": 0.022
+      },
+      "recommended": {
+        "spearman": 0.844,
+        "displacement": 0.0,
+        "steal_podium": 0.023
+      }
+    },
+    "evil_guaranteed100": {
+      "mean_boosted_dancers": 40.0,
+      "plain": {
+        "spearman": 0.747,
+        "displacement": 0.0,
+        "steal_podium": 0.038
+      },
+      "random7": {
+        "spearman": 0.658,
+        "displacement": 0.0,
+        "steal_podium": 0.047
+      },
+      "trimmed": {
+        "spearman": 0.739,
+        "displacement": 0.0,
+        "steal_podium": 0.038
+      },
+      "oracle": {
+        "spearman": 0.699,
+        "displacement": 0.0,
+        "steal_podium": 0.044
+      },
+      "ridge": {
+        "spearman": 0.839,
+        "displacement": 0.0,
+        "steal_podium": 0.026
+      },
+      "recommended": {
+        "spearman": 0.848,
+        "displacement": 0.0,
+        "steal_podium": 0.022
+      }
+    }
+  },
+  "harsh_6d": {
+    "clean": {
+      "mean_boosted_dancers": 0.0,
+      "plain": {
+        "spearman": 0.687,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "trimmed": {
+        "spearman": 0.689,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "recommended": {
+        "spearman": 0.81,
+        "displacement": null,
+        "steal_podium": null
+      }
+    },
+    "doting_infield10": {
+      "mean_boosted_dancers": 1.05,
+      "plain": {
+        "spearman": 0.682,
+        "displacement": 3.57,
+        "steal_podium": 0.156
+      },
+      "trimmed": {
+        "spearman": 0.686,
+        "displacement": 2.48,
+        "steal_podium": 0.128
+      },
+      "recommended": {
+        "spearman": 0.807,
+        "displacement": 2.4,
+        "steal_podium": 0.085
+      }
+    },
+    "evil_infield10": {
+      "mean_boosted_dancers": 0.99,
+      "plain": {
+        "spearman": 0.685,
+        "displacement": -3.61,
+        "steal_podium": 0.01
+      },
+      "trimmed": {
+        "spearman": 0.686,
+        "displacement": -2.27,
+        "steal_podium": 0.015
+      },
+      "recommended": {
+        "spearman": 0.808,
+        "displacement": -2.26,
+        "steal_podium": 0.0
+      }
+    },
+    "doting_guaranteed10": {
+      "mean_boosted_dancers": 4.0,
+      "plain": {
+        "spearman": 0.67,
+        "displacement": 3.15,
+        "steal_podium": 0.155
+      },
+      "trimmed": {
+        "spearman": 0.676,
+        "displacement": 2.27,
+        "steal_podium": 0.122
+      },
+      "recommended": {
+        "spearman": 0.798,
+        "displacement": 2.0,
+        "steal_podium": 0.072
+      }
+    },
+    "evil_guaranteed10": {
+      "mean_boosted_dancers": 4.0,
+      "plain": {
+        "spearman": 0.676,
+        "displacement": -2.8,
+        "steal_podium": 0.018
+      },
+      "trimmed": {
+        "spearman": 0.682,
+        "displacement": -1.95,
+        "steal_podium": 0.026
+      },
+      "recommended": {
+        "spearman": 0.802,
+        "displacement": -1.71,
+        "steal_podium": 0.015
+      }
+    },
+    "doting_guaranteed100": {
+      "mean_boosted_dancers": 40.0,
+      "plain": {
+        "spearman": 0.666,
+        "displacement": 0.0,
+        "steal_podium": 0.046
+      },
+      "trimmed": {
+        "spearman": 0.647,
+        "displacement": 0.0,
+        "steal_podium": 0.05
+      },
+      "recommended": {
+        "spearman": 0.764,
+        "displacement": 0.0,
+        "steal_podium": 0.032
+      }
+    },
+    "evil_guaranteed100": {
+      "mean_boosted_dancers": 40.0,
+      "plain": {
+        "spearman": 0.665,
+        "displacement": 0.0,
+        "steal_podium": 0.047
+      },
+      "trimmed": {
+        "spearman": 0.653,
+        "displacement": 0.0,
+        "steal_podium": 0.05
+      },
+      "recommended": {
+        "spearman": 0.757,
+        "displacement": 0.0,
+        "steal_podium": 0.035
+      }
+    }
+  },
+  "fair_9d": {
+    "clean": {
+      "mean_boosted_dancers": 0.0,
+      "plain": {
+        "spearman": 0.869,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "trimmed": {
+        "spearman": 0.861,
+        "displacement": null,
+        "steal_podium": null
+      },
+      "recommended": {
+        "spearman": 0.88,
+        "displacement": null,
+        "steal_podium": null
+      }
+    },
+    "doting_infield10": {
+      "mean_boosted_dancers": 1.54,
+      "plain": {
+        "spearman": 0.862,
+        "displacement": 3.15,
+        "steal_podium": 0.113
+      },
+      "trimmed": {
+        "spearman": 0.858,
+        "displacement": 1.48,
+        "steal_podium": 0.045
+      },
+      "recommended": {
+        "spearman": 0.878,
+        "displacement": 1.28,
+        "steal_podium": 0.032
+      }
+    },
+    "evil_infield10": {
+      "mean_boosted_dancers": 1.41,
+      "plain": {
+        "spearman": 0.861,
+        "displacement": -3.38,
+        "steal_podium": 0.004
+      },
+      "trimmed": {
+        "spearman": 0.859,
+        "displacement": -1.63,
+        "steal_podium": 0.007
+      },
+      "recommended": {
+        "spearman": 0.878,
+        "displacement": -1.42,
+        "steal_podium": 0.004
+      }
+    },
+    "doting_guaranteed10": {
+      "mean_boosted_dancers": 4.0,
+      "plain": {
+        "spearman": 0.85,
+        "displacement": 2.77,
+        "steal_podium": 0.101
+      },
+      "trimmed": {
+        "spearman": 0.855,
+        "displacement": 1.41,
+        "steal_podium": 0.044
+      },
+      "recommended": {
+        "spearman": 0.875,
+        "displacement": 1.25,
+        "steal_podium": 0.031
+      }
+    },
+    "evil_guaranteed10": {
+      "mean_boosted_dancers": 4.0,
+      "plain": {
+        "spearman": 0.854,
+        "displacement": -2.7,
+        "steal_podium": 0.004
+      },
+      "trimmed": {
+        "spearman": 0.857,
+        "displacement": -1.31,
+        "steal_podium": 0.009
+      },
+      "recommended": {
+        "spearman": 0.877,
+        "displacement": -1.21,
+        "steal_podium": 0.006
+      }
+    },
+    "doting_guaranteed100": {
+      "mean_boosted_dancers": 40.0,
+      "plain": {
+        "spearman": 0.835,
+        "displacement": 0.0,
+        "steal_podium": 0.023
+      },
+      "trimmed": {
+        "spearman": 0.84,
+        "displacement": 0.0,
+        "steal_podium": 0.023
+      },
+      "recommended": {
+        "spearman": 0.856,
+        "displacement": 0.0,
+        "steal_podium": 0.02
+      }
+    },
+    "evil_guaranteed100": {
+      "mean_boosted_dancers": 40.0,
+      "plain": {
+        "spearman": 0.838,
+        "displacement": 0.0,
+        "steal_podium": 0.025
+      },
+      "trimmed": {
+        "spearman": 0.843,
+        "displacement": 0.0,
+        "steal_podium": 0.022
+      },
+      "recommended": {
+        "spearman": 0.861,
+        "displacement": 0.0,
+        "steal_podium": 0.019
+      }
+    }
+  }
+}
