@@ -1,0 +1,34 @@
+/home/hatch/workspace/jj-tango-sim/sim.py:168: RuntimeWarning: invalid value encountered in divide
+  new_t = num / den
+/home/hatch/workspace/jj-tango-sim/sim_trim.py:62: RuntimeWarning: invalid value encountered in divide
+  nt = num / den
+/home/hatch/workspace/jj-tango-sim/sim.py:173: RuntimeWarning: invalid value encountered in divide
+  new_s = num2 / den2
+/home/hatch/workspace/jj-tango-sim/sim_trim.py:53: RuntimeWarning: All-NaN slice encountered
+  s = 1.4826 * np.nanmedian(np.abs(resid - np.nanmedian(resid))) + 1e-9
+/home/hatch/workspace/jj-tango-sim/sim_trim.py:66: RuntimeWarning: invalid value encountered in divide
+  ns = num2 / den2
+
+== harsh_9d ==
+clean {'ridge_huber': 0.8688, 'huber_only': 0.8795, 'median_polish': 0.848, 'polish_huber': 0.8063} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+doting_infield10 {'ridge_huber': 0.8678, 'huber_only': 0.8767, 'median_polish': 0.8454, 'polish_huber': 0.8055} disp {'ridge_huber': 1.3, 'huber_only': 0.94, 'median_polish': 0.66, 'polish_huber': 0.05}
+evil_infield10 {'ridge_huber': 0.8653, 'huber_only': 0.8746, 'median_polish': 0.8444, 'polish_huber': 0.8029} disp {'ridge_huber': -1.88, 'huber_only': -2.06, 'median_polish': -1.76, 'polish_huber': -1.06}
+outliers10 {'ridge_huber': 0.8204, 'huber_only': 0.8287, 'median_polish': 0.8141, 'polish_huber': 0.7779} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+unequal_clean {'ridge_huber': 0.826, 'huber_only': 0.8428, 'median_polish': 0.8064, 'polish_huber': 0.7426} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+unequal_doting {'ridge_huber': 0.8227, 'huber_only': 0.8394, 'median_polish': 0.8045, 'polish_huber': 0.7426} disp {'ridge_huber': 2.34, 'huber_only': 2.26, 'median_polish': 1.96, 'polish_huber': 1.52}
+
+== harsh_6d ==
+clean {'ridge_huber': 0.8022, 'huber_only': 0.8243, 'median_polish': 0.7819, 'polish_huber': 0.7088} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+doting_infield10 {'ridge_huber': 0.8012, 'huber_only': 0.819, 'median_polish': 0.7791, 'polish_huber': 0.7096} disp {'ridge_huber': 2.06, 'huber_only': 1.86, 'median_polish': 1.51, 'polish_huber': 1.14}
+evil_infield10 {'ridge_huber': 0.799, 'huber_only': 0.8209, 'median_polish': 0.7794, 'polish_huber': 0.7028} disp {'ridge_huber': -2.64, 'huber_only': -2.25, 'median_polish': -2.02, 'polish_huber': -1.22}
+outliers10 {'ridge_huber': 0.7348, 'huber_only': 0.7454, 'median_polish': 0.7317, 'polish_huber': 0.6703} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+unequal_clean {'ridge_huber': 0.7414, 'huber_only': nan, 'median_polish': 0.733, 'polish_huber': 0.6265} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+unequal_doting {'ridge_huber': 0.7398, 'huber_only': nan, 'median_polish': 0.7294, 'polish_huber': 0.6172} disp {'ridge_huber': 2.94, 'huber_only': 3.55, 'median_polish': 2.92, 'polish_huber': 2.26}
+
+== fair_9d ==
+clean {'ridge_huber': 0.8752, 'huber_only': 0.8746, 'median_polish': 0.8391, 'polish_huber': 0.7932} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+doting_infield10 {'ridge_huber': 0.8732, 'huber_only': 0.872, 'median_polish': 0.8367, 'polish_huber': 0.7927} disp {'ridge_huber': 1.39, 'huber_only': 1.45, 'median_polish': 1.41, 'polish_huber': 0.82}
+evil_infield10 {'ridge_huber': 0.872, 'huber_only': 0.8703, 'median_polish': 0.8369, 'polish_huber': 0.7911} disp {'ridge_huber': -1.75, 'huber_only': -1.9, 'median_polish': -1.35, 'polish_huber': -0.75}
+outliers10 {'ridge_huber': 0.8315, 'huber_only': 0.8231, 'median_polish': 0.8055, 'polish_huber': 0.7675} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+unequal_clean {'ridge_huber': 0.8472, 'huber_only': 0.8421, 'median_polish': 0.8047, 'polish_huber': 0.7371} disp {'ridge_huber': None, 'huber_only': None, 'median_polish': None, 'polish_huber': None}
+unequal_doting {'ridge_huber': 0.8451, 'huber_only': 0.8407, 'median_polish': 0.8037, 'polish_huber': 0.7372} disp {'ridge_huber': 1.65, 'huber_only': 1.96, 'median_polish': 1.54, 'polish_huber': 0.63}
