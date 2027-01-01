@@ -1,0 +1,16 @@
+doting
+  suggested_EB {'spearman': 0.8758, 'displacement': 1.44, 'disp_se': 0.1, 'steal': 0.039, 'n_boosted': 875}
+  ridge_lam2 {'spearman': 0.8631, 'displacement': 1.58, 'disp_se': 0.106, 'steal': 0.043, 'n_boosted': 875}
+  single_0.25 {'spearman': 0.8755, 'displacement': 1.42, 'disp_se': 0.101, 'steal': 0.04, 'n_boosted': 875}
+  trimmed {'spearman': 0.7533, 'displacement': 2.15, 'disp_se': 0.144, 'steal': 0.088, 'n_boosted': 875}
+  plain {'spearman': 0.7476, 'displacement': 2.86, 'disp_se': 0.143, 'steal': 0.106, 'n_boosted': 875}
+  polish {'spearman': 0.8461, 'displacement': 1.1, 'disp_se': 0.11, 'steal': 0.038, 'n_boosted': 875}
+  oracle {'spearman': 0.681, 'displacement': 0.13, 'disp_se': 0.158, 'steal': 0.049, 'n_boosted': 875}
+evil
+  suggested_EB {'spearman': 0.8769, 'displacement': -1.4, 'disp_se': 0.095, 'steal': 0.005, 'n_boosted': 875}
+  ridge_lam2 {'spearman': 0.8636, 'displacement': -1.5, 'disp_se': 0.104, 'steal': 0.005, 'n_boosted': 875}
+  single_0.25 {'spearman': 0.8762, 'displacement': -1.42, 'disp_se': 0.096, 'steal': 0.007, 'n_boosted': 875}
+  trimmed {'spearman': 0.7544, 'displacement': -1.96, 'disp_se': 0.141, 'steal': 0.014, 'n_boosted': 875}
+  plain {'spearman': 0.749, 'displacement': -2.73, 'disp_se': 0.137, 'steal': 0.007, 'n_boosted': 875}
+  polish {'spearman': 0.8456, 'displacement': -1.18, 'disp_se': 0.108, 'steal': 0.01, 'n_boosted': 875}
+  oracle {'spearman': 0.681, 'displacement': 0.13, 'disp_se': 0.158, 'steal': 0.049, 'n_boosted': 875}
