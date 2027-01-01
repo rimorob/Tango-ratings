@@ -1,6 +1,6 @@
 // Operator: one screen, one big button. Rare fixes live under "Fix something".
-import { html, render, AXES, LOW, HIGH, MAX_ROUNDS, cap, other, tag, store, sha, random, net, headers, registerWorker } from './common.js';
-import { estimate } from './estimator.js';
+import { html, render, AXES, LOW, HIGH, MAX_ROUNDS, cap, other, tag, store, sha, random, net, headers, registerWorker, standings } from './common.js';
+import { estimate, details } from './estimator.js';
 import { makePairings, enough, roundsLeft } from './pairing.js';
 
 const SESSION = 'jj-operator-session';
@@ -157,6 +157,21 @@ function rankings() {
   }
   return cache.rows;
 }
+function resultDetails() {
+  const roleOf = Object.fromEntries(S.competitors.map(c => [c.id, c.role])), rows = live().filter(s => !excused(s));
+  // details() is keyed by the role being ranked, which is the other one from the scorers
+  const out = { leader: details(rows.filter(s => roleOf[s.scorer_id] === 'follower'), 'follower'), follower: details(rows.filter(s => roleOf[s.scorer_id] === 'leader'), 'leader') };
+  // names go out only for dancers the projector shows by name: the top three and the category leaders
+  for (const role of ['leader', 'follower']) {
+    const shown = new Set(standings(rankings(), role).filter(r => r.place <= 3 || out[role][r.number]?.near).map(r => r.number));
+    for (const [axis] of AXES) {
+      const order = Object.entries(out[role]).sort((a, b) => b[1].axes[axis].score - a[1].axes[axis].score);
+      order.slice(0, order[0]?.[1].axes[axis].solo ? 1 : 3).forEach(([n]) => shown.add(Number(n)));
+    }
+    for (const c of S.competitors) if (c.role === role && shown.has(c.number) && out[role][c.number] && c.name) out[role][c.number].name = c.name;
+  }
+  return out;
+}
 function warnings() {
   const out = [], ranked = rankings();
   for (const role of ['leader', 'follower']) {
@@ -258,7 +273,15 @@ async function publish() {
   if (!confirm('Publish the results? They appear on the projector and on every dancer’s phone.')) return;
   const batch = crypto.randomUUID ? crypto.randomUUID() : random();
   generation++;
-  await api('rankings', 'POST', rows.map(r => ({ competition_id: S.comp.id, role: r.role, number: r.number, score: r.score, scores_received: r.scores_received, batch_uuid: batch })));
+  const records = rows.map(r => ({ competition_id: S.comp.id, role: r.role, number: r.number, score: r.score, scores_received: r.scores_received, batch_uuid: batch }));
+  const extra = resultDetails();
+  try { await api('rankings', 'POST', records.map(r => ({ ...r, details: extra[r.role][r.number] }))); }
+  catch (e) {
+    // a database without the details column still gets the rankings; only the extra screens are lost
+    if (!/details/.test(e.detail || '')) throw e;
+    await api('rankings', 'POST', records);
+    alert('Published without category winners and error bars: run migrate_result_details.sql in Supabase, then publish again.');
+  }
   await patchComp({ phase: 'published', published_at: new Date().toISOString(), round_open: false });
 }
 

@@ -86,6 +86,7 @@ create table if not exists public.rankings (
   batch_uuid text,
   published_at timestamptz not null default now()
 );
+alter table public.rankings add column if not exists details jsonb;
 
 -- One batch_uuid per publish, unique per dancer in the batch.
 create unique index if not exists rankings_batch_unique
