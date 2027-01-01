@@ -1,0 +1,81 @@
+{
+  "test1_9d": {
+    "clean": {
+      "single_0.25": 0.8762,
+      "EB_1.3_0.3": 0.8771,
+      "skill0.25_bias1.0": 0.8732,
+      "skill1.0_bias0.25": 0.8769
+    },
+    "doting": {
+      "single_0.25": 0.874,
+      "EB_1.3_0.3": 0.8747,
+      "skill0.25_bias1.0": 0.871,
+      "skill1.0_bias0.25": 0.8746
+    },
+    "unequal": {
+      "single_0.25": 0.8505,
+      "EB_1.3_0.3": 0.8528,
+      "skill0.25_bias1.0": 0.8402,
+      "skill1.0_bias0.25": 0.8535
+    }
+  },
+  "test1_6d": {
+    "clean": {
+      "single_0.25": 0.8515,
+      "EB_1.3_0.3": 0.8518,
+      "skill0.25_bias1.0": 0.8449,
+      "skill1.0_bias0.25": 0.8519
+    },
+    "doting": {
+      "single_0.25": 0.8496,
+      "EB_1.3_0.3": 0.8497,
+      "skill0.25_bias1.0": 0.8437,
+      "skill1.0_bias0.25": 0.8495
+    },
+    "unequal": {
+      "single_0.25": 0.8005,
+      "EB_1.3_0.3": 0.8013,
+      "skill0.25_bias1.0": 0.7856,
+      "skill1.0_bias0.25": 0.8015
+    }
+  },
+  "test2_contamination": {
+    "0.1": {
+      "huber_0.25": 0.827,
+      "median_polish": 0.8037,
+      "polish_huber": 0.7711
+    },
+    "0.2": {
+      "huber_0.25": 0.737,
+      "median_polish": 0.7308,
+      "polish_huber": 0.7165
+    },
+    "0.3": {
+      "huber_0.25": 0.6464,
+      "median_polish": 0.656,
+      "polish_huber": 0.6288
+    }
+  },
+  "test3_init": {
+    "doting": {
+      "als_init": {
+        "spearman": 0.8709,
+        "displacement": 1.56
+      },
+      "polish_init": {
+        "spearman": 0.8705,
+        "displacement": 1.57
+      }
+    },
+    "outliers": {
+      "als_init": {
+        "spearman": 0.8258,
+        "displacement": null
+      },
+      "polish_init": {
+        "spearman": 0.8258,
+        "displacement": null
+      }
+    }
+  }
+}
