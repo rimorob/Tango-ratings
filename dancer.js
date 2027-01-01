@@ -248,7 +248,7 @@ function Now() {
 function App() {
   const offline = S.offline && html`<div class="err">No signal. Retrying… keep this page open.</div>`;
   if (S.view === 'loading') return html`<main>${offline || html`<p class="center">Connecting…</p>`}</main>`;
-  if (S.view === 'noqr') return html`<main><h1>Scan the QR code</h1><p>It's on the projector.</p></main>`;
+  if (S.view === 'noqr') return html`<main><h1>Scan the QR code</h1><p>It's on the projector.</p><p class="small"><a class="mut" href="admin.html">Operator</a></p></main>`;
   if (S.view === 'missing') return html`<main><h1>Not found</h1><p>Scan the QR code on the projector again.</p></main>`;
   if (S.view === 'unregistered') return html`<main><h1>This phone isn't registered</h1><p>Scan the registration QR code, or see the operator.</p></main>`;
   if (S.view === 'register') {
