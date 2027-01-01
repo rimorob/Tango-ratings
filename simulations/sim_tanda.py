@@ -19,7 +19,7 @@ Reference: 6 dances, 6 partners, 1 song each.
 Target: general skill (mean across axes), Spearman + top-5.
 """
 import numpy as np, json
-from sim import arrays_for_role, eval_est, est_als
+from sim import arrays_for_role, eval_est, est_als, partners
 
 
 def make_skills(rng, n):
@@ -42,14 +42,13 @@ def run_design(rng, design, sig_u=0.4, reps=200):
         edges = []  # (rater_role, rater_idx, target_role, target_idx, overall, axes, tanda_id)
         if design in ('A', 'six'):
             nrounds = 9 if design == 'A' else 6
-            for r in range(nrounds):
-                perm = rng.permutation(20)
+            for r, perm in enumerate(partners(rng, nrounds)):
                 o = r % 3
                 for li in range(20):
                     fi = int(perm[li])
                     chem = rng.normal(0, 0.7)
-                    rLF = np.clip(5.5 + 0.8 * (Fs[fi] + uF[fi, o]) + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 0, 10)
-                    rFL = np.clip(5.5 + 0.8 * (Ls[li] + uL[li, o]) + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 0, 10)
+                    rLF = np.clip(5.5 + 0.8 * (Fs[fi] + uF[fi, o]) + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 1, 10)
+                    rFL = np.clip(5.5 + 0.8 * (Ls[li] + uL[li, o]) + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 1, 10)
                     edges.append(('L', li, 'F', fi, float(rLF.mean()), rLF, (r, li)))
                     edges.append(('F', fi, 'L', li, float(rFL.mean()), rFL, (r, li)))
         elif design == 'B2':
@@ -58,26 +57,24 @@ def run_design(rng, design, sig_u=0.4, reps=200):
             # 9 partners, 1 song each, rounds 0-2 Pugliese, 3-5 D'Arienzo,
             # 6-8 Calo. Same (partner, orchestra) balance as design A; only
             # the order of orchestras differs, so it should match A.
-            for r in range(9):
-                perm = rng.permutation(20)
+            for r, perm in enumerate(partners(rng, 9)):
                 o = r // 3
                 for li in range(20):
                     fi = int(perm[li])
                     chem = rng.normal(0, 0.7)
-                    rLF = np.clip(5.5 + 0.8 * (Fs[fi] + uF[fi, o]) + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 0, 10)
-                    rFL = np.clip(5.5 + 0.8 * (Ls[li] + uL[li, o]) + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 0, 10)
+                    rLF = np.clip(5.5 + 0.8 * (Fs[fi] + uF[fi, o]) + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 1, 10)
+                    rFL = np.clip(5.5 + 0.8 * (Ls[li] + uL[li, o]) + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 1, 10)
                     edges.append(('L', li, 'F', fi, float(rLF.mean()), rLF, (r, li)))
                     edges.append(('F', fi, 'L', li, float(rFL.mean()), rFL, (r, li)))
         elif design in ('B', 'Bc'):
-            for t in range(3):
-                perm = rng.permutation(20)
+            for t, perm in enumerate(partners(rng, 3)):
                 o = t
                 for li in range(20):
                     fi = int(perm[li])
                     chem = rng.normal(0, 0.7)  # one chemistry per partner (tanda)
                     for s in range(3):
-                        rLF = np.clip(5.5 + 0.8 * (Fs[fi] + uF[fi, o]) + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 0, 10)
-                        rFL = np.clip(5.5 + 0.8 * (Ls[li] + uL[li, o]) + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 0, 10)
+                        rLF = np.clip(5.5 + 0.8 * (Fs[fi] + uF[fi, o]) + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 1, 10)
+                        rFL = np.clip(5.5 + 0.8 * (Ls[li] + uL[li, o]) + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 1, 10)
                         edges.append(('L', li, 'F', fi, float(rLF.mean()), rLF, (t, li)))
                         edges.append(('F', fi, 'L', li, float(rFL.mean()), rFL, (t, li)))
         if design == 'Bc':

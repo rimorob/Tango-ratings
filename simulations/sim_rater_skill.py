@@ -19,7 +19,7 @@ Estimators per role:
  - prestige mild (weight = clip(1+0.5*z_rater, 0.5, 2)), from run_outer
 """
 import numpy as np, json
-from sim import arrays_for_role, eval_est, est_als, est_als_reliability, run_outer
+from sim import arrays_for_role, eval_est, est_als, est_als_reliability, run_outer, partners
 from sim_interaction import est_interaction_als
 from sim_glinternet import est_given_gamma
 
@@ -35,7 +35,7 @@ def gen_skill_world(rng, rounds=6, mode='discrim'):
         return skills, skills.mean(axis=1)
     Ls, Lo = make_skills(nL); Fs, Fo = make_skills(nF)
     sev_L = rng.laplace(0, 1.0, nL); sev_F = rng.laplace(0, 1.0, nF)
-    pairings = np.array([rng.permutation(nF) for _ in range(rounds)])
+    pairings = partners(rng, rounds)
     edges = []
     for r in range(rounds):
         for li in range(nL):
@@ -48,8 +48,8 @@ def gen_skill_world(rng, rounds=6, mode='discrim'):
             gF = 1 + 0.3 * Fo[fi] if mode in ('discrim', 'both') else 1.0
             sdF = 0.5 * np.exp(-0.4 * Fo[fi]) if mode in ('noise', 'both') else 0.5
             rating_FL = 5.5 + 0.8 * gF * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, sdF, 3)
-            edges.append(('L', li, 'F', fi, float(np.clip(rating_LF, 0, 10).mean()), np.clip(rating_LF, 0, 10)))
-            edges.append(('F', fi, 'L', li, float(np.clip(rating_FL, 0, 10).mean()), np.clip(rating_FL, 0, 10)))
+            edges.append(('L', li, 'F', fi, float(np.clip(rating_LF, 1, 10).mean()), np.clip(rating_LF, 1, 10)))
+            edges.append(('F', fi, 'L', li, float(np.clip(rating_FL, 1, 10).mean()), np.clip(rating_FL, 1, 10)))
     return dict(Lo=Lo, Fo=Fo, edges=edges, gam_L=1 + 0.3 * Lo, gam_F=1 + 0.3 * Fo)
 
 def est_skill_tied_gamma(M, rater_skill_z):

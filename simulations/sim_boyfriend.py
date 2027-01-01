@@ -19,7 +19,7 @@ Metrics: Spearman ranking agreement, top 5 found, winner correct.
 200 festivals each.
 """
 import numpy as np, json
-from sim import arrays_for_role, eval_est, est_naive, est_als
+from sim import arrays_for_role, eval_est, est_naive, est_als, partners
 from sim_trim import est_huber_als
 import sim_tanda as st
 
@@ -40,13 +40,12 @@ def gen(rng, rounds, bias):
     sev_L = rng.laplace(0, 1.0, 20) if bias == 'laplace' else rng.normal(0, 0.4, 20)
     sev_F = rng.laplace(0, 1.0, 20) if bias == 'laplace' else rng.normal(0, 0.4, 20)
     edges = []
-    for r in range(rounds):
-        perm = rng.permutation(20)
+    for perm in partners(rng, rounds):
         for li in range(20):
             fi = int(perm[li])
             chem = rng.normal(0, 0.7)
-            rLF = np.clip(5.5 + 0.8 * Fs[fi] + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 0, 10)
-            rFL = np.clip(5.5 + 0.8 * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 0, 10)
+            rLF = np.clip(5.5 + 0.8 * Fs[fi] + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 1, 10)
+            rFL = np.clip(5.5 + 0.8 * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 1, 10)
             edges.append(['L', li, 'F', fi, float(rLF.mean())])
             edges.append(['F', fi, 'L', li, float(rFL.mean())])
     return edges, Lo, Fo
@@ -63,7 +62,7 @@ def contaminate(rng, edges, delta, prevalence):
             if not idx:
                 continue
             k = idx[rng.integers(len(idx))]
-            edges[k][4] = float(np.clip(edges[k][4] + delta, 0, 10))
+            edges[k][4] = float(np.clip(edges[k][4] + delta, 1, 10))
     return [(e[0], e[1], e[2], e[3], e[4], None) for e in edges]
 
 

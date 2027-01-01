@@ -15,6 +15,16 @@ from scipy.stats import spearmanr
 
 rng_global = np.random.default_rng(0)
 
+
+def partners(rng, rounds, n=20):
+    """rounds x n array: partners[r][leader] = follower. Nobody meets twice,
+    as in the app (a randomly relabelled Latin square)."""
+    lead, follow = rng.permutation(n), rng.permutation(n)
+    out = np.zeros((rounds, n), int)
+    for r, shift in enumerate(rng.choice(n, rounds, replace=False)):
+        out[r, lead] = follow[(np.arange(n) + shift) % n]
+    return out
+
 def gen_one(rng, nL=20, nF=20, rounds=6, strategic=False):
     # truth
     def make_skills(n):
@@ -31,11 +41,7 @@ def gen_one(rng, nL=20, nF=20, rounds=6, strategic=False):
         strat_L[rng.choice(nL, size=4, replace=False)] = True
         strat_F[rng.choice(nF, size=4, replace=False)] = True
     # pairings: rounds x nL leader idx -> follower idx
-    pairings = []
-    for r in range(rounds):
-        perm = rng.permutation(nF)
-        pairings.append(perm)
-    pairings = np.array(pairings)  # rounds x nL
+    pairings = partners(rng, rounds, nL)  # rounds x nL
     # ratings: list of (rater_role, rater_idx, target_role, target_idx, rating_overall, rating_axes)
     edges = []  # dicts as tuples
     for r in range(rounds):
@@ -52,8 +58,8 @@ def gen_one(rng, nL=20, nF=20, rounds=6, strategic=False):
                 rating_LF = rating_LF - 2.0
             if strategic and strat_F[fi] and Lo[li] > 0.8:
                 rating_FL = rating_FL - 2.0
-            rating_LF = np.clip(rating_LF, 0, 10)
-            rating_FL = np.clip(rating_FL, 0, 10)
+            rating_LF = np.clip(rating_LF, 1, 10)
+            rating_FL = np.clip(rating_FL, 1, 10)
             edges.append(('L',li,'F',fi, rating_LF.mean(), rating_LF))
             edges.append(('F',fi,'L',li, rating_FL.mean(), rating_FL))
     return dict(Ls=Ls, Lo=Lo, Fs=Fs, Fo=Fo, sev_L=sev_L, sev_F=sev_F,
@@ -61,11 +67,12 @@ def gen_one(rng, nL=20, nF=20, rounds=6, strategic=False):
 
 def arrays_for_role(edges, target_role, n_target, n_rater):
     # ratings matrix rater x target, nan if no edge; overall rating
-    M = np.full((n_rater, n_target), np.nan)
+    total = np.zeros((n_rater, n_target)); count = np.zeros((n_rater, n_target))
     for (rr, ri, tr, ti, overall, axes) in edges:
         if tr == target_role:
-            M[ri, ti] = overall
-    return M
+            total[ri, ti] += overall; count[ri, ti] += 1
+    # several songs with one partner make one cell: their mean, as in the app
+    return np.where(count > 0, total / np.maximum(count, 1), np.nan)
 
 def zscore(x):
     x = np.asarray(x, float)

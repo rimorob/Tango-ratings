@@ -12,7 +12,7 @@ Verification of the external audit (Claude) against our own calibration.
    chosen by grid search on in-sample weighted SSE, oracle weights 1/sd^2.
 """
 import numpy as np, json
-from sim import (gen_one, arrays_for_role, eval_est, est_als, est_rater_centered,
+from sim import (partners, gen_one, arrays_for_role, eval_est, est_als, est_rater_centered,
                  zscore, spear, topk_overlap)
 from sim_trim import est_huber_als
 from sim_multistage import extra_edges
@@ -89,12 +89,12 @@ def run_collusion(R=200, seed=71):
                 eFL = d['edges'][2 * (r * 20 + li) + 1]
                 lf = np.array(eLF[5], float); fl = np.array(eFL[5], float)
                 if mode == 'mutual20' and (r, li) in mutual:
-                    lf = np.clip(lf + 2.0, 0, 10); fl = np.clip(fl + 2.0, 0, 10)
+                    lf = np.clip(lf + 2.0, 1, 10); fl = np.clip(fl + 2.0, 1, 10)
                 if mode == 'couples' and (li, fi) in couples:
-                    lf = np.clip(lf + 1.5, 0, 10); fl = np.clip(fl + 1.5, 0, 10)
+                    lf = np.clip(lf + 1.5, 1, 10); fl = np.clip(fl + 1.5, 1, 10)
                 if mode == 'halo':
-                    if fi in halo_targets_F: lf = np.clip(lf + 0.5, 0, 10)
-                    if li in halo_targets_L: fl = np.clip(fl + 0.5, 0, 10)
+                    if fi in halo_targets_F: lf = np.clip(lf + 0.5, 1, 10)
+                    if li in halo_targets_L: fl = np.clip(fl + 0.5, 1, 10)
                 edges.append(('L', li, 'F', fi, float(lf.mean()), lf))
                 edges.append(('F', fi, 'L', li, float(fl.mean()), fl))
         return edges
@@ -143,7 +143,7 @@ def gen_noise_world(rng, k, rounds=6):
         return skills, skills.mean(axis=1)
     Ls, Lo = make_skills(nL); Fs, Fo = make_skills(nF)
     sev_L = rng.laplace(0, 1.0, nL); sev_F = rng.laplace(0, 1.0, nF)
-    pairings = np.array([rng.permutation(nF) for _ in range(rounds)])
+    pairings = partners(rng, rounds)
     edges = []
     sd_L = 0.5 * np.exp(-k * Lo); sd_F = 0.5 * np.exp(-k * Fo)
     for r in range(rounds):
@@ -151,8 +151,8 @@ def gen_noise_world(rng, k, rounds=6):
             fi = int(pairings[r, li]); chem = rng.normal(0, 0.7)
             lf = 5.5 + 0.8 * Fs[fi] + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, sd_L[li], 3)
             fl = 5.5 + 0.8 * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, sd_F[fi], 3)
-            edges.append(('L', li, 'F', fi, float(np.clip(lf, 0, 10).mean()), np.clip(lf, 0, 10)))
-            edges.append(('F', fi, 'L', li, float(np.clip(fl, 0, 10).mean()), np.clip(fl, 0, 10)))
+            edges.append(('L', li, 'F', fi, float(np.clip(lf, 1, 10).mean()), np.clip(lf, 1, 10)))
+            edges.append(('F', fi, 'L', li, float(np.clip(fl, 1, 10).mean()), np.clip(fl, 1, 10)))
     return dict(Lo=Lo, Fo=Fo, edges=edges, sd_L=sd_L, sd_F=sd_F)
 
 def est_tied_accuracy(M, rater_skill_z):

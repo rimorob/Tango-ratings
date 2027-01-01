@@ -19,7 +19,7 @@ def gross_outliers(rng, edges, frac=0.10, shift=3.0):
     e = [list(x) for x in edges]
     for x in e:
         if rng.random() < frac:
-            x[4] = float(np.clip(x[4] + rng.choice([-shift, shift]), 0, 10))
+            x[4] = float(np.clip(x[4] + rng.choice([-shift, shift]), 1, 10))
     return [(x[0], x[1], x[2], x[3], x[4], None) for x in e]
 
 

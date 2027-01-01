@@ -112,7 +112,7 @@ def run(R=150, strategic=False, outlier_p=0.0, seed=21):
             for k, e in enumerate(edges):
                 if rng.random() < outlier_p:
                     shift = rng.choice([-3.0, 3.0])
-                    axes = np.clip(e[5] + shift, 0, 10)
+                    axes = np.clip(e[5] + shift, 1, 10)
                     edges[k] = (e[0], e[1], e[2], e[3], float(axes.mean()), axes)
             data = dict(data, edges=edges)
         for M, truth in ((arrays_for_role(edges, 'L', 20, 20), data['Lo']),

@@ -55,7 +55,7 @@ def apply_scenario(rng, edges, scen, delta):
         pairset = set(pairs)
         for x in e:
             if (x[0], x[1], x[2], x[3]) in pairset:
-                x[4] = float(np.clip(x[4] + delta, 0, 10))
+                x[4] = float(np.clip(x[4] + delta, 1, 10))
                 cells[x[2]].add((x[1], x[3]))
     elif scen in ('guaranteed10', 'guaranteed100'):
         k = 2 if scen == 'guaranteed10' else 20
@@ -64,7 +64,7 @@ def apply_scenario(rng, edges, scen, delta):
             for ti in targets:
                 idx = [j for j, x in enumerate(e) if x[2] == role and x[3] == ti]
                 j = idx[rng.integers(len(idx))]
-                e[j][4] = float(np.clip(e[j][4] + delta, 0, 10))
+                e[j][4] = float(np.clip(e[j][4] + delta, 1, 10))
                 cells[role].add((e[j][1], int(ti)))
     edges6 = [(x[0], x[1], x[2], x[3], x[4], None) for x in e]
     boosted = {role: sorted({t for (_, t) in cells[role]}) for role in ('L', 'F')}

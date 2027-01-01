@@ -30,8 +30,8 @@ def extra_edges(rng, data, top_L, top_F, extra_rounds=3):
             chem = rng.normal(0, 0.7)
             rating_LF = 5.5 + 0.8 * Fs[fi] + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3)
             rating_FL = 5.5 + 0.8 * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3)
-            edges.append(('L', li, 'F', fi, float(np.clip(rating_LF, 0, 10).mean()), np.clip(rating_LF, 0, 10)))
-            edges.append(('F', fi, 'L', li, float(np.clip(rating_FL, 0, 10).mean()), np.clip(rating_FL, 0, 10)))
+            edges.append(('L', li, 'F', fi, float(np.clip(rating_LF, 1, 10).mean()), np.clip(rating_LF, 1, 10)))
+            edges.append(('F', fi, 'L', li, float(np.clip(rating_FL, 1, 10).mean()), np.clip(rating_FL, 1, 10)))
     return edges
 
 def run(R=100, seed=51):

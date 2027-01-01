@@ -28,8 +28,8 @@ def gen_laplace(rng, b, nL=20, nF=20, rounds=6):
         for li in range(nL):
             fi = int(perm[li])
             chem = rng.normal(0, 0.7)
-            rLF = np.clip(5.5 + 0.8 * Fs[fi] + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 0, 10)
-            rFL = np.clip(5.5 + 0.8 * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 0, 10)
+            rLF = np.clip(5.5 + 0.8 * Fs[fi] + 0.4 * Lo[li] + chem + sev_L[li] + rng.normal(0, 0.5, 3), 1, 10)
+            rFL = np.clip(5.5 + 0.8 * Ls[li] + 0.4 * Fo[fi] + chem + sev_F[fi] + rng.normal(0, 0.5, 3), 1, 10)
             edges.append(('L', li, 'F', fi, rLF.mean(), rLF))
             edges.append(('F', fi, 'L', li, rFL.mean(), rFL))
     return dict(Lo=Lo, Fo=Fo, sev_L=sev_L, sev_F=sev_F, edges=edges)
