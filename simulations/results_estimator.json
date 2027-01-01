@@ -1,0 +1,332 @@
+{
+  "harsh_9d": {
+    "clean": {
+      "ridge_huber": {
+        "spearman": 0.8688,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8795,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.848,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.8063,
+        "displacement": null
+      }
+    },
+    "doting_infield10": {
+      "ridge_huber": {
+        "spearman": 0.8678,
+        "displacement": 1.3
+      },
+      "huber_only": {
+        "spearman": 0.8767,
+        "displacement": 0.94
+      },
+      "median_polish": {
+        "spearman": 0.8454,
+        "displacement": 0.66
+      },
+      "polish_huber": {
+        "spearman": 0.8055,
+        "displacement": 0.05
+      }
+    },
+    "evil_infield10": {
+      "ridge_huber": {
+        "spearman": 0.8653,
+        "displacement": -1.88
+      },
+      "huber_only": {
+        "spearman": 0.8746,
+        "displacement": -2.06
+      },
+      "median_polish": {
+        "spearman": 0.8444,
+        "displacement": -1.76
+      },
+      "polish_huber": {
+        "spearman": 0.8029,
+        "displacement": -1.06
+      }
+    },
+    "outliers10": {
+      "ridge_huber": {
+        "spearman": 0.8204,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8287,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.8141,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.7779,
+        "displacement": null
+      }
+    },
+    "unequal_clean": {
+      "ridge_huber": {
+        "spearman": 0.826,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8428,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.8064,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.7426,
+        "displacement": null
+      }
+    },
+    "unequal_doting": {
+      "ridge_huber": {
+        "spearman": 0.8227,
+        "displacement": 2.34
+      },
+      "huber_only": {
+        "spearman": 0.8394,
+        "displacement": 2.26
+      },
+      "median_polish": {
+        "spearman": 0.8045,
+        "displacement": 1.96
+      },
+      "polish_huber": {
+        "spearman": 0.7426,
+        "displacement": 1.52
+      }
+    }
+  },
+  "harsh_6d": {
+    "clean": {
+      "ridge_huber": {
+        "spearman": 0.8022,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8243,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.7819,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.7088,
+        "displacement": null
+      }
+    },
+    "doting_infield10": {
+      "ridge_huber": {
+        "spearman": 0.8012,
+        "displacement": 2.06
+      },
+      "huber_only": {
+        "spearman": 0.819,
+        "displacement": 1.86
+      },
+      "median_polish": {
+        "spearman": 0.7791,
+        "displacement": 1.51
+      },
+      "polish_huber": {
+        "spearman": 0.7096,
+        "displacement": 1.14
+      }
+    },
+    "evil_infield10": {
+      "ridge_huber": {
+        "spearman": 0.799,
+        "displacement": -2.64
+      },
+      "huber_only": {
+        "spearman": 0.8209,
+        "displacement": -2.25
+      },
+      "median_polish": {
+        "spearman": 0.7794,
+        "displacement": -2.02
+      },
+      "polish_huber": {
+        "spearman": 0.7028,
+        "displacement": -1.22
+      }
+    },
+    "outliers10": {
+      "ridge_huber": {
+        "spearman": 0.7348,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.7454,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.7317,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.6703,
+        "displacement": null
+      }
+    },
+    "unequal_clean": {
+      "ridge_huber": {
+        "spearman": 0.7414,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": NaN,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.733,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.6265,
+        "displacement": null
+      }
+    },
+    "unequal_doting": {
+      "ridge_huber": {
+        "spearman": 0.7398,
+        "displacement": 2.94
+      },
+      "huber_only": {
+        "spearman": NaN,
+        "displacement": 3.55
+      },
+      "median_polish": {
+        "spearman": 0.7294,
+        "displacement": 2.92
+      },
+      "polish_huber": {
+        "spearman": 0.6172,
+        "displacement": 2.26
+      }
+    }
+  },
+  "fair_9d": {
+    "clean": {
+      "ridge_huber": {
+        "spearman": 0.8752,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8746,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.8391,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.7932,
+        "displacement": null
+      }
+    },
+    "doting_infield10": {
+      "ridge_huber": {
+        "spearman": 0.8732,
+        "displacement": 1.39
+      },
+      "huber_only": {
+        "spearman": 0.872,
+        "displacement": 1.45
+      },
+      "median_polish": {
+        "spearman": 0.8367,
+        "displacement": 1.41
+      },
+      "polish_huber": {
+        "spearman": 0.7927,
+        "displacement": 0.82
+      }
+    },
+    "evil_infield10": {
+      "ridge_huber": {
+        "spearman": 0.872,
+        "displacement": -1.75
+      },
+      "huber_only": {
+        "spearman": 0.8703,
+        "displacement": -1.9
+      },
+      "median_polish": {
+        "spearman": 0.8369,
+        "displacement": -1.35
+      },
+      "polish_huber": {
+        "spearman": 0.7911,
+        "displacement": -0.75
+      }
+    },
+    "outliers10": {
+      "ridge_huber": {
+        "spearman": 0.8315,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8231,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.8055,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.7675,
+        "displacement": null
+      }
+    },
+    "unequal_clean": {
+      "ridge_huber": {
+        "spearman": 0.8472,
+        "displacement": null
+      },
+      "huber_only": {
+        "spearman": 0.8421,
+        "displacement": null
+      },
+      "median_polish": {
+        "spearman": 0.8047,
+        "displacement": null
+      },
+      "polish_huber": {
+        "spearman": 0.7371,
+        "displacement": null
+      }
+    },
+    "unequal_doting": {
+      "ridge_huber": {
+        "spearman": 0.8451,
+        "displacement": 1.65
+      },
+      "huber_only": {
+        "spearman": 0.8407,
+        "displacement": 1.96
+      },
+      "median_polish": {
+        "spearman": 0.8037,
+        "displacement": 1.54
+      },
+      "polish_huber": {
+        "spearman": 0.7372,
+        "displacement": 0.63
+      }
+    }
+  }
+}
