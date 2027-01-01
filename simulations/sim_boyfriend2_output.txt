@@ -1,0 +1,48 @@
+
+== harsh_9d ==
+clean boosted~ 0.0 {'plain': 0.767, 'random7': 0.695, 'trimmed': 0.77, 'oracle': 0.698, 'ridge': 0.877, 'recommended': 0.869}
+   displacement {'plain': None, 'random7': None, 'trimmed': None, 'oracle': None, 'ridge': None, 'recommended': None} steal {'plain': None, 'random7': None, 'trimmed': None, 'oracle': None, 'ridge': None, 'recommended': None}
+doting_infield10 boosted~ 1.45 {'plain': 0.763, 'random7': 0.698, 'trimmed': 0.768, 'oracle': 0.708, 'ridge': 0.871, 'recommended': 0.867}
+   displacement {'plain': 2.73, 'random7': 2.46, 'trimmed': 1.91, 'oracle': 0.07, 'ridge': 3.06, 'recommended': 1.38} steal {'plain': 0.093, 'random7': 0.121, 'trimmed': 0.076, 'oracle': 0.042, 'ridge': 0.104, 'recommended': 0.042}
+evil_infield10 boosted~ 1.65 {'plain': 0.762, 'random7': 0.689, 'trimmed': 0.766, 'oracle': 0.701, 'ridge': 0.869, 'recommended': 0.866}
+   displacement {'plain': -2.81, 'random7': -2.43, 'trimmed': -1.92, 'oracle': 0.16, 'ridge': -3.11, 'recommended': -1.41} steal {'plain': 0.006, 'random7': 0.012, 'trimmed': 0.015, 'oracle': 0.058, 'ridge': 0.0, 'recommended': 0.003}
+doting_guaranteed10 boosted~ 4.0 {'plain': 0.756, 'random7': 0.689, 'trimmed': 0.763, 'oracle': 0.703, 'ridge': 0.861, 'recommended': 0.864}
+   displacement {'plain': 2.16, 'random7': 1.89, 'trimmed': 1.48, 'oracle': -0.02, 'ridge': 2.49, 'recommended': 1.27} steal {'plain': 0.094, 'random7': 0.096, 'trimmed': 0.077, 'oracle': 0.046, 'ridge': 0.086, 'recommended': 0.054}
+evil_guaranteed10 boosted~ 4.0 {'plain': 0.759, 'random7': 0.685, 'trimmed': 0.764, 'oracle': 0.698, 'ridge': 0.864, 'recommended': 0.865}
+   displacement {'plain': -2.27, 'random7': -1.9, 'trimmed': -1.63, 'oracle': 0.17, 'ridge': -2.47, 'recommended': -1.18} steal {'plain': 0.011, 'random7': 0.031, 'trimmed': 0.02, 'oracle': 0.048, 'ridge': 0.003, 'recommended': 0.005}
+doting_guaranteed100 boosted~ 40.0 {'plain': 0.745, 'random7': 0.648, 'trimmed': 0.744, 'oracle': 0.696, 'ridge': 0.838, 'recommended': 0.844}
+   displacement {'plain': 0.0, 'random7': 0.0, 'trimmed': 0.0, 'oracle': 0.0, 'ridge': 0.0, 'recommended': 0.0} steal {'plain': 0.038, 'random7': 0.049, 'trimmed': 0.038, 'oracle': 0.041, 'ridge': 0.022, 'recommended': 0.023}
+evil_guaranteed100 boosted~ 40.0 {'plain': 0.747, 'random7': 0.658, 'trimmed': 0.739, 'oracle': 0.699, 'ridge': 0.839, 'recommended': 0.848}
+   displacement {'plain': 0.0, 'random7': 0.0, 'trimmed': 0.0, 'oracle': 0.0, 'ridge': 0.0, 'recommended': 0.0} steal {'plain': 0.038, 'random7': 0.047, 'trimmed': 0.038, 'oracle': 0.044, 'ridge': 0.026, 'recommended': 0.022}
+
+== harsh_6d ==
+clean boosted~ 0.0 {'plain': 0.687, 'trimmed': 0.689, 'recommended': 0.81}
+   displacement {'plain': None, 'trimmed': None, 'recommended': None} steal {'plain': None, 'trimmed': None, 'recommended': None}
+doting_infield10 boosted~ 1.05 {'plain': 0.682, 'trimmed': 0.686, 'recommended': 0.807}
+   displacement {'plain': 3.57, 'trimmed': 2.48, 'recommended': 2.4} steal {'plain': 0.156, 'trimmed': 0.128, 'recommended': 0.085}
+evil_infield10 boosted~ 0.99 {'plain': 0.685, 'trimmed': 0.686, 'recommended': 0.808}
+   displacement {'plain': -3.61, 'trimmed': -2.27, 'recommended': -2.26} steal {'plain': 0.01, 'trimmed': 0.015, 'recommended': 0.0}
+doting_guaranteed10 boosted~ 4.0 {'plain': 0.67, 'trimmed': 0.676, 'recommended': 0.798}
+   displacement {'plain': 3.15, 'trimmed': 2.27, 'recommended': 2.0} steal {'plain': 0.155, 'trimmed': 0.122, 'recommended': 0.072}
+evil_guaranteed10 boosted~ 4.0 {'plain': 0.676, 'trimmed': 0.682, 'recommended': 0.802}
+   displacement {'plain': -2.8, 'trimmed': -1.95, 'recommended': -1.71} steal {'plain': 0.018, 'trimmed': 0.026, 'recommended': 0.015}
+doting_guaranteed100 boosted~ 40.0 {'plain': 0.666, 'trimmed': 0.647, 'recommended': 0.764}
+   displacement {'plain': 0.0, 'trimmed': 0.0, 'recommended': 0.0} steal {'plain': 0.046, 'trimmed': 0.05, 'recommended': 0.032}
+evil_guaranteed100 boosted~ 40.0 {'plain': 0.665, 'trimmed': 0.653, 'recommended': 0.757}
+   displacement {'plain': 0.0, 'trimmed': 0.0, 'recommended': 0.0} steal {'plain': 0.047, 'trimmed': 0.05, 'recommended': 0.035}
+
+== fair_9d ==
+clean boosted~ 0.0 {'plain': 0.869, 'trimmed': 0.861, 'recommended': 0.88}
+   displacement {'plain': None, 'trimmed': None, 'recommended': None} steal {'plain': None, 'trimmed': None, 'recommended': None}
+doting_infield10 boosted~ 1.54 {'plain': 0.862, 'trimmed': 0.858, 'recommended': 0.878}
+   displacement {'plain': 3.15, 'trimmed': 1.48, 'recommended': 1.28} steal {'plain': 0.113, 'trimmed': 0.045, 'recommended': 0.032}
+evil_infield10 boosted~ 1.41 {'plain': 0.861, 'trimmed': 0.859, 'recommended': 0.878}
+   displacement {'plain': -3.38, 'trimmed': -1.63, 'recommended': -1.42} steal {'plain': 0.004, 'trimmed': 0.007, 'recommended': 0.004}
+doting_guaranteed10 boosted~ 4.0 {'plain': 0.85, 'trimmed': 0.855, 'recommended': 0.875}
+   displacement {'plain': 2.77, 'trimmed': 1.41, 'recommended': 1.25} steal {'plain': 0.101, 'trimmed': 0.044, 'recommended': 0.031}
+evil_guaranteed10 boosted~ 4.0 {'plain': 0.854, 'trimmed': 0.857, 'recommended': 0.877}
+   displacement {'plain': -2.7, 'trimmed': -1.31, 'recommended': -1.21} steal {'plain': 0.004, 'trimmed': 0.009, 'recommended': 0.006}
+doting_guaranteed100 boosted~ 40.0 {'plain': 0.835, 'trimmed': 0.84, 'recommended': 0.856}
+   displacement {'plain': 0.0, 'trimmed': 0.0, 'recommended': 0.0} steal {'plain': 0.023, 'trimmed': 0.023, 'recommended': 0.02}
+evil_guaranteed100 boosted~ 40.0 {'plain': 0.838, 'trimmed': 0.843, 'recommended': 0.861}
+   displacement {'plain': 0.0, 'trimmed': 0.0, 'recommended': 0.0} steal {'plain': 0.025, 'trimmed': 0.022, 'recommended': 0.019}
