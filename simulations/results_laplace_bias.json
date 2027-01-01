@@ -1,0 +1,42 @@
+{
+  "b=0.71": {
+    "bias": {
+      "mean_max_abs": 2.55,
+      "mean_range": 4.12,
+      "p_any_over_2": 0.697,
+      "mean_count_over_2": 1.18
+    },
+    "spearman": {
+      "naive": 0.751,
+      "centred": 0.832,
+      "als": 0.834,
+      "huber": 0.821
+    },
+    "top5": {
+      "naive": 3.33,
+      "centred": 3.6,
+      "als": 3.62,
+      "huber": 3.57
+    }
+  },
+  "b=1.0": {
+    "bias": {
+      "mean_max_abs": 3.6,
+      "mean_range": 5.81,
+      "p_any_over_2": 0.936,
+      "mean_count_over_2": 2.68
+    },
+    "spearman": {
+      "naive": 0.684,
+      "centred": 0.83,
+      "als": 0.821,
+      "huber": 0.807
+    },
+    "top5": {
+      "naive": 3.07,
+      "centred": 3.58,
+      "als": 3.6,
+      "huber": 3.53
+    }
+  }
+}
