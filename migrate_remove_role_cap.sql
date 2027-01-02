@@ -1,6 +1,27 @@
--- Raise the sign-up limit from 50 to 70 per role. Run once in the Supabase SQL editor.
--- Safe to run again; it only replaces the registration function.
+-- Remove the limits on how many dancers can sign up and on dancer numbers.
+-- Run once in the Supabase SQL editor. Safe to run again.
 
+-- Dancer numbers: any positive number, instead of 1 to 99.
+do $$
+declare r record;
+begin
+  for r in
+    select con.conname, con.conrelid::regclass as tbl
+      from pg_constraint con
+      join pg_attribute a on a.attrelid = con.conrelid and a.attnum = any (con.conkey)
+     where con.contype = 'c'
+       and ((con.conrelid = 'public.competitors'::regclass and a.attname = 'number')
+         or (con.conrelid = 'public.scores_v2'::regclass and a.attname = 'partner_number'))
+  loop
+    execute format('alter table %s drop constraint %I', r.tbl, r.conname);
+  end loop;
+  alter table public.competitors
+    add constraint competitors_number_check check (number > 0);
+  alter table public.scores_v2
+    add constraint scores_v2_partner_number_check check (partner_number > 0);
+end $$;
+
+-- Sign-up: no cap per role.
 create or replace function public.register_dancer(
   p_competition bigint,
   p_role text,
@@ -14,7 +35,6 @@ set search_path = public
 as $$
 declare
   v_phase text;
-  v_active int;
   v_number int;
 begin
   if p_role not in ('leader', 'follower') then
@@ -40,23 +60,10 @@ begin
     raise exception 'registration closed';
   end if;
 
-  select count(*) into v_active
-    from public.competitors cp
-   where cp.competition_id = p_competition
-     and cp.role = p_role
-     and cp.active;
-  if v_active >= 70 then
-    raise exception 'registration full for this role';
-  end if;
-
   select coalesce(max(cp.number), 0) + 1 into v_number
     from public.competitors cp
    where cp.competition_id = p_competition
      and cp.role = p_role;
-  if v_number > 99 then
-    raise exception 'registration full for this role';
-  end if;
-
   insert into public.competitors
     (competition_id, role, number, name, token_hash,
      active, checked_in, registration)

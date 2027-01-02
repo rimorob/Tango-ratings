@@ -75,7 +75,7 @@ async function load(force) {
   let competitors = [], scores = [];
   if (comp) {
     const [people, rows, voids] = await Promise.all([
-      api(`competitors?select=*&competition_id=eq.${comp.id}&order=role,number`),
+      all(`competitors?select=*&competition_id=eq.${comp.id}&order=role,number`),
       all(`scores_v2?select=*&competition_id=eq.${comp.id}&order=id`),
       all('voids?select=score_id&order=id'),
     ]);

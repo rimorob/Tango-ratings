@@ -34,7 +34,7 @@ create table if not exists public.competitors (
   id bigint generated always as identity primary key,
   competition_id bigint not null references public.competitions(id),
   role text not null check (role in ('leader', 'follower')),
-  number int not null check (number between 1 and 99),
+  number int not null check (number > 0),
   name text,
   token_hash text not null,
   active boolean not null default true,
@@ -51,7 +51,7 @@ create table if not exists public.scores_v2 (
   competition_id bigint not null references public.competitions(id),
   round int not null check (round >= 1),
   scorer_id bigint not null references public.competitors(id),
-  partner_number int not null check (partner_number between 1 and 99),
+  partner_number int not null check (partner_number > 0),
   musicality numeric not null check (musicality between 1 and 10),
   technique numeric not null check (technique between 1 and 10),
   teamwork numeric not null check (teamwork between 1 and 10),
@@ -206,7 +206,6 @@ set search_path = public
 as $$
 declare
   v_phase text;
-  v_active int;
   v_number int;
 begin
   if p_role not in ('leader', 'follower') then
@@ -232,23 +231,10 @@ begin
     raise exception 'registration closed';
   end if;
 
-  select count(*) into v_active
-    from public.competitors cp
-   where cp.competition_id = p_competition
-     and cp.role = p_role
-     and cp.active;
-  if v_active >= 70 then
-    raise exception 'registration full for this role';
-  end if;
-
   select coalesce(max(cp.number), 0) + 1 into v_number
     from public.competitors cp
    where cp.competition_id = p_competition
      and cp.role = p_role;
-  if v_number > 99 then
-    raise exception 'registration full for this role';
-  end if;
-
   insert into public.competitors
     (competition_id, role, number, name, token_hash,
      active, checked_in, registration)

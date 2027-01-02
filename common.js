@@ -18,7 +18,13 @@ export const tag = (role, n) => (role === 'leader' ? 'L' : 'F') + n;
 
 // The latest published set, and places within a role. Equal at two decimals share a place.
 export async function published(cId) {
-  const rows = await anonGet(`rankings?select=*&competition_id=eq.${cId}&order=published_at.desc&limit=400`);
+  // page until the latest set is complete, however big the field
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const page = await anonGet(`rankings?select=*&competition_id=eq.${cId}&order=published_at.desc,id&limit=1000&offset=${offset}`);
+    rows.push(...page);
+    if (page.length < 1000 || page[page.length - 1].batch_uuid !== rows[0].batch_uuid) break;
+  }
   return rows.filter(r => r.batch_uuid === rows[0].batch_uuid);
 }
 export function standings(results, role) {

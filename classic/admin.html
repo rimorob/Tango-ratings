@@ -263,8 +263,8 @@
   <div class="row">
    <button type="button" id="man-role-leader" class="chip leader" style="border:2px solid var(--navy);cursor:pointer">Leader</button>
    <button type="button" id="man-role-follower" class="chip follower" style="border:2px solid transparent;cursor:pointer">Follower</button>
-   <label>Scorer # <input id="man-scorer-num" type="number" min="1" max="99" style="width:70px"></label>
-   <label>Partner # <input id="man-partner" type="number" min="1" max="99" style="width:70px"></label>
+   <label>Scorer # <input id="man-scorer-num" type="number" min="1" style="width:70px"></label>
+   <label>Partner # <input id="man-partner" type="number" min="1" style="width:70px"></label>
    <label>Round <input id="man-round" type="number" min="1" max="30" style="width:70px"></label>
   </div>
   <div id="man-ok" style="color:var(--green-ink);font-weight:700"></div>
@@ -901,7 +901,6 @@ async function walkOn(prefix){if(guardMutable('Adding a paper dancer'))return;
   $(prefix+(!first?'-first':'-last')).focus();return;}
  const name=first+(middle?' '+middle+'.':'')+' '+last;
  const existing=competitors.filter(x=>x.role===role).map(x=>x.number);
- if(existing.length&&Math.max(...existing)>=99){alert('Numbering full for this role (99).');return;}
  const c=await addCompetitor(role,name,'paper');await loadRoster();
  alert(`Added ${cap(c.role)} ${c.number} — ${name}. Hand them ${c.number<=70?'name tag '+(c.role==='leader'?'L':'F')+c.number:'a handwritten tag '+(c.role==='leader'?'L':'F')+c.number+' (printed tags stop at 70)'} + paper score cards + pencil.`);
  if(confirm('Show an identity QR so they can score by phone instead?'))showIdentityLink(c);
@@ -928,7 +927,7 @@ function renderRoster(){const q=($('roster-filter').value||'').toLowerCase();
  <td><select onchange="cellEdit(${c.id},'role',this.value)" style="font-weight:700;color:${c.role==='leader'?'var(--navy)':'var(--green-ink)'}">
    <option value="leader" ${c.role==='leader'?'selected':''}>Leader</option>
    <option value="follower" ${c.role==='follower'?'selected':''}>Follower</option></select></td>
- <td><input type="number" min="1" max="99" value="${c.number}" style="width:56px" onchange="cellEdit(${c.id},'number',this.value)"></td>
+ <td><input type="number" min="1" value="${c.number}" style="width:56px" onchange="cellEdit(${c.id},'number',this.value)"></td>
  <td class="col-name"><input value="${esc(c.name||'')}" style="width:170px" onchange="cellEdit(${c.id},'name',this.value)"></td>
  <td><select onchange="cellEdit(${c.id},'registration',this.value)">
    <option value="phone" ${c.registration==='phone'?'selected':''}>📱 phone</option>
@@ -944,7 +943,7 @@ window.cellEdit=async(id,field,value)=>{if(inlineBusy)return;inlineBusy=true;
   const c=competitors.find(x=>x.id===id);if(!c)return;
   let v=value;
   if(field==='number'){v=parseInt(value,10);
-   if(!v||v<1||v>99){alert('Number must be 1-99.');renderRoster();return;}}
+   if(!v||v<1){alert('Number must be 1 or more.');renderRoster();return;}}
   if(field==='name'){v=value.trim();if(v.length<3){alert('Name too short.');renderRoster();return;}}
   if(field==='active')v=(value==='true');
   if(field==='role'||field==='number'){await loadScores();
@@ -995,7 +994,7 @@ $('man-submit').onclick=e=>busy(e.target,async()=>{
  const scorer=competitors.find(c=>c.id===scorerId);
  if(!scorer)return alert('No '+cap(manRole)+' '+scorerNum+' on the roster.');
  if(!scorer.active&&!confirm(cap(manRole)+' '+scorerNum+' is dropped/inactive. Enter anyway?'))return;
- if(!Number.isInteger(partner)||partner<1||partner>99)return alert('Partner number must be 1–99.');
+ if(!Number.isInteger(partner)||partner<1)return alert('Partner number must be 1 or more.');
  if(!Number.isInteger(round)||round<1||round>comp.current_round)return alert(comp.current_round?'Round must be 1–'+comp.current_round+'.':'No round has started yet.');
  for(const [n,v] of Object.entries(raw)){
   if(v==='')return alert(n+' is blank — all three scores are required (blank is never entered as 0).');

@@ -63,10 +63,11 @@ const Podium = ({ role }) => {
 };
 
 // Everyone, best first. Only the people already named on the first screen have names here.
-const SPLIT = 30, PARTS = 3;
-const Table = ({ role }) => {
-  const all = standings(S.results, role), runners = new Set(closeTo(role).map(r => r.number));
-  const big = all.length > SPLIT, per = big ? Math.ceil(all.length / PARTS) : all.length;
+// A very long list runs over several screens, PER_SCREEN dancers of each role on each.
+const SPLIT = 30, PARTS = 3, PER_SCREEN = 75;
+const Table = ({ role, screen }) => {
+  const all = standings(S.results, role), mine = all.slice(screen * PER_SCREEN, (screen + 1) * PER_SCREEN), runners = new Set(closeTo(role).map(r => r.number));
+  const big = all.length > SPLIT, per = big ? Math.ceil(Math.min(all.length, PER_SCREEN) / PARTS) : Math.max(1, all.length);
   const row = r => {
     const runner = runners.has(r.number);
     return html`<tr class=${r.place <= 3 ? 'top' : runner ? 'runner' : ''}>
@@ -74,8 +75,8 @@ const Table = ({ role }) => {
       <td>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}${runner && !big && html` <small>runner up</small>`}</td>
       <td class="score">${r.score}</td></tr>`;
   };
-  return html`<div class=${big ? 'split' : ''}>${Array.from({ length: Math.ceil(all.length / per) }, (_, k) =>
-    html`<table class="everyone">${all.slice(k * per, (k + 1) * per).map(row)}</table>`)}</div>`;
+  return html`<div class=${big ? 'split' : ''}>${Array.from({ length: Math.ceil(mine.length / per) }, (_, k) =>
+    html`<table class="everyone">${mine.slice(k * per, (k + 1) * per).map(row)}</table>`)}</div>`;
 };
 
 // One name when the lead is clear, otherwise the three nearest.
@@ -113,11 +114,14 @@ function Scree({ role }) {
 // The operator steps through the screens at the projector: click, space or arrow keys.
 function pages() {
   const extra = S.results.some(r => r.details);
+  const longest = Math.max(...ROLES.map(role => standings(S.results, role).length));
+  const screens = Math.max(1, Math.ceil(longest / PER_SCREEN));
+  const note = longest > SPLIT && ROLES.some(role => closeTo(role).length) ? 'Shaded: runners up' : '';
   // leaders and followers are separate competitions: one column each, never one list
   return [['Results', () => byRole(role => html`<${Podium} role=${role} /><${Categories} role=${role} /><${Scree} role=${role} />`),
       extra ? 'Bars show the 95% range. Where bars overlap, the order is not certain.' : ''],
-    ['All scores', () => byRole(role => html`<${Table} role=${role} />`),
-      ROLES.some(role => standings(S.results, role).length > SPLIT && closeTo(role).length) ? 'Shaded: runners up' : '']];
+    ...Array.from({ length: screens }, (_, k) => [screens > 1 ? `All scores (${k + 1} of ${screens})` : 'All scores',
+      () => byRole(role => html`<${Table} role=${role} screen=${k} />`), note])];
 }
 const turn = by => { const n = pages().length; set({ page: Math.min(n - 1, Math.max(0, S.page + by)) }); };
 
@@ -126,7 +130,7 @@ function Results() {
   // the longest list sets the type size, so that it still fits the screen
   const rows = Math.max(4, ...ROLES.map(height));
   const longest = Math.max(...ROLES.map(role => standings(S.results, role).length));
-  const everyone = Math.max(8, longest > SPLIT ? Math.ceil(longest / PARTS) : longest);
+  const everyone = Math.max(8, longest > SPLIT ? Math.ceil(Math.min(longest, PER_SCREEN) / PARTS) : longest);
   return html`<div class=${'results-screen ' + (title === 'Results' ? `winners${rows > 6 ? ' long' : ''}` : 'full')} style=${`--rows:${rows};--all:${everyone}`} onClick=${() => set({ page: (S.page + 1) % all.length })}>
     <h1>${title}</h1><${Body} />${note && html`<p>${note}</p>`}</div>`;
 }

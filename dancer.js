@@ -31,7 +31,7 @@ function myPair(comp) {
   };
 }
 const partnerNumber = () => {
-  if (S.editPartner) return /^\d{1,2}$/.test(S.partner.trim()) && +S.partner > 0 ? +S.partner : null;
+  if (S.editPartner) return /^\d+$/.test(S.partner.trim()) && +S.partner > 0 ? +S.partner : null;
   return myPair(S.comp).partner;
 };
 
@@ -266,7 +266,7 @@ function ScoreForm() {
   return html`
     <h1>Score ${cap(opp)} ${partner || '…'}</h1>
     ${typing
-      ? html`<label>${cap(opp)} number<input inputmode="numeric" maxlength="2" value=${S.partner} placeholder="number" onInput=${e => edit({ partner: e.target.value })} /></label>`
+      ? html`<label>${cap(opp)} number<input inputmode="numeric" value=${S.partner} placeholder="number" onInput=${e => edit({ partner: e.target.value })} /></label>`
       : html`<button class="link" onClick=${() => edit({ editPartner: true })}>Not who you danced with?</button>`}
     ${AXES.map(a => html`<${ScoreLine} key=${a[0]} axis=${a} />`)}
     <button class="big" disabled=${S.busy || !partner || missing.length > 0} onClick=${send}>${S.busy ? 'Sending…' : S.revising ? 'Send the change' : 'Send'}</button>

@@ -63,7 +63,7 @@
     <div id="score-waiting" style="display:none;text-align:center;font-size:20px;font-weight:800;margin:28px 0"></div>
     <div id="score-controls" style="display:none">
     <label id="lbl-partner" for="partner">Partner you scored — number</label>
-    <input id="partner" type="number" inputmode="numeric" min="1" max="99" placeholder="–">
+    <input id="partner" type="number" inputmode="numeric" min="1" placeholder="–">
     <div id="axes"></div>
     <button id="submit" disabled>Submit scores</button>
     </div>
@@ -115,7 +115,7 @@ function setScore(key,v){scores[key]=Math.round(v*10)/10;const val=$('val-'+key)
   val.textContent=scores[key].toFixed(1);val.classList.remove('unset');rng.classList.remove('unset');rng.value=scores[key];validate();}
 function resetForm(){partner.value='';typedPartner=false;scores={};
   for(const [k] of AXES){$('val-'+k).textContent='drag or type';$('val-'+k).classList.add('unset');$('rng-'+k).value=5;$('rng-'+k).classList.add('unset');$('num-'+k).value='';}}
-const partnerNum=()=>/^\d{1,2}$/.test(partner.value.trim())&&+partner.value>0?+partner.value:null;
+const partnerNum=()=>/^\d+$/.test(partner.value.trim())&&+partner.value>0?+partner.value:null;
 partner.oninput=()=>{typedPartner=true;validate();};
 function validate(){
   const ready=me&&partnerNum()&&AXES.every(([k])=>k in scores);
