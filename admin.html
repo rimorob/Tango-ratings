@@ -9,8 +9,19 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
+<style>
+ #print{display:none}
+ @media print{
+  @page{size:letter landscape;margin:10mm}
+  html,body{background:#fff;color:#000}#root{display:none}#print{display:block;font:11px/1.35 sans-serif}
+  #print h1{font-size:18px;margin:0}#print h2{font-size:15px;margin:6px 0}#print section+section{break-before:page}
+  #print .plot{width:100%;height:auto;display:block}#print table{width:100%;border-collapse:collapse}
+  #print th,#print td{border-bottom:1px solid #ccc;padding:2px 6px;text-align:left}#print tr{break-inside:avoid}#print thead{display:table-header-group}
+ }
+</style>
 </head><body>
 <div id="root"></div>
+<div id="print"></div>
 <noscript>This page needs JavaScript.</noscript>
 <script src="vendor/qrcode.js"></script>
 <script type="module" src="operator.js"></script>

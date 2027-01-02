@@ -17,6 +17,8 @@ async function poll() {
       patch.people = await anonGet(`competitors?select=role&competition_id=eq.${cId}&active=eq.true`);
     if (comp.phase === 'published') patch.results = await published(cId);
     else patch.page = 0;
+    // the first screen gets its full time from the moment the results appear
+    if (patch.results && S.comp?.phase !== 'published') turned = Date.now();
     set(patch);
   } catch (e) { /* keep the last good picture; try again shortly */ }
   finally { polling = false; }
@@ -62,21 +64,20 @@ const Podium = ({ role }) => {
     ${Array.from({ length: blank }, () => html`<tr class="blank"><td></td><td><b>\u00a0</b></td><td></td></tr>`)}</table>`;
 };
 
-// Everyone, best first. Only the people already named on the first screen have names here.
-// A very long list runs over several screens, PER_SCREEN dancers of each role on each.
-const SPLIT = 30, PARTS = 3, PER_SCREEN = 75;
+// Everyone, best first. Only the top three and runners up overall are named here; someone who
+// stands out in one category is named under that category alone.
+// A long list is shown a few large rows at a time, and the screens turn by themselves.
+const SPLIT = 30, PER_SCREEN = 15, RESULTS_SECONDS = 20, LIST_SECONDS = 8;
 const Table = ({ role, screen }) => {
-  const all = standings(S.results, role), mine = all.slice(screen * PER_SCREEN, (screen + 1) * PER_SCREEN), runners = new Set(closeTo(role).map(r => r.number));
-  const big = all.length > SPLIT, per = big ? Math.ceil(Math.min(all.length, PER_SCREEN) / PARTS) : Math.max(1, all.length);
-  const row = r => {
+  const runners = new Set(closeTo(role).map(r => r.number));
+  const mine = standings(S.results, role).slice(screen * PER_SCREEN, (screen + 1) * PER_SCREEN);
+  return html`<table class="everyone">${mine.map(r => {
     const runner = runners.has(r.number);
     return html`<tr class=${r.place <= 3 ? 'top' : runner ? 'runner' : ''}>
       <td>${r.place <= 3 ? r.place : ''}</td>
-      <td>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}${runner && !big && html` <small>runner up</small>`}</td>
+      <td>${(r.place <= 3 || runner) && nameOf(role, r.number) || `${cap(role)} ${r.number}`}${runner && html` <small>runner up</small>`}</td>
       <td class="score">${r.score}</td></tr>`;
-  };
-  return html`<div class=${big ? 'split' : ''}>${Array.from({ length: Math.ceil(mine.length / per) }, (_, k) =>
-    html`<table class="everyone">${mine.slice(k * per, (k + 1) * per).map(row)}</table>`)}</div>`;
+  })}</table>`;
 };
 
 // One name when the lead is clear, otherwise the three nearest.
@@ -116,22 +117,29 @@ function pages() {
   const extra = S.results.some(r => r.details);
   const longest = Math.max(...ROLES.map(role => standings(S.results, role).length));
   const screens = Math.max(1, Math.ceil(longest / PER_SCREEN));
-  const note = longest > SPLIT && ROLES.some(role => closeTo(role).length) ? 'Shaded: runners up' : '';
   // leaders and followers are separate competitions: one column each, never one list
   return [['Results', () => byRole(role => html`<${Podium} role=${role} /><${Categories} role=${role} /><${Scree} role=${role} />`),
       extra ? 'Bars show the 95% range. Where bars overlap, the order is not certain.' : ''],
     ...Array.from({ length: screens }, (_, k) => [screens > 1 ? `All scores (${k + 1} of ${screens})` : 'All scores',
-      () => byRole(role => html`<${Table} role=${role} screen=${k} />`), note])];
+      () => byRole(role => html`<${Table} role=${role} screen=${k} />`), ''])];
 }
-const turn = by => { const n = pages().length; set({ page: Math.min(n - 1, Math.max(0, S.page + by)) }); };
+let turned = Date.now();
+const show = page => { turned = Date.now(); set({ page }); };
+const turn = by => show(Math.min(pages().length - 1, Math.max(0, S.page + by)));
+// Every screen takes its turn, over and over. Keys and clicks still work, and restart the wait.
+function autoTurn() {
+  if (!S.comp || S.comp.phase !== 'published' || !S.results.length) return;
+  if (Date.now() - turned < (S.page ? LIST_SECONDS : RESULTS_SECONDS) * 1000) return;
+  show((S.page + 1) % pages().length);
+}
 
 function Results() {
   const all = pages(), [title, Body, note] = all[Math.min(S.page, all.length - 1)];
   // the longest list sets the type size, so that it still fits the screen
   const rows = Math.max(4, ...ROLES.map(height));
   const longest = Math.max(...ROLES.map(role => standings(S.results, role).length));
-  const everyone = Math.max(8, longest > SPLIT ? Math.ceil(Math.min(longest, PER_SCREEN) / PARTS) : longest);
-  return html`<div class=${'results-screen ' + (title === 'Results' ? `winners${rows > 6 ? ' long' : ''}` : 'full')} style=${`--rows:${rows};--all:${everyone}`} onClick=${() => set({ page: (S.page + 1) % all.length })}>
+  const everyone = Math.max(8, Math.min(longest, PER_SCREEN));
+  return html`<div class=${'results-screen ' + (title === 'Results' ? `winners${rows > 6 ? ' long' : ''}` : 'full')} style=${`--rows:${rows};--all:${everyone}`} onClick=${() => show((S.page + 1) % all.length)}>
     <h1>${title}</h1><${Body} />${note && html`<p>${note}</p>`}</div>`;
 }
 
@@ -157,7 +165,7 @@ else {
   const q = window.qrcode(0, 'M');
   q.addData(new URL('index.html', location.href) + `?c=${cId}&register=1`); q.make();
   S.qr = q.createDataURL(10, 10);
-  poll(); setInterval(poll, 4000);
+  poll(); setInterval(poll, 4000); setInterval(autoTurn, 500);
   addEventListener('resize', () => set({}));
   addEventListener('keydown', e => {
     if (!S.comp || S.comp.phase !== 'published' || !S.results.length) return;

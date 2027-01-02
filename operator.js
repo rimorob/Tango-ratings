@@ -2,6 +2,7 @@
 import { html, render, AXES, LOW, HIGH, MAX_ROUNDS, cap, other, tag, store, sha, random, net, headers, registerWorker, standings } from './common.js';
 import { estimate, details } from './estimator.js';
 import { makePairings, enough, roundsLeft } from './pairing.js';
+import { printReport } from './report.js';
 
 const SESSION = 'jj-operator-session';
 const S = {
@@ -431,6 +432,13 @@ function Results() {
       ${rows.filter(r => r.role === role).map((r, i) => html`<tr><td>${i + 1}</td><td>${tag(r.role, r.number)} ${names(r)}</td><td><b>${r.score.toFixed(2)}</b></td></tr>`)}</table>`)}`;
 }
 
+async function savePdf() {
+  await load(true);
+  const rows = rankings();
+  if (!rows.length) throw new Error('There are no scores yet.');
+  printReport({ title: S.comp.name, rows, details: resultDetails(), name: (role, n) => (person(role, n) || {}).name || '' });
+}
+
 function Owed() {
   const o = owed();
   return o && html`<div class="warn"><b>Round ${o.round} cards to enter: ${tags(o.missing)}</b>
@@ -473,11 +481,13 @@ function Main() {
   }
   if (st === 'closed') return html`<p class="mut">Finished after ${c.current_round} round(s)</p><h1>Check, then publish</h1>
     <${Big} label="Publish results" run=${publish} />
+    <${Small} label="Full results, all dancers (PDF)" run=${savePdf} />
     <${Small} label="Reopen scoring for the last round" run=${() => patchComp({ phase: 'live', round_open: true })} />
     <${Results} />`;
   return html`<p class="mut">${st === 'published' ? 'Results are on the projector' : 'Archived'}</p><h1>Done</h1>
     <button class="big" onClick=${exportScores}>Save scores (CSV)</button>
     <button class="wide" onClick=${exportRankings}>Save results (CSV)</button>
+    <${Small} label="Full results, all dancers (PDF)" run=${savePdf} />
     ${st === 'published' && html`<${Small} label="Correct something and publish again" run=${() => patchComp({ phase: 'closed' })} />`}
     <${Small} label=${st === 'archived' ? 'Unarchive' : 'Archive'} run=${() => patchComp(st === 'archived' ? { archived: false, phase: c.published_at ? 'published' : 'closed' } : { archived: true, phase: 'archived' })} />
     <${Results} />`;
