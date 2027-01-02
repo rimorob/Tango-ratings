@@ -108,7 +108,7 @@ def sheet(draw=None):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--sheets', type=int, default=20)
+    ap.add_argument('--sheets', type=int, default=1)
     ap.add_argument('--out', default='jj-score-cards-biz-print.pdf')
     a = ap.parse_args()
     front, back = sheet(), sheet(draw_back)
