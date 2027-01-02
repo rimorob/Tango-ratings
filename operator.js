@@ -501,7 +501,7 @@ function Fix() {
   return html`<h2>Fix something</h2>
     ${S.link && html`<div class="card center"><p>Scan with ${S.link.who}'s phone. Shown once.</p><img alt="QR code" src=${S.link.img} style="max-width:100%" />
       <button class="wide" onClick=${() => set({ link: null })}>Done</button></div>`}
-    ${open && html`<details><summary>Add a late dancer</summary>
+    ${open && html`<details><summary>${st === 'registering' ? 'Add a dancer' : 'Add a late dancer'}</summary>
       <div class="two">${['leader', 'follower'].map(r => html`<button class=${r + (S.add.role === r ? ' on' : '')} onClick=${() => set({ add: { ...S.add, role: r } })}>${cap(r)}</button>`)}</div>
       <form onSubmit=${e => { e.preventDefault(); act(addDancer); }}><${Field} obj="add" k="first" label="First name" /><${Field} obj="add" k="last" label="Last name" />
       <button class="wide" type="submit" disabled=${S.busy}>Add</button></form></details>`}
