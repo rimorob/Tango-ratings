@@ -293,7 +293,7 @@ function Now() {
   if (['closed', 'published', 'archived'].includes(c.phase))
     return html`<div class="center"><h1>Thank you for dancing!</h1><p>Scoring is closed. Results will appear here.</p></div>`;
   if (round === 0)
-    return html`<div class="center"><h1>You're in</h1><p>Grab name tag <b>${tag(S.me.role, S.me.number)}</b>${S.me.number > 50 ? ' (ask the operator: printed tags stop at 50)' : ''}.</p><p class="mut">Keep this page open. Your first partner appears here.</p></div>`;
+    return html`<div class="center"><h1>You're in</h1><p>Grab name tag <b>${tag(S.me.role, S.me.number)}</b>${S.me.number > 70 ? ' (ask the operator: printed tags stop at 70)' : ''}.</p><p class="mut">Keep this page open. Your first partner appears here.</p></div>`;
   if (S.roster.some(x => x.role === S.me.role && x.number === S.me.number && !x.active))
     return html`<div class="center"><h1>You're marked as gone</h1><p>See the operator to rejoin.</p></div>`;
   if (pair.known && !pair.partner && !pair.bye)

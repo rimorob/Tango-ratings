@@ -37,32 +37,45 @@ const ROLES = ['leader', 'follower'];
 const byRole = make => html`<div class="cols">${ROLES.map(role => html`<div class=${'col ' + role}><h2>${cap(role)}s</h2>${make(role)}</div>`)}</div>`;
 
 const nameOf = (role, number) => S.results.find(r => r.role === role && r.number === number)?.details?.name || '';
+// A big field can leave many runners up, or 70 scores to list: both then go into columns.
+const runnerCols = n => n > 30 ? 4 : n > 8 ? 3 : 1;
+const closeTo = role => standings(S.results, role).filter(r => r.place > 3 && S.results.find(y => y.role === role && y.number === r.number)?.details?.near);
+const height = role => {
+  const n = closeTo(role).length;
+  return standings(S.results, role).filter(r => r.place <= 3).length + Math.ceil(n / runnerCols(n));
+};
 // The top three, then anyone the scores cannot separate from third place.
 const Podium = ({ role }) => {
-  const all = standings(S.results, role), near = n => S.results.find(r => r.role === role && r.number === n)?.details?.near;
-  const top = all.filter(r => r.place <= 3), close = all.filter(r => r.place > 3 && near(r.number));
-  const line = (r, place) => html`<tr><td>${place}</td><td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`;
+  const top = standings(S.results, role).filter(r => r.place <= 3), close = closeTo(role);
+  const cols = runnerCols(close.length);
+  const who = r => nameOf(role, r.number) || `${cap(role)} ${r.number}`;
+  const line = r => html`<tr><td>${r.place}</td><td><b>${who(r)}</b></td><td class="score">${r.score}</td></tr>`;
+  if (cols > 1) return html`<div class="many"><table class="podium long">${top.map(line)}</table>
+    <h4>runners up</h4><div class="runners" style=${`grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${Math.ceil(close.length / cols)},auto)`}>
+      ${close.map(r => html`<span><b>${who(r)}</b><i>${r.score}</i></span>`)}</div></div>`;
   // blank rows keep the two columns, and so the two plots, level with each other
-  const shown = x => standings(S.results, x).filter(r => r.place <= 3 || S.results.find(y => y.role === x && y.number === r.number)?.details?.near).length;
-  const blank = Math.max(0, Math.max(...ROLES.map(shown)) - top.length - close.length);
-  return html`<table class=${close.length > 2 ? 'podium long' : 'podium'}>${top.map(r => line(r, r.place))}
+  const blank = Math.max(0, Math.max(...ROLES.map(height)) - top.length - close.length);
+  return html`<table class=${close.length > 2 ? 'podium long' : 'podium'}>${top.map(line)}
     ${close.map((r, i) => html`<tr class="runner">
       ${i === 0 && html`<td class="side" rowspan=${close.length}>runners<br />up</td>`}
-      <td><b>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}</b></td><td class="score">${r.score}</td></tr>`)}
+      <td><b>${who(r)}</b></td><td class="score">${r.score}</td></tr>`)}
     ${Array.from({ length: blank }, () => html`<tr class="blank"><td></td><td><b>\u00a0</b></td><td></td></tr>`)}</table>`;
 };
 
 // Everyone, best first. Only the people already named on the first screen have names here.
+const SPLIT = 30, PARTS = 3;
 const Table = ({ role }) => {
-  const all = standings(S.results, role), near = n => S.results.find(r => r.role === role && r.number === n)?.details?.near;
-  const runners = all.filter(r => r.place > 3 && near(r.number));
-  return html`<table class="everyone">${all.map(r => {
-    const runner = runners.includes(r);
+  const all = standings(S.results, role), runners = new Set(closeTo(role).map(r => r.number));
+  const big = all.length > SPLIT, per = big ? Math.ceil(all.length / PARTS) : all.length;
+  const row = r => {
+    const runner = runners.has(r.number);
     return html`<tr class=${r.place <= 3 ? 'top' : runner ? 'runner' : ''}>
       <td>${r.place <= 3 ? r.place : ''}</td>
-      <td>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}${runner && html` <small>runner up</small>`}</td>
+      <td>${nameOf(role, r.number) || `${cap(role)} ${r.number}`}${runner && !big && html` <small>runner up</small>`}</td>
       <td class="score">${r.score}</td></tr>`;
-  })}</table>`;
+  };
+  return html`<div class=${big ? 'split' : ''}>${Array.from({ length: Math.ceil(all.length / per) }, (_, k) =>
+    html`<table class="everyone">${all.slice(k * per, (k + 1) * per).map(row)}</table>`)}</div>`;
 };
 
 // One name when the lead is clear, otherwise the three nearest.
@@ -93,7 +106,7 @@ function Scree({ role }) {
     <polyline class="trend" points=${rows.map((r, i) => `${x(i)},${y(r.score)}`).join(' ')} />
     ${rows.map((r, i) => html`<g>${r.half > 0 && html`<path class="bar" d=${`M${x(i)} ${y(r.score + r.half)}V${y(r.score - r.half)}M${x(i) - 5} ${y(r.score + r.half)}h10M${x(i) - 5} ${y(r.score - r.half)}h10`} />`}
       <circle class="dot" cx=${x(i)} cy=${y(r.score)} r="6" />
-      <text x=${x(i)} y=${H - 10} text-anchor="middle" style=${`font-size:${size}px`}>${tag(role, r.number)}</text></g>`)}
+      ${rows.length <= SPLIT && html`<text x=${x(i)} y=${H - 10} text-anchor="middle" style=${`font-size:${size}px`}>${tag(role, r.number)}</text>`}</g>`)}
   </svg>`;
 }
 
@@ -103,17 +116,17 @@ function pages() {
   // leaders and followers are separate competitions: one column each, never one list
   return [['Results', () => byRole(role => html`<${Podium} role=${role} /><${Categories} role=${role} /><${Scree} role=${role} />`),
       extra ? 'Bars show the 95% range. Where bars overlap, the order is not certain.' : ''],
-    ['All scores', () => byRole(role => html`<${Table} role=${role} />`)]];
+    ['All scores', () => byRole(role => html`<${Table} role=${role} />`),
+      ROLES.some(role => standings(S.results, role).length > SPLIT && closeTo(role).length) ? 'Shaded: runners up' : '']];
 }
 const turn = by => { const n = pages().length; set({ page: Math.min(n - 1, Math.max(0, S.page + by)) }); };
 
 function Results() {
   const all = pages(), [title, Body, note] = all[Math.min(S.page, all.length - 1)];
   // the longest list sets the type size, so that it still fits the screen
-  const count = role => standings(S.results, role);
-  const rows = Math.max(4, ...ROLES.map(role => count(role)
-    .filter(r => r.place <= 3 || S.results.find(x => x.role === role && x.number === r.number)?.details?.near).length));
-  const everyone = Math.max(8, ...ROLES.map(role => count(role).length));
+  const rows = Math.max(4, ...ROLES.map(height));
+  const longest = Math.max(...ROLES.map(role => standings(S.results, role).length));
+  const everyone = Math.max(8, longest > SPLIT ? Math.ceil(longest / PARTS) : longest);
   return html`<div class=${'results-screen ' + (title === 'Results' ? `winners${rows > 6 ? ' long' : ''}` : 'full')} style=${`--rows:${rows};--all:${everyone}`} onClick=${() => set({ page: (S.page + 1) % all.length })}>
     <h1>${title}</h1><${Body} />${note && html`<p>${note}</p>`}</div>`;
 }

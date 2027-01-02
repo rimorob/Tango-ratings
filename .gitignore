@@ -1,0 +1,4 @@
+# Local-only materials (zips, checklists, sample screenshots)
+handouts/
+.DS_Store
+~$*

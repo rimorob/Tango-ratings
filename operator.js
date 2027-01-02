@@ -302,7 +302,7 @@ async function addDancer() {
   await api('competitors', 'POST', { competition_id: S.comp.id, role, number, name: `${first.trim()} ${last.trim()}`, token_hash: await sha(token), registration: 'paper', checked_in: true });
   const joins = S.comp.current_round ? ` They dance from round ${S.comp.current_round + 1}.` : '';
   set({ add: { role, first: '', last: '' }, link: phoneLink(role, number, token),
-    done: `Added ${cap(role)} ${number}. Hand them tag ${tag(role, number)}${number > 50 ? ' (handwritten: printed tags stop at 50)' : ''}.${joins} Phone: scan the code below. No phone: give them score cards.` });
+    done: `Added ${cap(role)} ${number}. Hand them tag ${tag(role, number)}${number > 70 ? ' (handwritten: printed tags stop at 70)' : ''}.${joins} Phone: scan the code below. No phone: give them score cards.` });
 }
 function phoneLink(role, number, token) {
   const url = new URL('index.html', location.href) + `?c=${S.comp.id}&t=${token}`;

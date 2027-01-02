@@ -246,7 +246,7 @@ function register(){
       if(!person)throw new Error('not found');
       enter(person,token);
       const card=$('submitted-card');show(card,true);
-      card.textContent=`Registered ✓ Grab name tag ${person.role==='leader'?'L':'F'}${person.number}`+(person.number>50?' (ask the operator: printed tags stop at 50)':'')+' and keep this page open.';
+      card.textContent=`Registered ✓ Grab name tag ${person.role==='leader'?'L':'F'}${person.number}`+(person.number>70?' (ask the operator: printed tags stop at 70)':'')+' and keep this page open.';
     }catch(e){note.textContent='No signal — tap your role again.';}
     finally{sending=false;}
   };

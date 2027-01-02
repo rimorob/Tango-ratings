@@ -237,7 +237,7 @@ begin
    where cp.competition_id = p_competition
      and cp.role = p_role
      and cp.active;
-  if v_active >= 50 then
+  if v_active >= 70 then
     raise exception 'registration full for this role';
   end if;
 
